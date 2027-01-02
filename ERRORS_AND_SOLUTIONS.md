@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2092 — A filter of the Screener began with its last choice ("Breakout quality: Down"), menus offered candles that are always refused, and what else two readers found odd in the filters of both pages (found 2027-01-02 by two sub-agents the user ordered and by the agent; fixed in `4cfb61042` and `88412c32c`, on the branch, not deployed; numbered M2088 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2093 — A filter of the Screener began with its last choice ("Breakout quality: Down"), menus offered candles that are always refused, and what else two readers found odd in the filters of both pages (found 2027-01-02 by two sub-agents the user ordered and by the agent; fixed in `4cfb61042` and `88412c32c`, on the branch, not deployed; numbered M2088 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **The user's words:** "Check juga di bagian new screener apakah ada yang aneh juga filternya spt case MACD tadi / Then List down ke saya, nama drop down di AI understood as dan di kolom2 / field new screener / then assign 2 subagents opus 5.6 sonnet medium to audit the list for a check... / After that audit, you check apakah indeed aneh spt MACD tadi, then fix it pada deployement selanjutnya".
 - **How:** every filter was read off both pages themselves: 464 menus of the service, 464 cards of the built page in a browser, with the spread of each figure over 861 stocks. Two agents (Opus 5.6 and Sonnet, medium) read the whole list without being told what the agent had found: 40 and 29 findings. Each was checked in the code, on the data or by running it: **52 rows with the agent's own; 37 mended, 9 no fault, 4 for the user, 2 open.**
@@ -29702,7 +29702,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** 453 menus and 453 cards again. By its author only: no other agent has looked at the mends.
 - **Lesson:** two readers who were not told what was found saw what the author had passed over: the worst fault stood on the page that was not asked about first.
 
-### M2091 — The menu of MACD asked for a value in rupiah: units that are none, units left out, and two rows or two choices that read alike (found 2027-01-02 by the user, with a picture; the rest by reading all 464 menus; fixed in `05a0342a9`, on the branch, not deployed; numbered M2087 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2092 — The menu of MACD asked for a value in rupiah: units that are none, units left out, and two rows or two choices that read alike (found 2027-01-02 by the user, with a picture; the rest by reading all 464 menus; fixed in `05a0342a9`, on the branch, not deployed; numbered M2087 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **Symptom:** the user, over the menu of MACD: "sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"."
 - **The audit:** the menu of every filter of every indicator was made by the service and read: 464 menus of 221 indicators, and each drawn in a browser at 1440 and 390 px. What was wrong:
@@ -29721,7 +29721,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** 464 menus again: none of the above; the same stocks for every screen, for no figure is worked out by its unit. By its author only.
 - **Lesson:** a unit is a claim about a figure and is checked against the figure.
 
-### M2090 — A menu of a chip did not open at once: every press waited for the way to the service and back (found 2027-01-02 by the user, with a picture; fixed in `05a0342a9`, on the branch, not deployed; numbered M2086 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2091 — A menu of a chip did not open at once: every press waited for the way to the service and back (found 2027-01-02 by the user, with a picture; fixed in `05a0342a9`, on the branch, not deployed; numbered M2086 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **Symptom:** the user: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan."
 - **Verified root cause (Railway's log, the code):** the user's ten openings of that minute took the service 14 to 83 ms. The rest is the way there and back, for the window asked for its content when it was pressed, and after a choice asked twice, one after the other: for the answer, then for the menu.
@@ -29732,6 +29732,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** the table itself after a choice, which is worked out by the service and takes its time; an older answer pressed by a finger that was never near it waits for what is left of its request.
 - **Verified:** in a browser, with a service that takes 0.6 s for the menus: the window stands within 60 ms of the press and no request is sent by it, for the newest answer and an older one, desktop and phone; a choice sends one request for the menus, beside the change. On the beta it needs the user's login. By its author only.
 - **Lesson:** a page that answers from a service asks before the press for what the press will show.
+
+### M2090 — The heads of the AI traders' positions stood one column off: a rule for another table of the page hid one of them (found 2027-01-02 by `tests/look/check.mjs aifind`; fixed in `3de9ae249`, on the beta since 2027-01-02 15:16 UTC)
+
+- **Symptom:** Strategy Monitor, AI Trader, Positions, from the install of `c968d2672` on (2027-01-02, evening): no head "Entered", and every head after it stands over the column before its own.
+- **Verified root cause:** `c968d2672` (EXEC UD1177) wrote `.wn{display:none}` for the whole page (`page.css`), for the words under a name in the table of the thesis; the head "Entered" wears `wn` too (`ai.ts`, `ai.css`). The check that presses that head stopped on `main` without any other change as well; it had not been run before that install.
+- **Class:** that of M1871: a page has one space of names, so a class that hides what wears it hides every other thing of that name. Every page with more than one sheet, and every new table of this one.
+- **Solution (permanent):** the rule is kept to its own table (`.outs .wn`). `tests/styles.test.mjs` refuses a class that one sheet hides by itself and another sheet dresses; it told this one and no other. M1871's test knew only `clip-path`.
+- **Not covered:** two things of one name within one sheet, where the one is hidden by `display:none`; the other pages' sheets.
+- **Checked after the install, by criteria written before it** (`verification/ai_trader/active/HEADS.md`): on the five real positions every head stands over its column at 1920, 1440, 1280, 390 and 360 px; the checks of the thesis pass.
+- **Lesson:** a change of a sheet of the whole page needs the look checks of every tab, not only those of the tab it was made for.
 
 ### M2089 — On the narrowest phone the legend of Liquidation Levels had no room for its two distances (found 2027-01-02 before its install, by the KNOWN SLOP probe; mended before it was installed)
 
@@ -29749,14 +29759,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the list goes to DV22; the server's tests are read with `-rs`, and a run with a skip is not called green.
 - **Lesson:** count what was skipped before saying what passed.
 
-### M2087 — A zoom of the Heatmap of Liquidation Levels held a slow computer up (found 2027-01-02 before its install, by the measurements the user asked for; mended before it was installed)
+### M2087 — A zoom of the Heatmap of Liquidation Levels held a slow computer up (found 2027-01-02 by the measurements the user asked for; mended in two steps, before its install and after the first one)
 
 - **Symptom:** 5 minutes of BTC over a month, 10x to 100x, 30 days, a processor four times slower: nine frames in ten of a zoom within 120 ms, the longest 135; the same chart without it 48 and 53. At full speed 34 ms, so the check before (longest frame under 50 ms) had let it pass. 179 MB held, against 87.
-- **Verified root cause (the page's profile):** a zoom moves the price scale, and the heatmap's step of price with it, several times over. Each step counted all levels again for every row in sight, over every candle, with a new array for each.
-- **Class (KS-13):** work that follows the view while it moves (PAGE_PERFORMANCE.md rule 3). Any drawing whose grain comes from the scale on screen: Liquidation Levels' Profile has the same step but sums once over the levels that stand (no longer frame seen), the volume profiles count in the worker.
-- **Solution (permanent):** the steps stay while the chart moves and are chosen anew 120 ms after the last change, at once only when they have grown or shrunk four times; a row is counted over the candles something stood on, in one array for all. Now 61 to 75 and 74 to 89 ms, 87 MB; the chart without it in the same runs 56 to 72 and 68 to 76. The picture at rest is the same to the pixel (BTC 1h and 5m, HYPE on a phone).
-- **Tests:** `liq_levels.test.ts` ("the heatmap while the chart is moved"); the three views stand in `derivatives_check.mjs` "a moving price under the pointer".
-- **Lesson:** a drawing is timed beside the same chart without it, on a slow processor, not against a number alone.
+- **Verified root causes (the page's profile, a trace, and its parts turned off one at a time in a trial copy):** (1) a zoom moves the price scale, and the heatmap's step of price with it, several times over; each step counted all levels again. (2) It was drawn as some thousand pieces at every frame: 12 ms against 2 for the empty canvas, 45 ms where the steps
+  were fine. (3) What came into sight was worked out in the one frame it was first drawn in.
+- **First step (`96ed50fec`, installed 14:35 UTC):** the steps stay while the chart moves and are chosen anew 120 ms after the last change. It was told as enough on one run of each; measured in turn with the plain chart it was not: 84 against 59 ms, where the criterion written before allowed a third more.
+- **Second step (permanent):** the heatmap is a picture, a point for each candle and step, made once in tiles of 32 steps and stretched under the chart; at most two tiles are made in a frame, and the picture of before stays until the next one is whole; the levels are sorted by price once for all steps. Nine in ten of a zoom now 69 ms against 58 (the median of 22 runs each, in turn), a drag 53 against 48.
+  The picture is the approved one but for edges that stand one point aside.
+- **Class (KS-13):** work that follows the view while it moves (PAGE_PERFORMANCE.md rule 3). Any drawing whose grain comes from the scale on screen, and any made of pieces whose number grows with what is in sight. Liquidation Levels' Profile sums once over the levels that stand and its Zones are six bands: both as light as the chart without them. The volume profiles count in the worker.
+- **Tests:** `liq_levels.test.ts` ("the heatmap as a picture"); the three views stand in `derivatives_check.mjs` "a moving price under the pointer"; `verification/asset_door/liquidation_install/timing.mjs` measures again.
+- **Lesson:** a drawing is timed beside the same chart without it, on a slow processor, in turn and a dozen times: one run of each says what the machine did meanwhile.
 
 ### M2086 — Two tests that wait a few hundredths of a second went red on GitHub by themselves (found 2027-01-02 when the runs after the install of `0950e8ac6` were read; fixed in the tests, no service changed)
 

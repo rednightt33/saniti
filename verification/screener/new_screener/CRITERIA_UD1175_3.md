@@ -1,6 +1,6 @@
 # When is the third install "working"? Written before it, 2027-01-02
 
-What goes to the beta: the sums of the brokers read in few pieces of the disk (ERRORS M2082, second part, `f0b8da759`), a menu that is there before it is pressed (M2090), the units and names in the menus (M2091), and how a filter starts (M2092).
+What goes to the beta: the sums of the brokers read in few pieces of the disk (ERRORS M2082, second part, `f0b8da759`), a menu that is there before it is pressed (M2091), the units and names in the menus (M2092), and how a filter starts (M2093).
 `K`, `N` and `R` are the lines of `CRITERIA_UD1175_2.md` and keep their limits word for word; `D` are new. Nothing here is changed after the install; each result goes into `RESULT_UD1175.md`, a failure included. Every question is asked without a model.
 
 | # | What must hold | Before (the beta on `4c4b09c7b`) | Passes when | How it is measured |

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 341 item
+## Fitur baru menunggu cek pertama: 343 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -296,6 +296,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1177` | What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty) | `6462175cc`, `c968d2672` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1179` | The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted | `938feeaf3`, `81f3529a5` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -349,6 +350,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1160` | EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener | `167747398` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1165` | EDGE Price Structure V3: each broken level says Held or Failed, a ring where it was retested | `d14cd2e81` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1172` | Aggressive buying against selling in four views: Imbalance, Flow share, Value, Net | `c215c8efc` | beta |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1178` | Liquidation Levels for coins: Zones, Profile, Heatmap | `96ed50fec`, `90e0c858c` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD641` | Alerts on the five Trade Flow indicators and on the band of Institutional vs Retail Net | `0950e8ac6` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
@@ -4637,9 +4639,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2083` | The connector's instructions named the loaders' line, which it refuses | `0174c72dd` | beta | M2083 | 0 |
 | `errors/M2084` | A page that stood open over a deploy said "The menu could not be opened. Try again." | `6585e398d` | beta | M2084 | 0 |
 | `errors/M2085` | The names beside the loaders' line were those of the trading day before | `096e9f22a` | beta | M2085 | 0 |
-| `errors/M2090` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2090 | 0 |
-| `errors/M2091` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2091 | 0 |
-| `errors/M2092` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2092 | 0 |
+| `errors/M2091` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2091 | 0 |
+| `errors/M2092` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2092 | 0 |
+| `errors/M2093` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2093 | 0 |
 
 ### EDGE on a phone (10)
 
@@ -4676,9 +4678,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 341 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 343 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3275** |
+| **Total** | | **3277** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

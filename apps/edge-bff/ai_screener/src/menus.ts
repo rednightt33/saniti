@@ -1,4 +1,4 @@
-/* A menu is there before its chip is pressed (ERRORS M2090; the user 2027-01-02: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan"). A press that asked the service waited for the way there and back, and a choice for two of them one after the other.
+/* A menu is there before its chip is pressed (ERRORS M2091; the user 2027-01-02: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan"). A press that asked the service waited for the way there and back, and a choice for two of them one after the other.
    All the chips of an answer are asked for in one request, once for each version of it: of the newest as it comes, of an older one when the pointer, a finger or the focus comes to its chips (page.ts). Part of press.ts, which comes once the page stands. */
 import type { Api, Change, Menu, Menus, Version } from './api.ts';
 

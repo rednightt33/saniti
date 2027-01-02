@@ -84,6 +84,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    says when a size changed (ResizeObserver). Two legends that did took a third of a drag's work (ERRORS M1095;
    `kept_view_check.mjs` 9). A library that asks for the data on every move gets one copy, made again only when the series
    changes (`terminal/src/data/barsOnce.ts`, ERRORS M1109: the drawing tools copied 6,103 candles about 14 times a pointer move).
+   A drawing whose pieces grow with what is in sight (a heatmap) is a picture, a point for each candle and step of price, made in tiles, two in a frame at most, and stretched at every drawing; the picture of before stays until the
+   next is whole (`terminal/src/app/lab/deriv/liqLevelsPaint.ts`, ERRORS M2087: 84 ms a frame of a zoom at a 4x slower processor, 69 after, 58 without it).
    A page that is hidden keeps its size, so a room that changes under another page does not lay it out
    (`shared/workspace-tabs.ts` `holdWidth`, M1109). Every chart that glides meets the glide-frame budget of section 1 (CP75, the user 2026-12-18: "Berlaku
    untuk semua chart yang beranimasi"): nine frames in ten within 16.7 ms and none over 33.4 ms at a 4x slower processor.

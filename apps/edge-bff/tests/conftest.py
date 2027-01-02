@@ -255,6 +255,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261231_170_edge_bff_strategy_skip_reasons.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270101_120_edge_bff_strategy_own.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_140_edge_bff_strategy_past.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_150_edge_bff_strategy_moves.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

@@ -2,7 +2,7 @@
 import { describe, expect, it, test, vi } from 'vitest';
 import { GRAIN, Heat, LEVERAGES, levelPrice, levelsOf, standing, zonesOf, type LiqBar, type LiqRow } from '../../src/app/lab/deriv/liqLevels';
 import { liqLevelsDef, LIQ_INPUTS } from '../../src/app/lab/deriv/liqLevelsDef';
-import { LiqLevelsPaint } from '../../src/app/lab/deriv/liqLevelsPaint';
+import { heatPoints, LiqLevelsPaint } from '../../src/app/lab/deriv/liqLevelsPaint';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 const H = 3600, DAY = 86400, T0 = Date.UTC(2026, 9, 1) / 1000, rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(77);
@@ -71,12 +71,20 @@ describe('the definition', () => {
   });
 });
 
-describe('the heatmap while the chart is moved', () => {
-  test('its steps of price stay, are chosen anew once it stands still, and at once where they no longer read', () => {
-    vi.useFakeTimers(); vi.stubGlobal('window', globalThis);
-    try { const L = { list:[{ side:0 as const, lev:25, price:100, t:0, a:0, b:3, q:1 }], left:new Float64Array([1, 1, 1]), n:3 }, p = Object.create(LiqLevelsPaint.prototype) as any, v = { levels:L } as any; let drawn = 0; Object.assign(p, { heat:null, rest:0, still:false, update:() => { drawn++ } });
-      const first = p.steps(v, 10); expect(first.step).toBe(10); expect(p.steps(v, 20)).toBe(first); vi.advanceTimersByTime(80); expect(p.steps(v, 25)).toBe(first); vi.advanceTimersByTime(119); expect(drawn).toBe(0); vi.advanceTimersByTime(1); expect(drawn).toBe(1);
-      const next = p.steps(v, 25); expect(next.step).toBe(25); expect(p.steps(v, 20)).toBe(next); expect(p.steps(v, 25)).toBe(next); vi.advanceTimersByTime(500); expect(drawn).toBe(1); expect(p.steps(v, 100).step).toBe(100); expect(p.steps({ levels:{ ...L } } as any, 50).step).toBe(50);
+describe('the heatmap as a picture', () => {
+  const two = { list:[{ side:0 as const, lev:25, price:101, t:0, a:1, b:4, q:1 }, { side:1 as const, lev:25, price:131, t:0, a:2, b:5, q:.5 }, { side:1 as const, lev:50, price:104, t:0, a:3, b:5, q:.5 }], left:new Float64Array([1, 1, 1, .5, .5]), n:5 };
+  test('a point for each candle and step: the colour of its side, as strong as what stood there, nothing before the first level; what both sides hold is laid over one another', () => {
+    const heat = new Heat(two, 10), px = heatPoints(heat, 10, 4)!, w = 4, at = (i: number, k: number) => [...px.slice(4 * ((13 - k) * w + i - 1), 4 * ((13 - k) * w + i - 1) + 4)], strength = (v: number) => Math.trunc(255 * (.05 + .8 * Math.min(1, v / heat.full) ** 1.5)), near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+    expect([heat.first, px.length]).toEqual([1, 4 * 4 * 4]); expect(heatPoints(heat, 40, 4)).toBe(null); expect([at(1, 13)[3], at(1, 11)[3], at(4, 12)[3]]).toEqual([0, 0, 0]);
+    near(at(1, 10)[3], strength(heat.at(0, 10)![1])); near(at(2, 13)[3], strength(heat.at(1, 13)![2])); expect(at(1, 10).slice(0, 3)).not.toEqual(at(2, 13).slice(0, 3)); const both = at(3, 10), a = strength(.5) / 255, b = strength(.25) / 255; near(both[3], 255 * (b + a * (1 - b)));
+  });
+  test('while the chart moves its grain stays; anew once it stands still, a few tiles at a drawing, and the picture of before is shown until the new one is whole', () => {
+    vi.useFakeTimers(); let later = 0; vi.stubGlobal('window', globalThis); vi.stubGlobal('requestAnimationFrame', () => ++later);
+    try { const p = Object.create(LiqLevelsPaint.prototype) as any, v = { levels:two } as any, made: number[] = []; let drawn = 0; Object.assign(p, { pic:null, next:null, rest:0, still:false, update:() => { drawn++ }, span:() => [0, 4], tile:(_: unknown, m: number) => { made.push(m); return null } });
+      const first = p.picture(v, 10, 1); expect([first.heat.step, made.length, later]).toEqual([10, 5, 0]); expect(p.picture(v, 20, 1)).toBe(first); vi.advanceTimersByTime(119); expect(drawn).toBe(0); expect(p.picture(v, 25, 1)).toBe(first); vi.advanceTimersByTime(120); expect([drawn, made.length]).toEqual([1, 5]);
+      expect([p.picture(v, 25, 1), p.picture(v, 25, 1)]).toEqual([first, first]); expect([made.length, later]).toEqual([9, 2]); const next = p.picture(v, 25, 1); expect([next.heat.step, made.length, later]).toEqual([25, 10, 2]); expect(p.picture(v, 20, 1)).toBe(next); expect(p.picture(v, 25, 1)).toBe(next); vi.advanceTimersByTime(500); expect(drawn).toBe(1);
+      /* a grain that no longer reads, and other levels, are begun at once and shown the same way */
+      expect([p.picture(v, 100, 1), p.picture(v, 100, 1)]).toEqual([next, next]); expect(p.picture(v, 100, 1).heat.step).toBe(100); const other = { levels:{ ...two } } as any, was = p.picture(v, 100, 1); expect([p.picture(other, 100, 1), p.picture(other, 100, 1)]).toEqual([was, was]); expect(p.picture(other, 100, 1).of).toBe(other.levels);
     } finally { vi.useRealTimers(); vi.unstubAllGlobals() }
   });
 });
