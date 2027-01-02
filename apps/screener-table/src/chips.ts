@@ -6,6 +6,7 @@ import type { Said, TableAsk } from './chat.ts';
 import { isHeld, isTimeRow, type FreeAsk } from './free-parts.ts';
 import { AVERAGE } from './average.ts';
 import { DAY } from './keys.ts';
+import { LEADS, type Lead } from './recap-parts.ts';
 import { TOPS } from './top-brokers.ts';
 import { INDEX } from './prices.ts';
 import type { Ask } from './screen.ts';
@@ -56,6 +57,13 @@ export const inventoryChips = (t: string, remarked: boolean): Chip[] => [...(rem
 /** Under the brokers of one stock */
 export const brokerChips = (t: string, week: boolean, above: Above): Chip[] => { const n = week ? 20 : 5; return [chip(`Kalau ${n} hari?`, `And over ${n} days?`, () => { const x = above(); return whole(() => x, { figures: x.table!.figures.map(f => ({ ...f, dates: null, set: [...(f.set ?? []).filter(s => !/^window=/.test(s)), `window=${n} days`] })) })() }), trend(t)] };
 
+/** Under one stock's flow (recap.ts): the other questions of it, over the same days, and the same over half a year */
+export const recapChips = (t: string, lead: Lead | null, y: { days?: number; dates?: { from: string; to: string } }): Chip[] => {
+  const over = y.dates ? `${y.dates.from}..${y.dates.to}` : y.days ? String(y.days) : null, ask = (part: Lead, id: string, en: string, days = over) => ({ part, c: chip(id, en, () => ({ answer: 'stock', stock: t, part, over: days }) as Partial<Said>) }), long = (part: Lead) => ask(part, 'Kalau 6 bulan?', 'Over 6 months?', String(HALF_YEAR)).c;
+  const all = [ask('buyers', `Siapa yang beli ${t}?`, `Who is buying ${t}?`), ask('paid', 'Mereka beli di harga berapa?', 'What did they pay?'), ask('holding', 'Masih dipegang?', 'Are they still in?'), ask('flow', `Recap flow ${t}`, `Flow recap of ${t}`)], of = (...ps: Lead[]) => ps.map(p => all.find(z => z.part === p)!.c);
+  return lead === null ? [...all.map(z => z.c)] : lead === 'buyers' ? of('paid', 'holding') : lead === 'paid' ? [...of('holding'), long('paid')] : lead === 'holding' ? [long('holding'), ...of('flow')] : [...of('buyers'), long('flow')];
+};
+const HALF_YEAR = 126;
 /** Under figures of stocks side by side; `t` is the first of them */
 export const figureChips = (t: string, a: Ask, ask: TableAsk, many: boolean, month: boolean, above: Above): Chip[] => {
   const x = ask.tops?.[0], n = month ? 5 : 20, tops = (put: (set: string[]) => string[], more: object = {}) => (): Partial<Said> => { const y = above(); return whole(() => y, { figures: y.table!.figures.map(f => f.i === TOPS ? { ...f, ...more, set: put(f.set ?? []) } : f) })() }, side = (to: string) => tops(set => set.map(s => s.startsWith('side=') ? `side=${to}` : s));
@@ -79,7 +87,7 @@ export function chipsOf(a: Ask, t: TableAsk, above: Above, days: Reach = { first
   if (t.shape === 'unusual') return [...(noBanks(a) ? [banks(above)] : []), ...((a.uni.adv ?? 0) < LIQUID ? [chip('Yang likuid saja', 'Liquid ones only', whole(above, {}, { value_from: LIQUID }))] : [])];
   if (t.shape === 'months') return t.month ? [low ? chip(`Yang biasanya naik di bulan ${BULAN[t.month - 1]}`, `Those that usually rise in ${MONTH[t.month - 1]}`, whole(above, { order: 'highest' })) : chip(`Yang biasanya turun di bulan ${BULAN[t.month - 1]}`, `Those that usually fall in ${MONTH[t.month - 1]}`, whole(above, { order: 'lowest' })), ...(noBanks(a) ? [banks(above)] : [])]
     : [chip('Saham yang biasanya naik di Januari', 'Stocks that usually rise in January', whole(above, { month: 1, order: 'highest' }, { only: [] })), ...(t.index ? [] : [chip('Kalau IHSG saja?', 'And IHSG alone?', whole(above, { month: null }, { only: [INDEX] }))])];
-  const names = [...new Set([...a.uni.only, ...q.toUpperCase().match(/\b[A-Z]{4}\b/g) ?? []])], two = [true, false]; if (t.by === 'broker') return a.uni.only.slice(0, 1).flatMap(x => two.flatMap(w => brokerChips(x, w, above)));
+  const names = [...new Set([...a.uni.only, ...q.toUpperCase().match(/\b[A-Z]{4}\b/g) ?? []])], two = [true, false]; if (t.recap) return [...recapChips(a.uni.only[0], null, t.averages?.[0] ?? {}), ...LEADS.flatMap(l => recapChips(a.uni.only[0], l, t.averages?.[0] ?? {}).filter(c => c.en === 'Over 6 months?' && l === t.recap))]; if (t.by === 'broker') return a.uni.only.slice(0, 1).flatMap(x => two.flatMap(w => brokerChips(x, w, above)));
   if (t.inventory) return inventoryChips(a.uni.only[0], true);
   return [...(a.uni.only.length === 1 ? two.flatMap(daily => two.flatMap(lv => drawnChips(a.uni.only[0], daily, lv, above))) : []), ...(names.length ? names : ['']).flatMap(x => two.flatMap(many => two.flatMap(w => figureChips(x, a, t, many, w, above))))];
 }

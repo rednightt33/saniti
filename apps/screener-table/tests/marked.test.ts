@@ -6,7 +6,7 @@ import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';
 import { brokersOver, datedForm, marksIn, marksOf, oneOfThem, overOf, sayOver } from '../src/marked.ts';
 import { createService } from '../src/server.ts';
-import { market } from './market.ts';
+import { usualDays } from '../src/usual.ts'; import { market } from './market.ts';
 import { KEY, envFor, startTerminal } from './terminal.ts';
 
 setLogSink(() => {}); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-marked-')), M = market({ stocks: 3, brokerDays: 90, tradeDays: 90 }), term = await startTerminal(M.files), env = envFor(term.url, dir); Object.assign(process.env, env); fs.mkdirSync(path.join(dir, 'tables')); Object.assign(env, { OPENROUTER_API_KEY: 'k'.repeat(20), SCREENER_TABLE_ASK_USD: '1' });
@@ -83,7 +83,7 @@ test('the names read from a question, and days counted once', () => {
 /* ---- what the code review of 2027-01-01 found (ERRORS M2020) ---- */
 test('a question that goes on from an answer about brokers keeps the days of that answer, where the model writes them again; a new one is of the marks', async () => {
   const ms = [mark('S1', D[10]), mark('S2', D[40])], turns = (over?: string) => [{ q: 'siapa yang paling banyak beli 7 hari terakhir?', n: 1, stock: T, part: 'brokers', ...(over ? { over } : {}) }], of = async (q: string, over: string | null, t: object[], form: object) => { const x = await whose(q, over, ms, { turns: t }, form); assert.equal(x.calls, 1, q); return x.facts.brokers.marks?.map((m: any) => m.n).join() ?? x.facts.brokers.days };
-  assert.equal(await of('kalau yang paling banyak jual?', '7', turns('7'), { above: 1 }), 7); assert.equal(await of('kalau yang jual?', '10', turns(), { above: 1 }), 10) /* the usual ten, which no one named */; assert.equal(await of('siapa yang paling banyak beli ya?', '7', turns('7'), { above: 0 }), 'S1,S2'); assert.equal(await of('yang jual siapa?', null, turns('7'), { above: 1 }), 'S1,S2'); const two = `${D[20]}..${D[24]}`; assert.equal(await of('yang jual siapa dong?', two, turns(two), { above: 1 }), 5);
+  assert.equal(await of('kalau yang paling banyak jual?', '7', turns('7'), { above: 1 }), 7); { const usual = usualDays(S.screener()!); assert.equal(await of('kalau yang jual?', String(usual), turns(), { above: 1 }), usual) } /* the usual days, which no one named */ assert.equal(await of('siapa yang paling banyak beli ya?', '7', turns('7'), { above: 0 }), 'S1,S2'); assert.equal(await of('yang jual siapa?', null, turns('7'), { above: 1 }), 'S1,S2'); const two = `${D[20]}..${D[24]}`; assert.equal(await of('yang jual siapa dong?', two, turns(two), { above: 1 }), 5);
 });
 test('along from a mark: "sejak S1" is every day since, not the day of S1, for brokers, for a figure and for why it moved', async () => {
   const s1 = mark('S1', D[10]), s2 = mark('S2', D[40]), ms = [s1, s2], last = D.at(-1)!, N = D.length, span = (x: any) => [x.facts.brokers.marks, x.facts.brokers.from, x.facts.brokers.days];

@@ -1,7 +1,7 @@
 /* The table for what has no display of its own (UD1013; the user 2026-12-29: "ticker, kemudian indikator yang ditanyakan. Table boleh, lebarnya bisa di horizontal scroll. Maksimal mungkin 12 kolom kali ya.", "seperti fallback aja kalau
    seandainya tidak ada chart yang cocok, tidak ada table yang cocok"): a row a stock, a column a figure, at most twelve, any of the catalog's on any timeframe, and the average price somebody bought and sold it at (average.ts). Of one
    stock the figures that can be drawn are drawn (panes.ts), and by "broker" the rows are the brokers of one stock with the average price of each. What it says above the rows is worked out here, in both languages. */
-import { AT_ONCE, AVERAGE, EACH, MOST_STOCKS, USUAL, averaged, everyBroker, openIn, rangeOf, reach, whose, whoseT, type Average, type Paid } from './average.ts';
+import { AT_ONCE, AVERAGE, EACH, MOST_STOCKS, averaged, everyBroker, openIn, rangeOf, reach, whose, whoseT, type Average, type Paid } from './average.ts';
 import { brokerChips, drawnChips, figureChips, wordsOf } from './chips.ts';
 import { charge } from './charge.ts';
 import type { TableAsk } from './chat.ts';
@@ -12,6 +12,8 @@ import { DAY, WITHIN, unitOf } from './keys.ts';
 import { Away } from './one.ts';
 import { remarked } from './remarks.ts';
 import { inventory } from './inventory.ts';
+import { recapSheet } from './recap.ts';
+import { usualDays } from './usual.ts';
 import { inventoryChips } from './chips.ts';
 import { FLOW_PANES, MOST_DRAWN, bareOf, draw, drawable, fetchFor, frameOf, onCandles, plainOf, says, told, type Drawing, type Pane, type Read } from './panes.ts';
 import { Refused, type Aside, type Ask, type Cond, type Screener } from './screen.ts';
@@ -28,7 +30,7 @@ export const MOST_ROWS = 40, EACH_SIDE = 5;
 /** columns of a table; stocks each told in the sentence above it; stocks whose weekly figure is worked out alone; and what a stock's file costs the person's units (charge.ts) */
 const WIDE = 12, FEW = 4, ALONE = 12; export const A_FILE = 4;
 /** a column: its head in two lines, the candles it is read on, the unit of its figures; `g`: the head over some columns together, `c`: green and red; `b`: a broker stands in it, its code in the row's `k`; `w`: words or a day in place of a figure, in the row's `k` too, the figure beside it for their order */
-export interface Col { h: string; s: string; u: string; tf?: string; g?: string; c?: 1; b?: 1; w?: 1; /** words that begin at the left, beside figures that end at the right */ l?: 1; /** a stock by its code (`k` of the row), beside the name the row begins with */ t?: 1 }
+export interface Col { h: string; s: string; u: string; /** its figures are whole numbers */ n?: 1; tf?: string; g?: string; c?: 1; b?: 1; w?: 1; /** words that begin at the left, beside figures that end at the right */ l?: 1; /** a stock by its code (`k` of the row), beside the name the row begins with */ t?: 1 }
 export interface Sheet { by?: 'broker'; cols: Col[]; rows: { t: string; name: string; last?: number | null; v: (number | null)[]; /** beside `v`: the broker whose figure it is */ k?: (string | null)[] }[]; /** the brokers in it by their codes */ who?: Record<string, string>; /** stocks there are, where not all are shown */ of: number; /** of brokers: the stock they are of */ stock?: { t: string; name: string; last: number | null }; chart?: Drawing; says: Record<'id' | 'en', string>; next: Record<'id' | 'en', string[]>; notes: string[]; aside?: Aside[] }
 
 const short = (x: number | null) => x === null || !Number.isFinite(x) ? null : Number(x.toPrecision(7)), BN = 1e9, at = (v: number, id: boolean) => id ? rupiah(v).replace(/[.,]/g, x => x === ',' ? '.' : ',') : rupiah(v), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -47,7 +49,7 @@ export function sheetOf(S: Screener, a: Ask, t: TableAsk): Promise<Sheet> {
   const x = sheet(S, a, t); m.set(key, x); x.catch(() => m.delete(key)); if (m.size > KEPT) m.delete(m.keys().next().value!); return x;
 }
 async function sheet(S: Screener, a: Ask, t: TableAsk): Promise<Sheet> {
-  const now = (S.table.file.meta.price ?? '') as string, avgs = t.averages ?? [], tops = t.tops ?? []; if (t.by === 'broker') return brokers(S, a, avgs[0] ?? { who: EACH, days: USUAL }, now);
+  const now = (S.table.file.meta.price ?? '') as string, avgs = t.averages ?? [], tops = t.tops ?? []; if (t.by === 'broker') { const y = avgs[0] ?? { who: EACH, days: usualDays(S) }; return t.recap ? recapSheet(S, a, y, t.recap, now) : brokers(S, a, y, now) }
   const { hit, gone } = S.matching(a, t.figures), named = a.uni.only.length > 0 && !a.conds.length, all =  (named ? a.uni.only.map(x => S.at(x)) : Array.from(hit.keys())).filter(k => hit[k]); if (!all.length) throw new Refused('conds', 'No stock is left to tell the figures of.');
   // each stock has a file of its own: of more than can be read while a person waits, those traded most, and the answer says so
   const many = avgs.length > 0 && all.length > MOST_STOCKS, ks = many ? [...all].sort((x, y) => ((S.stock(y) as any).adv20_idr ?? 0) - ((S.stock(x) as any).adv20_idr ?? 0)).slice(0, MOST_STOCKS) : all; if (avgs.length) charge(A_FILE * ks.length);

@@ -14,6 +14,7 @@ import { Refused, type Cond, type Screener } from './screen.ts';
 import { LONG, lengthOf, sumsOf } from './sums.ts';
 import { readings, TOPICS } from './topics.ts';
 import type { Range } from './flows.ts';
+import { usualDays } from './usual.ts';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { dayT, gapT, stopped, tornOf, tornT } from './idle.ts';
 import { MINUS, int, num, price, rp } from '../../edge-bff/shared/fmt.ts';
@@ -27,8 +28,8 @@ export type Part = (typeof SHOWS)[number];
 const SHOWN = 125, BACK = 380, FEWEST = 20;
 /** the brokers' names by their codes, without what every name ends in */
 export const brokersOf = (S: Screener): Map<string, string> => new Map((S.table.file.meta.brokers ?? []).map((b: any) => [b.code, String(b.name).replace(/( Indonesia)?( Tbk\.?)?$/, '')]));
-/** brokers told of each side, over how many days where none are named, and at most */
-export const MOST_BROKERS = 5, USUAL_DAYS = 10, MOST_DAYS = 250;
+/** brokers told of each side, and over how many days at most; where none are named: usual.ts */
+export const MOST_BROKERS = 5, MOST_DAYS = 250;
 /** a stock that trades this much a day (Rp) counts among its sector's */
 const ACTIVE = 1e9;
 
@@ -54,12 +55,12 @@ export interface Facts {
 }
 
 /** a figure of the catalog as the Screener asks for it, its settings by their words */
-function condOf(S: Screener, id: string, f: string, set: Record<string, string> = {}, tf = DAY): Cond {
+export function condOf(S: Screener, id: string, f: string, set: Record<string, string> = {}, tf = DAY): Cond {
   const i = S.ind(id) as Ind, p = Object.fromEntries(i.p.map(q => { const w = set[q.k], n = w === undefined ? q.d : q.o.findIndex(o => o.t === w); if (n < 0) throw new Error(`${id} has no ${q.k}=${w}`); return [q.k, n] }));
   return { id: '', i: id, f, op: 'gt', v: 0, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick: '', tf } as Cond;
 }
 /** of one stock, in the unit the catalog names (rupiah in billions); NaN where the table or the stock has none */
-const figure = (S: Screener, k: number, id: string, f: string, set?: Record<string, string>, tf = DAY): number => { if (!S.has(id)) return NaN; try { return S.column(condOf(S, id, f, set, tf)).v[k] } catch (e) { if (!(e instanceof Later) || !S.made) throw e; return S.alone(e.key, S.stock(k).ticker) } };
+export const figure = (S: Screener, k: number, id: string, f: string, set?: Record<string, string>, tf = DAY): number => { if (!S.has(id)) return NaN; try { return S.column(condOf(S, id, f, set, tf)).v[k] } catch (e) { if (!(e instanceof Later) || !S.made) throw e; return S.alone(e.key, S.stock(k).ticker) } };
 const settings = (S: Screener, c: Cond): Record<string, unknown> => Object.assign({}, ...(S.ind(c.i) as Ind).p.map(q => q.o[c.p[q.k]].s));
 
 /* ---- words ---- */
@@ -177,7 +178,7 @@ function sides(S: Screener, x: One): Facts {
 /** "10" broker days, or two days; the usual where nothing is said */
 export function stretch(over: unknown, S: Screener): Range {
   const W = S.flows, no = (m: string): never => { throw new Refused('over', m) }; if (!W) no('The broker data by the day is being prepared here. Ask again in a few minutes.'); const w = String(over ?? '').trim(), two = /^(\d{4}-\d\d-\d\d)\s*\.\.\s*(\d{4}-\d\d-\d\d)$/.exec(w);
-  if (two) return W!.range(two[1], two[2]) ?? no(`There is no broker data from ${two[1]} to ${two[2]}: it runs from ${W!.first} to ${W!.last}. Take days in it.`); const n = w ? Number(w) : USUAL_DAYS; if (!Number.isInteger(n) || n < 1 || n > MOST_DAYS) no(`over is ${JSON.stringify(over)?.slice(0, 40)}. Write how many trading days, 1 to ${MOST_DAYS} ("10"), or two days ("2026-12-01..2026-12-23").`); return W!.ending(0, n) ?? no(`The broker data starts on ${W!.first}: there are not ${n} days of it. Take fewer.`);
+  if (two) return W!.range(two[1], two[2]) ?? no(`There is no broker data from ${two[1]} to ${two[2]}: it runs from ${W!.first} to ${W!.last}. Take days in it.`); const n = w ? Number(w) : usualDays(S); if (!Number.isInteger(n) || n < 1 || n > MOST_DAYS) no(`over is ${JSON.stringify(over)?.slice(0, 40)}. Write how many trading days, 1 to ${MOST_DAYS} ("10"), or two days ("2026-12-01..2026-12-23").`); return W!.ending(0, n) ?? no(`The broker data starts on ${W!.first}: there are not ${n} days of it. Take fewer.`);
 }
 /** "a..b,c..d": several periods, those of the answer above ("broker yang paling banyak beli di periode2 itu"; ERRORS M1978). What the broker data has of them, and how many it has nothing of */
 export const SPANS = ',', MOST_SPANS = 60; const isSpans = (over: unknown): boolean => /[,=]/.test(String(over ?? ''));

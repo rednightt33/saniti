@@ -6,6 +6,7 @@
    bisa ditarik melalui konektor."; tests/figures.test.ts holds that). */
 import type { BrokerColumns } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Range } from './flows.ts';
+import { usualDays } from './usual.ts';
 import { MOST_TOGETHER, codesOf } from './sums.ts';
 import { Refused, type Screener } from './screen.ts';
 
@@ -14,8 +15,8 @@ export const AVERAGE = 'avg_price';
 export const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Retail: 'Retail-heavy', Mixed: 'Mixed', Niche: 'Niche' };
 /** whose average price: the clients of every broker, a type of broker, or one */
 export const EACH = 'Every broker', WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker', EACH] as const /* the last one is of a table by broker alone */;
-/** the days without a word on them, the most there are, and stocks told at once (each has a file of its own) */
-export const USUAL = 10, MOST = 250, MOST_STOCKS = 150 /* a whole sector (137 the largest): 46 banks took 3.2 s and 25 MB for the moment, measured on 2026-12-30 (ERRORS M1771) */, AT_ONCE = 12;
+/** the most days there are (without a word on them: usual.ts), and stocks told at once (each has a file of its own) */
+export const MOST = 250, MOST_STOCKS = 150 /* a whole sector (137 the largest): 46 banks took 3.2 s and 25 MB for the moment, measured on 2026-12-30 (ERRORS M1771) */, AT_ONCE = 12;
 /** what the rows of a table with average prices go by, where the question says so (ERRORS M1815): a column of the first of them, `farthest` the last price from the average buy on either side; `first`, the first figure */
 export const SORTS = ['last_vs_buy', 'farthest', 'avg_buy', 'avg_sell', 'net', 'first'] as const;
 export interface Average { who: (typeof WHO)[number]; /** of a type of broker or of one: whose clients */ clients?: 'Foreign' | 'Domestic'; br?: string; days?: number; dates?: { from: string; to: string } }
@@ -27,7 +28,7 @@ export function averageOf(x: any, S: Screener, at: string, /** of a table by bro
   if (who === EACH && !by) no('who', `The average price of every broker is told of one stock, with by "broker". Of all of them together write ${WHO.slice(0, 2).join(' or ')}.`);
   if (x.clients != null) { const c = (['Foreign', 'Domestic'] as const).find(y => String(x.clients).trim().toLowerCase().startsWith(y.toLowerCase())); if (!c && !/^all/i.test(String(x.clients))) no('clients', `clients is ${show(x.clients)}. Send "Foreign" or "Domestic", or leave it out for all of them.`); if (c && whole) { if (c !== who) no('clients', `${who} are the clients already. Leave clients out.`) } else if (c) out.clients = c }
   if (who === 'One broker') { const br = String(x.br ?? '').trim().toUpperCase().replace(/\s*\+\s*/g, '+'), codes = codesOf(br), known = new Set(((S.table.file.meta as any).brokers ?? []).map((b: any) => b.code)); if (!codes.length || codes.length > MOST_TOGETHER || new Set(codes).size < codes.length || !codes.every(b => known.has(b))) no('broker', `broker is ${show(x.br)}. One broker needs its two letters, for example "YP"; up to ${MOST_TOGETHER} put together as one are "AK+BK".`); out.br = br }
-  if (x.dates != null) { rangeOf({ who, dates: x.dates }, S, at); out.dates = { from: x.dates.from, to: x.dates.to } } else { const n = x.days ?? USUAL; if (!Number.isInteger(n) || n < 1 || n > MOST) no('days', `The average price is told over 1 to ${MOST} trading days, and ${show(n)} are asked for.`); out.days = n } return out;
+  if (x.dates != null) { rangeOf({ who, dates: x.dates }, S, at); out.dates = { from: x.dates.from, to: x.dates.to } } else { const n = x.days ?? usualDays(S); if (!Number.isInteger(n) || n < 1 || n > MOST) no('days', `The average price is told over 1 to ${MOST} trading days, and ${show(n)} are asked for.`); out.days = n } return out;
 }
 /** the broker days it is of */
 export function rangeOf(a: Average, S: Screener, at = ''): Range {

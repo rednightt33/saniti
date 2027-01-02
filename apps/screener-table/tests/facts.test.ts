@@ -4,7 +4,7 @@ import '@edge-lab';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { buildTable, readCatalog, readSeries } from '../src/build.ts'; import { loadConfig } from '../src/config.ts'; import { Publication, type Docs } from '../src/publication.ts'; import { MOST_BROKERS, PARTS, chartOf, factsOf, stretch, type Facts } from '../src/facts.ts';
 import { Flows, updateFlows } from '../src/flows.ts'; import { Made } from '../src/history.ts'; import { Bars, updateBars } from '../src/prices.ts'; import { figures, readForm } from '../src/said.ts'; import { Refused, Screener } from '../src/screen.ts'; import { Table } from '../src/table.ts'; import { withPatterns } from '../src/patterns.ts';
-import { BROKERS, market } from './market.ts'; import { envFor, startTerminal } from './terminal.ts';
+import { usualDays } from '../src/usual.ts'; import { BROKERS, market } from './market.ts'; import { envFor, startTerminal } from './terminal.ts';
 
 setLogSink(() => undefined); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-facts-')), M = market({ stocks: 8 }), cat = withPatterns(readCatalog() as any) as any; let term: Awaited<ReturnType<typeof startTerminal>>, S: Screener, B: Bars; const names = () => S.table.file.tickers;
 before(async () => {
@@ -29,7 +29,7 @@ test('prices that do not hold together make no chart, and the reason is said; th
   // after a split the candles before it are of another price: few since then are no chart, enough start on that day
   const D = B.bars(t).dates, few = one(() => undefined, [D[N - 4]]), more = one(() => undefined, [D[N - 60]]); assert.equal(few.chart, null); assert.match(few.bare!, /It has traded on 4 days since its price was split or changed/); assert.equal(more.chart!.d[0], D[N - 60]); assert.equal(more.chart!.s50[48], null); assert.ok(more.chart!.s50[49]) });
 test('the brokers of one stock: the five largest a side with their names, the same figures as asked one by one, over the days asked for', () => {
-  const D = S.flows!.day.bind(S.flows!), code = new Map(BROKERS.map(b => [b[0], b[1]])); all('brokers', (x, t) => { const b = x.brokers!; assert.equal(b.days, 10); assert.ok(b.buy.length <= MOST_BROKERS && b.sell.length <= MOST_BROKERS); assert.deepEqual([b.from, b.to], [D(9), D(0)]); assert.ok(b.buyers <= b.of && b.of <= BROKERS.length);
+  const D = S.flows!.day.bind(S.flows!), code = new Map(BROKERS.map(b => [b[0], b[1]])); all('brokers', (x, t) => { const b = x.brokers!; assert.equal(b.days, usualDays(S)); assert.ok(b.buy.length <= MOST_BROKERS && b.sell.length <= MOST_BROKERS); assert.deepEqual([b.from, b.to], [D(usualDays(S) - 1), D(0)]); assert.ok(b.buyers <= b.of && b.of <= BROKERS.length);
     const every = BROKERS.map(y => [y[0], told(t, { i: 'FL23', set: ['who=One broker'], broker: y[0], dates: `${b.from}..${b.to}` })] as const).filter(y => Number.isFinite(y[1])), up = every.filter(y => y[1] > 1e-6).sort((p, q) => q[1] - p[1]).slice(0, 5), dn = every.filter(y => y[1] < -1e-6).sort((p, q) => p[1] - q[1]).slice(0, 5);
     for (const [got, want] of [[b.buy, up], [b.sell, dn]] as const) { assert.deepEqual(got.map(y => y.c), want.map(y => y[0]), t); got.forEach((y, j) => { near(y.v, want[j][1], `${t} ${y.c}`); assert.ok(y.n && !y.n.includes('undefined') && code.has(y.c)) }) } assert.equal(b.buyers, every.filter(y => y[1] > 1e-6).length) });
   const x = factsOf(S, names()[1], 'brokers', `${D(6)}..${D(2)}`).brokers!; assert.deepEqual([x.from, x.to, x.days], [D(6), D(2), 5]); assert.equal(factsOf(S, names()[1], 'brokers', '1').brokers!.days, 1) });
