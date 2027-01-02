@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=5926753df1722e33d5186c7d5d8513ae -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts+sure.ts=de99ceb4577fe01b6cafab65176d8a01 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -225,15 +225,25 @@ Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Pape
 |---|---|
 | **Trades, Won** | jumlah trade yang selesai, dan persen yang hasilnya di atas nol sesudah biaya |
 | **Avg win, Avg loss** | rata-rata hasil trade yang untung, dan yang rugi, dalam persen |
-| **A trade** | rata-rata hasil semua trade (expectancy). **Contoh:** +3%, −2%, −4%, +1% = −0,5% per trade |
+| **Expectancy** | rata-rata hasil semua trade (sampai 2 Januari 2027 bernama "A trade"). **Contoh:** +3%, −2%, −4%, +1% = −0,5% per trade |
 | **Profit factor** | total untung dibagi total rugi. Contoh tadi: 4 / 6 = 0,67 |
 | **Deepest fall** | penurunan terdalam garis saldo dari puncaknya |
 | **Losing streak** | kalah berturut-turut yang terpanjang |
 | **Garis saldo** | seluruh saldo dipakai di tiap trade tanpa leverage dan hasilnya diputar. Trade yang masuk saat trade lain masih terbuka tidak mengubah garis. Cara yang sama dipakai `HYPEUSDT_STRATEGIES.md` 8.1 (Merah A: $100 menjadi $194,02, di sini +94,0%) |
 | **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
 | **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
+| **Confidence** | seberapa bisa dipercaya angka-angka itu; lihat di bawah |
 
-**Warna.** Di kartu Stats untung ditulis navy dan rugi burgundy (pilihan user, 2 Januari 2027; di tema gelap biru baja dan merah muda redup). Candle, daftar trade dan halaman lain tetap hijau dan merah.
+**Confidence: seberapa yakin** (UD1179, mockup v19: "confidence CI, profit factor, dan lain-lain", "CI % profit and loss dan CI expectancy"). Trade yang ada ditarik ulang secara acak 2.000 kali, tiap kali sebanyak jumlah trade-nya, dan tiap trade boleh terambil lebih dari sekali. Kurvanya menunjukkan seberapa sering tiap nilai keluar. Trade yang sama selalu memberi kurva yang sama.
+
+- **Rentang 95%** = nilai yang sebenarnya ada di dalamnya sekitar 95 dari 100 kali. Untuk **Expectancy** rumusnya sama dengan rentang 95% strategi AI di halaman ini: rata-rata ± t × simpangan baku / akar jumlah trade. **Contoh:** rata-rata +1,77% dari 31 trade dengan simpangan baku 3,9% = +0,34% sampai +3,21%.
+- **Avg win, Avg loss, Won, Profit factor, Deepest fall** memakai hasil tarikan acak, dipotong di kedua ujung. Kalau trade-nya sedikit, potongannya dibuat lebih tipis daripada 2,5% supaya rentangnya cukup lebar: diukur dengan trade buatan, cara biasa hanya benar 88 sampai 92 kali dari 100 pada 10 trade, dan cara ini 93 sampai 97 kali.
+- **Chance of profit** = persen tarikan yang rata-ratanya di atas nol.
+- **Trades needed** = berapa trade sampai rentang Expectancy tidak lagi menyentuh nol, kalau hasilnya terus seperti sekarang. Strip kalau rata-ratanya rugi.
+- **Kalimat di kanan atas** mengikuti rentang Expectancy: seluruhnya di atas nol = "Makes money even at its low end"; menyentuh nol = "may still be luck".
+- **Deepest fall** bisa lebih kecil daripada rentangnya: urutan trade yang sebenarnya kebetulan mujur. Rentangnya menunjukkan penurunan yang wajar dari trade yang sama dengan urutan lain.
+- **Yang tidak dihitung:** di bawah 10 trade tidak ada kurva; Avg win atau Avg loss dari kurang dari 5 trade ditulis "only 3 won"; kalau semua trade untung atau semua rugi, halaman mengatakannya.
+- **Batasnya:** rentang ini hanya menghitung kebetulan, bukan perubahan pasar. Strategi dipilih karena hasil Past-nya bagus, jadi Past cenderung terlalu bagus; Paper lebih jujur.
 
 **Original dan Adjusted** (UD1179: "ada 2 stats, original dan adjusted"). Keduanya hanya berbeda di trade Paper; Past selalu sama.
 
@@ -298,6 +308,6 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 | `app/strategy.py` | `fa02bdc53fb0fd0f52cd3e9f7b238f1d` |
 | `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
 | `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
-| `strategy_monitor/src/report.ts` | `5926753df1722e33d5186c7d5d8513ae` |
+| `strategy_monitor/src/report.ts+sure.ts` | `de99ceb4577fe01b6cafab65176d8a01` |
 
 <!-- strategy-live:end -->

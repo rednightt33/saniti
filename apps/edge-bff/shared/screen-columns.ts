@@ -1,7 +1,7 @@
 /* The columns a person chooses beside the stocks of a screen (UD1033, UD1031, the user 2026-12-29: "sepertinya kita perlu tambah kolom more", "Bangun dengan menu A"): one list and one way to name and write a column, for the
    Screener's service (apps/screener-table src/screen.ts `cols`), the Screener's page and the AI Screener's. A column filters nothing. It is one of the row's own (OWN: every row has it) or a figure of the catalog with its settings, or one of its indicators without a number, told in words (EXEC UD1173).
    MENU is what the Columns menus offer beside a search of every indicator; an indicator the catalog does not hold is left out of it. Settings are named by the words of their choices, never by their place in a list, so a new catalog moves none. */
-import { cls, int, num, pct, rp } from './fmt.ts';
+import { cls, int, millions, num, pct, rp } from './fmt.ts';
 
 /** the row's own: [as the menu and a chip say it, the head of its column] */
 export const OWN = { last: ['Last price', 'Last'], d1: ['Change over 1 day', '1 day'], d5: ['Change over 5 days', '5 days'], line: ['Price line, 30 days', '30 days'], vol: ['Volume against its usual', 'Volume'], adv: ['Value traded a day', 'Value a day'],
@@ -70,7 +70,7 @@ export interface ColTold { id: string; /** of the condition it stands beside, wi
 /** a figure of a column as text, in its unit */
 export function told(v: number | null | undefined, c: Pick<ColTold, 'unit' | 'whole' | 'signed'>): string {
   if (v == null || !Number.isFinite(v)) return '—'; const u = c.unit, a = Math.abs(v), up = c.signed && v > 0 ? '+' : '';
-  if (RUPIAH[u]) return rp(v * RUPIAH[u]); if (u === 'Rp') return a >= 1e6 ? rp(v) : num(v, 0); if (u === '%') return c.signed ? pct(v) : `${num(v, 1)}%`; if (u === 'pts') return up + num(v, 1); if (u === '×') return `${num(v, 2)}×`;
+  if (RUPIAH[u]) return rp(v * RUPIAH[u]); if (u === 'Rp') return a >= 1e6 ? rp(v) : num(v, a < 10 && !Number.isInteger(v) ? 1 : 0) /* "2.7": a usual move of a stock of Rp 50 */; if (!u && a >= 1e6) return up + millions(v); if (u === '%') return c.signed ? pct(v) : `${num(v, 1)}%`; if (u === 'pts') return up + num(v, 1); if (u === '×') return `${num(v, 2)}×`;
   if (u === 'days') return `${up}${int(v)} ${Math.round(a) === 1 ? 'day' : 'days'}`; if (c.whole || /^(brokers|lots|shares)$/.test(u)) return up + int(v); return up + num(v, a >= 1000 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3);
 }
 export const toneOf = (v: number | null | undefined, c: Pick<ColTold, 'signed'>): string => c.signed ? cls(v) : '';

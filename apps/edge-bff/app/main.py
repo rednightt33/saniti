@@ -354,9 +354,17 @@ def create_app(settings=None, store=None, orc=None):
     strategy = Strategy(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())
     ai_trader = AiTrader(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())     # EXEC-AI-TRADER stage 3: the engine's answers and their messages
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
-    pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
+
+    async def published():
+        """When the newest publication was finished, from terminal-api's memory (kept a minute); None before it was read. What looks after
+        the screener-table service asks here whether there is something new, so that a service nobody uses can sleep (EXEC UD1183)."""
+        state = await pattern_scan.newest()
+        return state[0] if state else None
+    pattern_table = PatternTable(screener2.service, pattern_scan.results, published=published)     # UD929: Pattern Scan's rows, handed to that service
+    for watch in table_watches:
+        watch.published = published
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
-    examples = Examples(store, overview, watchlist.files, sector=sector, screener2=screener2)   # 3e, the example mode (ERRORS M527)
+    examples = Examples(store, overview, watchlist.files, sector=sector, screener2=screener2, published=published)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
     notices = notices_module.Notices(settings, store)    # EXEC-SYNC-15DES: what the admins are told about an account
     # EXEC-MU-ACCOUNTS beta/live: the AI loop claims only the runs this site queued (config.py EDGE_SITE)

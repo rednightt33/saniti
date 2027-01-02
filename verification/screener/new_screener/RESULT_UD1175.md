@@ -35,3 +35,34 @@ Criteria: `CRITERIA_UD1175.md` (K, written before the install) and `IMPACT_UD117
 
 **Not tested, and why.** Clicks on the beta itself: it opens after the user's login; the same build was clicked through in a browser here. The live site's engine: it has the same road for the top brokers (M2082) and was not asked, so as not to hold visitors up. Questions with the model: none, by the user's rule, while a limit is broken. Nobody but the
 author has checked any of this (`RECHECK.md`).
+
+# Results, second install: `4c4b09c7b`, on the beta since 2027-01-02 13:33 UTC
+
+Criteria: `CRITERIA_UD1175_2.md`, written before it and not changed. Engine `screener-table-beta` `e38cd376` (13:31:28 UTC), page `edge-bff` `add91ea0` (13:32:15 UTC).
+
+**Verdict: implemented, deployed, NOT validated.** N1 failed, and K3 while the top brokers are worked out. All else held. What mends both is on the branch (`f0b8da759`).
+
+| Criterion | Before | Target | Result | Status | Evidence |
+|---|---|---|---|---|---|
+| K1 the right version | `1d6e2359` | both new, live untouched | engine `e38cd376`, page `add91ea0` on `4c4b09c7b`; live `f2f7c047d`, `screener-table` `e5c18d9b` | PASS | `/version`, Railway's deployments |
+| K2 loaders over 5, 20, 40, 120, 240 days, since January 2025 | 0.37, 0.81, 1.19, 1.50, 2.08, 3.39 and 3.42 s | 3 s | 1.24, 1.50, 1.22, 0.33, 0.46, **0.60 and 0.64 s** | PASS | `payers_live.py`, 13:35 UTC |
+| K3 memory | 110 MB before the questions | 100 MB more at the most, while and 30 minutes after | 144 at the highest in the 26 questions; **335 for a minute while the top brokers were worked out**, 131 at rest after all of it (1,280 for over an hour with the version before) | **FAIL** (while), PASS (after) | Railway's figure a minute |
+| K4 nobody waits | 0.15 s, 12.65 s beside the top brokers | 1 s | 0.15 s beside the top brokers; the longest 0.67 s, beside an RSI of 10 candles | PASS | `/health` asked without pause |
+| K5 no figure changed but for who sold all it bought | 26 sums; each stock of three stretches | the same, each other one by hand | 23 of 26 sums the same; stock by stock six lines of four stocks differ. BBRM, GPRA, FMII: the raw rows of the database say that the broker left out holds 0 lots, so the old line was wrong (FMII by 5.5 points); PUDP: two brokers with one lot each, in another order; SGER over 20 days: the same as the first three | PASS | `each`; `sold_all.py` |
+| K6 the card and the AI Screener agree | 13 of 13 | the same | 13 of 13 | PASS | `page` |
+| K7 what was there goes on | RSI 10 1.08 s, RSI 17 0.37, price change 0.08 | 3 s; saved screens the same | 1.37, 1.46, 0.27 s; 13 of 13 the same. The second RSI is slower than before: the prices read for the first were given back in between | PASS | the same |
+| K8 the connector | instructions named the loaders | nothing that is refused | `loaders` finds nothing, the instructions do not name them | PASS | the connector |
+| N1 the top brokers, first time | a stock 18.6 s, every stock 12.7, the banks over 60 days 5.35 | 3 s, the same answers | **every stock 13.2 s, the banks 4.45 s**; a stock 0.05 s after them; the same answers, 3 of 3 | **FAIL** | `top` |
+| N2 months without a download | - | none fetched, 30 MB more at the most | 472 days, 0 written, 255 to 278 MB, 17 s | PASS | the log |
+| N3 a page older than the site | "Try again" | Reload | in a browser here on the same build, both pages; on the beta itself it needs the user | PASS here, NOT TESTED there | `older_than_the_site` |
+| N4 the names are the line's own | wrong where prices and broker data end together | as by hand | as of 23 December, every stock and two settings, and today's 20 days: 2,087 rows, no name differs but between brokers with the same number of shares; ANDA and BUAT are not in the files kept here | PASS | `each` as of a day |
+| R3 the connector's tools | 10 of 13 at once | 13 of 13 at once | 13 of 13 | PASS | the calls |
+| R7 no new error | three "cannot be reached" | none | none, no restart, no answer of 400 or more on the page | PASS | Railway's log |
+| R8 the neighbours | edge-bff 229 MB, terminal-api 350, Postgres 482 | no more because of this | 221, 351; Postgres 1,038, which this engine does not read (why it rose was not looked into) | PASS for the first two, INCONCLUSIVE for Postgres | Railway's figure |
+
+**Why N1 failed, and what was wrong in the reasoning.** The pieces were asked for 32 at once, in the belief that they would come faster so. They did not: the disk gives some 2,000 pieces a second however many are asked for at once (24,542 in 12.7 s one after the other, 20,793 in 13.2 s 32 at a time), and 80 MB a second in pieces of 1.7 MB (61 of them in 1.3 s, measured
+afterwards with a question that reads whole days). The mend reads the rows of a day that lie together as one piece, and leaves out 45 funds that no answer has and for whom half the days were read: 20,793 pieces to 260 for every stock, 8,313 to 204 for the banks. By the two speeds measured that is some 2 s and 1.5 s; to be measured on the beta.
+
+**Seen beside it, older and not mended:** the first question as of a past day takes 4.6 s on the beta (README says 0.5 to 0.9, measured elsewhere); the version before is as slow here (1.75 against 1.69 s).
+
+**Not asked:** the paid questions, by the user's rule, while a limit is broken.

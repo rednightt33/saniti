@@ -4,7 +4,7 @@ question as sent, the owner's tag), the model's own failures told in the service
 yet are sent, cut to what it takes. The rows are small test documents, not market data."""
 import asyncio
 import dataclasses
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import gzip
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 
 from app import ai_screener, ai_screener_history, pattern_scan, pattern_table
 from app.main import create_app
-from app.screener import ScreenerWorker, owner_tag
+from app.screener import ScreenerWorker, WorkerUnavailable, owner_tag
 from conftest import FakeOrc
 from test_beta_live_site import db, live_of
 from test_edge import ORIGIN, login
@@ -176,6 +176,53 @@ def test_only_the_scans_the_service_does_not_hold_are_sent(settings, service, mo
             service.answers['/v1/patterns'] = (404, {'error': {'code': 'NOT_FOUND', 'message': 'no'}}, {})
             n = len(puts)
             assert await table.once() == [] and len(puts) == n, 'a service of before this change is left alone'
+        finally:
+            await client.aclose()
+    asyncio.run(go())
+
+
+def test_the_service_is_asked_only_when_a_scan_or_a_publication_is_new(settings, service):  # noqa: F811
+    """EXEC UD1183: a call wakes a service that sleeps. What is older than an hour at the start was handed over by the process before."""
+    ago = lambda s: datetime.now(timezone.utc) - timedelta(seconds=s)  # noqa: E731
+    store, at, held = Store(), [None], {}
+    store.put('1D', 7, [pattern('AAAA', 'awaiting')])
+    store.rows['1D']['finished_at'] = ago(7200)
+
+    async def published():
+        return at[0]
+    calls = lambda: [(c['method'], c['path']) for c in service.calls if c['path'] == '/v1/patterns']  # noqa: E731
+
+    async def go():
+        client = ScreenerWorker(with_service(settings, service), url=service.url, key=KEY, key_header='x-screener-table-key', service='screener-table')
+        new = lambda: pattern_table.PatternTable(client, store, published=published)  # noqa: E731
+        try:
+            async def look(table):
+                service.answers['/v1/patterns'] = (200, {'patterns': dict(held)}, {})
+                service.calls.clear()
+                await table.once()
+                return len(calls())
+            table = new()
+            assert await look(table) == 0, 'terminal-api was not read yet'
+            at[0] = ago(7200).isoformat()
+            assert await look(table) == 0, 'handed over by the process before'
+            held['daily'] = f'{7:032x}:7'
+            at[0] = ago(5).isoformat()
+            assert [await look(table) for _ in range(3)] == [1, 0, 0], 'a new publication: told once, which wakes it'
+            at[0] = None
+            assert await look(table) == 0, 'terminal-api away: what was known stays'
+            store.put('4h', 9, [pattern('AAAA', 'forming')])
+            store.rows['4h']['finished_at'], held['4h'] = ago(60), f'{9:032x}:9'      # the other site handed it over meanwhile
+            at[0] = ago(4000).isoformat()
+            assert await look(new()) == 1, 'a scan may not have been handed over when this process started'
+            table = new()
+            service.answers['/v1/patterns'] = (503, {'error': {'code': 'X', 'message': 'no'}}, {})
+            service.calls.clear()
+            for _ in range(2):
+                try:
+                    await table.once()
+                except WorkerUnavailable:
+                    pass
+            assert len(calls()) == 2, 'a service that did not answer is asked again'
         finally:
             await client.aclose()
     asyncio.run(go())

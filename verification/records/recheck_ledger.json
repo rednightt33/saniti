@@ -89669,7 +89669,8 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "2d305981d",
-    "ea8022c8a"
+    "ea8022c8a",
+    "f0b8da759"
    ],
    "from": "fix"
   },
@@ -89751,6 +89752,88 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "096e9f22a"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2092",
+   "finding_id": "M2092",
+   "title": "A menu of a chip did not open at once: every press waited for the way to the service and back",
+   "errors": [
+    "M2092"
+   ],
+   "finding": "\"klik satu, membuka drop down sedikit ada lambat, tidak langsung instan\" (the user, over the menu of \"Gap to loaders line\").",
+   "fix_note": "ERRORS M2092, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py (test_a_menu_is_there_when_its_chip_is_pressed), apps/screener-table/tests/parts.test.ts.",
+   "recheck_action": "On the beta: open chips of the newest answer, of an older one and after a choice, and look at the requests the page sends: none for the menu by the press itself; the same beside a chart of the Terminal and on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2092",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2093",
+   "finding_id": "M2093",
+   "title": "The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike",
+   "errors": [
+    "M2093"
+   ],
+   "finding": "\"sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"\" (the user, over the menu of MACD).",
+   "fix_note": "ERRORS M2093, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (two guards over every filter of every indicator), and all 464 menus drawn in a browser.",
+   "recheck_action": "Read the menus of twenty indicators of every part of the catalog against what a trader expects: unit, usual number, names, choices; a column of MACD for stocks under Rp 200 shows decimals; the same on the card of the new Screener.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2093",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2094",
+   "finding_id": "M2094",
+   "title": "A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages",
+   "errors": [
+    "M2094"
+   ],
+   "finding": "Adding \"Breakout quality\" on the Screener starts with a strong breakout DOWN and Sector rotation with Lagging, the AI Screener with Up and Leading; every chart pattern offers 1W and 1M; \"Supports: above 3\" where 3 or more is meant; scores of billions as a condition \"above 0\".",
+   "fix_note": "ERRORS M2094, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, and all menus and cards read again in a browser.",
+   "recheck_action": "Add twenty indicators on the Screener and through the \"+\" of an answer: the same filter, side, number and choice on both; change a choice with the number untouched and typed; open a screen saved before with \"Big-trade score: Score\" or \"Far from average: Upper limit\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2094",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4cfb61042",
+    "88412c32c"
    ],
    "from": "fix"
   },
@@ -89852,11 +89935,38 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "822fe8f6c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2096",
+   "finding_id": "M2096",
+   "title": "On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should",
+   "errors": [
+    "M2096"
+   ],
+   "finding": "With the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.",
+   "fix_note": "ERRORS M2096",
+   "author_test": "By its author only: the look parts surewide, statswide and stats.",
+   "recheck_action": "Open Stats on a phone of 360 and of 390 px, in each of its five views, and lay them on the page of before Confidence (d1f9f1f3b).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2096",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "f8dc85022"
    ],
    "from": "fix"
   },
@@ -89891,9 +90001,9 @@
    "finding_id": "UD1179",
    "title": "The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted",
    "errors": [],
-   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten.",
+   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten. And the views of the strategy on the Trades tab, and Confidence in Stats: a 95% range of each figure and its curve, the same range of the expectancy as in the list of the AI traders' strategies, the chance of profit, the trades needed.",
    "fix_note": "EXEC UD1179",
-   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide.",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide. For Confidence `tests/sure.test.ts`, the look parts sure and surewide, and `verification/strategy_monitor/confidence_install/sure_real.test.ts` on the real trades.",
    "recheck_action": "Move the stop of two open trades on the beta, one nearer and one farther, follow both to their end on candles of your own, and count Original and Adjusted anew from the three tables.",
    "evidence": "EXEC.md UD1179",
    "step8_fate": null,
@@ -89908,7 +90018,8 @@
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "938feeaf3",
-    "81f3529a5"
+    "81f3529a5",
+    "0de5475d2"
    ],
    "from": "feature"
   },

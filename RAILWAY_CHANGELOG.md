@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: Confidence in Stats, A trade called Expectancy, and Stats in green and red again, on the Strategy Monitor of the beta; `edge-bff` `094c2380` on `0de5475d2`
+
+- **The user's go:** "Bangun dan pasang", to "Boleh saya bangun tab Confidence ini dan pasang ke beta bersama warna hijau dan merah semula?".
+- **Sync:** `origin/main` was `d1f9f1f3b`, which the beta ran since 16:31 UTC (another session's install, in the branch); nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`0de5475d2`).
+- **`main` `d1f9f1f3b` to `0de5475d2`: `edge-bff` `094c2380`** SUCCESS 17:09 UTC (before it `059a39d8`), `/version` read back. Only the page `strategy_monitor`; no migration, no variable, no other service.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/confidence_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `d1f9f1f3b`.
+
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: a trade put back is adjusted no more (ERRORS M2091), the views of the strategy on the Trades tab, and Stats in navy and burgundy, on the Strategy Monitor of the beta; `edge-bff` `75a311d9` on `df5ccf237`
+
+- **The user's go:** "Pakai D dan pasang", to "Warna mana yang dipakai (D, E, F, atau salah satu dari A–C), dan boleh saya pasang ke beta bersama label dan tab Trades?".
+- **Sync:** `origin/main` was `32ec4e64a` (records; the beta ran `90e0c858c` since 15:16 UTC) and is in the branch; nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`862aa1c74`, the line of the colours `df5ccf237`).
+- **`main` `32ec4e64a` to `df5ccf237`: `edge-bff` `75a311d9`** SUCCESS 16:09 UTC (before it `b20a823a` on `90e0c858c`), `/version` read back. No migration, no variable, no other service.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/trade_views_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `90e0c858c`.
+
 ## 2027-01-02 — Liquidation Levels for coins on the beta, and its Heatmap drawn another way (EXEC UD1178, ERRORS M2086 to M2089); `edge-bff` `a878c734` on `96ed50fec`, then `b20a823a` on `90e0c858c`
 
 - **The user's go:** "Deploy then jalankan 2 prompt terlampir lagi", to "Boleh saya pasang Liquidation Levels ke halaman beta?"; the two texts ask for a mandatory line that fails to be mended, installed again and measured again.
@@ -32,6 +48,15 @@
 - **Verified by criteria set before the install** (`verification/ai_trader/active/CRITERIA.md`, `RESULT.md` beside it).
 - **Seen beside it, not of this change and not touched:** since `c968d2672` (EXEC UD1177) a rule `.wn{display:none}` of the whole page hides the head "Entered" of the Positions of the AI traders, whose class is `wn` too, and the heads stand one column off. `tests/look/check.mjs aifind` stops there, on `main` without this change as well.
 - **Way back:** `edge-bff` `a878c734`.
+
+## 2027-01-02 — Two years of loaders in 0.6 s, nobody waits for the top brokers, the names beside the line, the connector's instructions, and a page older than the site (ERRORS M2077, M2082 to M2085); `screener-table-beta` `e38cd376`, `edge-bff` `add91ea0`, both on `4c4b09c7b`
+
+- **The user's go:** "Pasang ke beta", to the question that named the five mends, the engine and the page of the beta.
+- **Sync:** the branch held `origin/main` `2ef127356`, nothing newer, building or waiting; `live` `f2f7c047d`. What was put there is the commit that was tested.
+- **1. `screener-table-beta` `e38cd376`** (it was `1d6e2359`), CLI upload of the tree of `4c4b09c7b`, 13:31:28 UTC SUCCESS; the months of 472 days made in 17 s, none fetched, 255 to 278 MB of disk. **2. `main` `2ef127356` to `4c4b09c7b`: `edge-bff` `add91ea0`** SUCCESS 13:32:15 UTC, `/version` and `/ready` read back.
+- **Measured by criteria written before** (`CRITERIA_UD1175_2.md`; `RESULT_UD1175.md`, second part, has each line). **One line failed, and one in part:** the top brokers of every stock still take 13.2 s for the one who asks (others wait 0.15 s, before 12.65), and 335 MB for a minute meanwhile. No paid question was asked. What mends both is on the branch (`f0b8da759`).
+- **Not touched:** `screener-table` `e5c18d9b` and the live site `f2f7c047d`, read back.
+- **Way back:** `screener-table-beta` `1d6e2359` (it reads the same files and leaves the months alone), `edge-bff` `77e50360` (`2ef127356`).
 
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made and why it should work, on the Strategy Monitor of the beta, and ERRORS M2080, M2081; `asset-indicator-worker` `34f170a0` and `edge-bff` `77e50360`, both on `2ef127356`
 
