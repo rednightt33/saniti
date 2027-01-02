@@ -25481,7 +25481,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause:** the test shortens the wait before a worker is asked again to 0.05 s and expects its own next request to come sooner; CI's machine took longer. With 0.08 s of delay put in, the test fails the same way here.
 - **General class:** a test that measures "not yet" against a clock it shortened (KS-29). Looked for in the same file: the test that the server stays silent while the page asks had the same weakness (0.4 s).
 - **Solution (permanent):** the first waits long and is ended by hand; the second makes its run again when the machine was slower than the wait it measures.
-- **Status:** fixed: both pass on an idle machine and with eight busy processes beside them.
+- **Status:** fixed: both pass on an idle machine and with eight busy processes beside them. Read on 2027-01-02: `main` already holds another session's fix of the first test (the wait is 1 s there), so this one is not sent by itself; the next merge keeps one of the two.
 - **Lesson:** a shortened wait may prove that something happens, never that it has not happened yet.
 
 ### M1460 — Foreign × Domestic window: a click on a point of the map selected another session's row where two points stood close, while the hover at that pixel named the point clicked (found 2026-12-25 by `look_check11.mjs` "UD188 map window"; fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); tested by its author only)
