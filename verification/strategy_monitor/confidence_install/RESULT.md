@@ -31,3 +31,13 @@
 **Not looked at:** the page signed in on the beta by the author (it is the owner's alone); the iPhone's own browser; a strategy that wins seldom and much, whose range can still be too narrow (measured: 79 to 92 of 100).
 
 **Verdict:** implemented: yes. Deployed: yes, on the beta. Validated: not whole. Open: F5 on a phone (the fix waits for the owner's go), F6 (the owner opens Confidence), R3 (GitHub).
+
+## The second install, 2027-01-02 17:46 UTC (CRITERIA_2.md was not changed after it)
+
+| # | Actual | Status |
+|---|---|---|
+| G1 | the beta `3ad8ed1a7`, the live site `f2f7c047d`; the strategy-worker not deployed by its README (`19d1585e` runs on) | PASS |
+| G2 | the look parts sure, surewide, stats, statswide, levelstats and tradeviews green; at 390 and at 360 px the pages of the five views are as high as those of `90e0c858c`, before the colours and Confidence, and differ only in the word Expectancy and the row of the views | PASS: F5 of the first install with it |
+| G3 | the same by `compare.py`, 2,451 s apart: 6 over, 2 open, 8 signals, settings, strategies, Stats of 29 rows | PASS |
+| G4 | being measured until 18:07 UTC | INCONCLUSIVE |
+| G5 | the page opened at 17:47, Stats not yet | INCONCLUSIVE |
