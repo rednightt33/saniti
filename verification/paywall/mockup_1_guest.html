@@ -855,17 +855,17 @@ const cls=v=>v>0?'up':v<0?'down':'';
 
 /* the pages of EDGE, in the rail's order; `sample`: an account without a paid plan sees a sample of it, otherwise nothing */
 const PAGES=[
- {id:'overview',name:'Overview',sample:1,lead:'What is happening in the market today, before you pick a stock.',pts:['Market map, sector performance and foreign flow','Any period, from one day to a year','Click a sector or a stock for its details']},
- {id:'sector',name:'Sector Analysis',sample:1,lead:'Which sectors lead, which fall behind, and who is buying them.',pts:['Every sector against the IHSG','Sector rotation map','Foreign and domestic flow per sector']},
- {id:'watchlist',name:'Watchlist',sample:1,lead:'The stocks you follow, with the signals that matter to you.',pts:['Your own lists of stocks','Indicators you choose on every stock','Corporate actions and Radar hits marked on the card']},
- {id:'terminal',name:'Terminal',sample:1,lead:'Charts with the flow of brokers and foreign investors beside the price.',pts:['Every IDX stock, from intraday to monthly','Indicators, drawings and saved layouts','Broker activity and the flow timeline']},
- {id:'screener',name:'Screener',sample:1,lead:'Find the stocks that match the conditions you set.',pts:['Ready-made screens to start from','Your own conditions on price, flow and brokers','Save a screen and open it again any day']},
- {id:'radar',name:'Radar',sample:1,lead:'The stocks EDGE\u2019s filters picked up today, and which filters found them.',pts:['All filters, at Loose, Standard or Strict','Results for the newest trading day','Find a stock and see every filter it is in']},
- {id:'corp',name:'Corporate Actions',lead:'Dividends, rights issues, stock splits and meetings in one place.',pts:['Cum, ex, recording and payment dates','Upcoming, running and past events','What each event is worth per share']},
- {id:'pnl',name:'Broker P&L',lead:'What each broker holds of a stock, its average price, and its profit or loss.',pts:['Position and average price per broker','Brokers that are accumulating','Profit and loss over the period you choose']},
- {id:'leader',name:'Leaderboard',lead:'Where the largest flows are, ranked every trading day.',pts:['Stocks with the largest net buying and selling','Foreign, domestic and broker groups side by side','Negotiated and cash market deals']},
- {id:'alerts',name:'Alerts',lead:'EDGE tells you when a stock reaches the level you set.',pts:['Alerts on price, indicators and drawn lines','A message by email when it happens','Every alert in one list']},
- {id:'pattern',name:'Pattern Scan',lead:'Chart patterns found on every stock, with the breakout level marked.',pts:['Daily, 4-hour, 1-hour and 15-minute charts','Wedges, double tops, cups, ranges and more','Target and invalidation drawn on the chart']},
+ {id:'overview',name:'Overview',sample:1},
+ {id:'sector',name:'Sector Analysis',sample:1},
+ {id:'watchlist',name:'Watchlist',sample:1},
+ {id:'terminal',name:'Terminal',sample:1},
+ {id:'screener',name:'Screener',sample:1},
+ {id:'radar',name:'Radar',sample:1},
+ {id:'corp',name:'Corporate Actions'},
+ {id:'pnl',name:'Broker P&L'},
+ {id:'leader',name:'Leaderboard'},
+ {id:'alerts',name:'Alerts'},
+ {id:'pattern',name:'Pattern Scan'},
 ];
 const page=id=>PAGES.find(p=>p.id===id);
 const LINE='<p class="line">Understand the market,<br>understand your edge.</p>';   /* the user 2027-01-02: "logo spt ini bagus" */
@@ -888,14 +888,15 @@ function shell(active,body,{banner='',av=''}={}){const b=(p)=>`<button type="but
 
 /* one dialog at a time over the page; "" is the page alone, where any click opens the dialog again */
 const S={screen:'',toast:0};
-function go(s){S.screen=s;try{if(location.hash.slice(1)!==s)location.hash=s}catch{}render()}
+function go(s){const from=S.screen;S.screen=s;if(from!==s)scrollTo(0,0);try{if(location.hash.slice(1)!==s)location.hash=s}catch{}render()}
 addEventListener('hashchange',()=>{const s=location.hash.slice(1);if(s!==S.screen&&(!s||SCREENS[s]))go(s)});
-function draw(title,extra){const v=SCREENS[S.screen],bg=$('#bg'),ov=$('#ov'),opens=ov.hidden;bg.inert=!!v;ov.hidden=!v;document.body.classList.toggle('locked',!!v);
- if(v)ov.innerHTML=`<div class="dlg ${v.size} ${opens?'in':''}" role="dialog" aria-modal="true" aria-labelledby="dt"><button type="button" class="x" data-act="close" aria-label="Close">${ic('x')}</button>${v.draw()}</div>`;
- $('.mock').innerHTML=`<b>${title}</b>${Object.entries(SCREENS).map(([k,q])=>`<button type="button" data-go="${k}" class="${S.screen===k?'on':''}">${q.mock}</button>`).join('')}<i></i><button type="button" data-act="theme">Terang / gelap</button>${v?extra||'':'<i></i><em>Popup ditutup. Klik apa pun di halaman untuk membukanya lagi.</em>'}`;
+function draw(title,extra){const v=SCREENS[S.screen],bg=$('#bg'),ov=$('#ov'),opens=ov.hidden,fu=$('#full'),pop=!!v&&!v.full;bg.inert=!!v;bg.hidden=!!v?.full;ov.hidden=!pop;fu.hidden=!v?.full;fu.innerHTML=v?.full?v.draw():'';document.body.classList.toggle('locked',pop);
+ if(pop)ov.innerHTML=`<div class="dlg ${v.size} ${opens?'in':''}" role="dialog" aria-modal="true" aria-labelledby="dt"><button type="button" class="x" data-act="close" aria-label="Close">${ic('x')}</button>${v.draw()}</div>`;
+ $('.mock').innerHTML=`<b>${title}</b>${Object.entries(SCREENS).filter(([,q])=>q.mock).map(([k,q])=>`<button type="button" data-go="${k}" class="${S.screen===k?'on':''}">${q.mock}</button>${k==='all'?nums():''}`).join('')}<i></i><button type="button" data-act="theme">Terang / gelap</button>${v?extra||'':'<i></i><em>Popup ditutup. Klik apa pun di halaman untuk membukanya lagi.</em>'}`;
  $('.mock .on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+const nums=()=>Array.from({length:10},(_,i)=>`<button type="button" data-go="o${i+1}" aria-label="Opsi ${i+1}" class="${S.screen==='o'+(i+1)?'on':''}">${i+1}</button>`).join('')+'<i></i>';
 function toast(t){$('.toast')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${ic('check')}${esc(t)}</div>`);clearTimeout(S.toast);S.toast=setTimeout(()=>$('.toast')?.remove(),4200)}
-function start(first,behind){$('#app').innerHTML=`<div id="bg">${behind}</div><div id="ov" class="ov" hidden></div>`;document.body.insertAdjacentHTML('beforeend','<div class="mock" role="toolbar" aria-label="Kontrol mockup"></div>');
+function start(first,behind){$('#app').innerHTML=`<div id="bg">${behind}</div><div id="full" hidden></div><div id="ov" class="ov" hidden></div>`;document.body.insertAdjacentHTML('beforeend','<div class="mock" role="toolbar" aria-label="Kontrol mockup"></div>');
  document.addEventListener('pointerdown',()=>document.documentElement.dataset.modality='pointer',true);document.addEventListener('keydown',e=>{document.documentElement.dataset.modality='keyboard';if(e.key==='Escape'&&S.screen)go('')},true);
  document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='theme'){document.documentElement.classList.toggle('dark');return}if(a==='close')return go('');ACT[a]?.(b,e)});
  const h=location.hash.slice(1);go(SCREENS[h]?h:first)}
