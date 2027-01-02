@@ -22,7 +22,7 @@ import { readAgain, readingOf } from './reading.ts';
 import { FORM, WRITES, exampleOf, explain, usedInMeasure, usedInTable, usedOf, type Explained } from './explain.ts';
 import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type Reply } from './model.ts';
 import { Refused, figuresOf, type Ask, type Screener, type Cond } from './screen.ts';
-import { backOf, changed as changedBy, handOf, handOfParts, menuOf, type Hand, type Held } from './parts.ts';
+import { backOf, changed as changedBy, handOf, handOfParts, menuOf, type Hand, type Held, type Menu } from './parts.ts';
 import { tabled, tableOf } from './tables.ts';
 import { chipsOf, formOf, wordsOf } from './chips.ts';
 import { NO_CHART, onlyRemark, remarkIn, withRemark } from './remarks.ts';
@@ -64,6 +64,8 @@ const inWords = (name: string, q: string): boolean => /^[A-Za-z0-9-]{4,}$/.test(
 const chartOf1 = (x: any): LikeChart => { if (!x || typeof x !== 'object') return {}; const word = (y: unknown) => String(y).slice(0, 120), m = x.marks && typeof x.marks === 'object' && !Array.isArray(x.marks) ? Object.fromEntries(Object.entries(x.marks).filter(([k]) => /^m\d$/.test(k)).map(([k, v]) => [k, word(v)])) : {}; return { ...Object.fromEntries((['other', 'bare', 'daily', 'gone', 'lost'] as const).flatMap(k => Array.isArray(x[k]) ? [[k, x[k].slice(0, 12).map(word)]] : [])), ...(Object.keys(m).length ? { marks: m } : {}) } };
 /** a question for a share of the stocks, which a count alone does not answer */
 const SHARE = /\b(?:berapa persen|persentase(?:nya)?|(?:what|which) (?:percent(?:age)?|share)|how many percent)\b/i;
+/** of how many parts of one answer the menus are made at once: 20 conditions, 10 columns, a ranking and where its stocks come from */
+export const MOST_PARTS = 40;
 /** What is refused here is read by a person, not by the model: a sentence that says what the model is to tell is left out */
 const byPerson = async <T>(f: () => Promise<T>): Promise<T> => { try { return await f() } catch (e) { if (!(e instanceof Refused)) throw e; throw new Refused(e.field, e.message.split(/(?<=\.) /).filter(x => !/\b[Ss]ay (?:so|that)\b/.test(x)).join(' ')) } };
 export class Questions {
@@ -96,8 +98,13 @@ export class Questions {
   private both(S: Screener, a: Ask, rows: { t: string; cells: Record<string, any> }[]) { const short = (x: number) => Number.isFinite(x) ? Number(x.toPrecision(7)) : null; for (const c of a.conds) { if (!c.with || c.with.how === 'per' || c.place || c.avg || c.ref || !rows.length) continue; const [x, y] = [{ ...c, with: undefined, w: undefined, times: undefined, op: 'gt', v: 0, v2: null }, { ...c.with.c, op: 'gt', v: 0 }].map(z => S.column(z as any).v); for (const r of rows) { const k = S.at(r.t); if (r.cells[c.id]) r.cells[c.id] = { ...r.cells[c.id], two: [short(x[k]), short(y[k])] } } } }
   /** a table in place of a list of stocks (tables.ts), with the words of what narrows it */
   async table(S: Screener, a: Ask, t: TableAsk) { const x = await ready(S, () => tabled(S, this.cat, a, t, S.table.file.meta.price ?? '')), told = this.asks(S, x.ask), kinds = S.table.file.meta.kinds, flow = new Set<string>([...kinds?.flow ?? [], ...kinds?.broker ?? []]); const out = { ...told, table: t, data: x, dates: { ...told.dates, flow: told.dates.flow || t.shape === 'unusual' || !!t.averages || !!t.tops || [...t.figures, ...(t.free ? inFree(t.free) : [])].some(f => flow.has(f.i)) || !!t.free?.cols.some(c => 'avg' in c || 'br' in c) } }; if (x.shape === 'figures') { const { says, ...data } = x, /* what makes each kind, beside its name */ kinds = t.free?.cases?.map(k => { const a = S.ask({ conds: k.conds, logic: k.logic, need: k.need, uni: {} }), ws = this.asks(S, a).words.conds.map(w => w.text), any = a.logic === 'any'; return { n: k.n, text: partsOf(a.conds).map(p => p.map(j => ws[j]).join(any ? ' and ' : ' or ')).join(any ? '; or ' : ' and ') } }); return { ...out, data: { ...data, ...(kinds ? { kinds } : {}) }, says } } const say = (language: 'id' | 'en') => sentence({ ...out, language, note: '' } as any); return { ...out, data: { ...x, next: wordsOf(chipsOf(x.ask, t, () => ({}))) }, says: { id: say('id'), en: say('en') } } }
-  /** what may stand in place of one part of an answer (parts.ts) */
-  menu(S: Screener, b: any) { return byPerson(async () => menuOf(S, this.cat, this.asHeld(S, b), String(b?.part?.k ?? ''), String(b?.part?.v ?? ''))) }
+  /** What may stand in place of one part of an answer (parts.ts), or of each of its `parts`: a page asks for all of them before one is pressed, so a menu is there when it is (ERRORS M2086). `change`: of the answer as it stands after that change, asked for beside the change and not after it */
+  menu(S0: Screener, b: any, day: (d?: string) => Promise<Screener>) { return byPerson(async () => {
+    const was = this.asHeld(S0, b), ch = b?.change, h = ch ? await changedBy(S0, this.cat, was, ch) : was, S = h.ask.as_of === was.ask.as_of ? S0 : await day(h.ask.as_of), str = (x: unknown) => String(x ?? '');
+    /* a condition that is only shown from here on is another part */ const at = (p: any): { k: string; v: string } => ch?.set === 'use' && str(p?.k) === str(ch.k) && str(p?.v) === str(ch.v) ? { k: str(ch.to), v: str((ch.to === 'col' ? h.ask.cols : h.ask.conds)?.at(-1)?.id) } : { k: str(p?.k), v: str(p?.v) };
+    if (!Array.isArray(b?.parts)) { const p = at(b?.part); return menuOf(S, this.cat, h, p.k, p.v) }
+    const menus: { k: string; v: string; menu: Menu }[] = []; for (const x of b.parts.slice(0, MOST_PARTS)) { const p = at(x); try { menus.push({ ...p, menu: await menuOf(S, this.cat, h, p.k, p.v) }) } catch (e) { if (!(e instanceof Refused)) throw e /* a part with nothing to choose from has none */ } } return { menus };
+  }) }
   private asHeld(S: Screener, b: any): Held { return { ask: S.ask(b?.ask, 'ask.'), ...(b?.table ? { table: tableOf(b.table, S) } : {}) } }
   /** An answer with one part of it changed by hand, worked out again with no model. `first`: the answer as it was given; what was changed since, whatever lay between, is told of the two (`hand`), and nothing is where it stands as at first */
   byHand(S0: Screener, b: any, day: (d?: string) => Promise<Screener>) { return byPerson(() => this.remade(S0, b, day)) }

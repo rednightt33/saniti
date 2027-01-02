@@ -42,7 +42,8 @@ CHART = {'shape': {'from': DAYS[30], 'broke': None, 'lines': [['pole', DAYS[25],
 FIGURE = {'i': 'fnet', 'text': 'Foreign net buying (1–23 Dec)', 'unit': 'Rp B', 'head': 'Foreign net', 'sub': '1–23 Dec'}
 RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}
 SCREENS = []
-SLOW = [0]                                       # how long a part changed by hand is worked out, in seconds
+SLOW = [0, 0]                        # how long a change, and the menus, take
+MENUS = []
 SENT = []
 POLICY = {}
 NO_ANSWER = ['EDGE tidak dapat menjawab pertanyaan ini.', 'Coba sebutkan indikator atau angkanya, misalnya “RSI di bawah 30”.']       # whatever cannot be answered: one sentence (EXEC UD1060)
@@ -259,6 +260,14 @@ PARTS = {'title': 'RSI', 'rows': [{'k': 'op', 't': 'Side', 'xs': [{'t': 'Above',
                                   {'k': 'tf', 't': 'Candle', 'xs': [{'t': t, 'to': t, **({'on': 1} if t == '1D' else {})} for t in ('15m', '1h', '4h', '1D', '1W', '1M')], 'now': '1D'}]}
 
 
+def menu_of(b, part):
+    if part == 'c9':
+        return {'title': 'Gap to loaders line', 'rows': PAID}
+    ch = b.get('change') or {}
+    v = ch['to'] if ch.get('set') == 'v' and ch.get('v') == part else next((x['v'] for x in b['ask'].get('conds') or [] if x['id'] == part), 40)
+    return {**PARTS, 'rows': [{**r, **({'any': {'v': v}} if r['k'] == 'v' else {})} for r in PARTS['rows']]}
+
+
 def serve(route):
     path, req = urlsplit(route.request.url).path, route.request
     if path.startswith('/api/'):
@@ -279,10 +288,9 @@ def serve(route):
             return route.fulfill(json={'items': [*more, {'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
         if path.endswith('/parts'):
             b = json.loads(req.post_data)
-            v = next((x['v'] for x in b['ask'].get('conds') or [] if x['id'] == b['part']['v']), 40)
-            if b['part']['v'] == 'c9':
-                return route.fulfill(json={'title': 'Gap to loaders line', 'rows': PAID})
-            return route.fulfill(json={**PARTS, 'rows': [{**r, **({'any': {'v': v}} if r['k'] == 'v' else {})} for r in PARTS['rows']]})
+            MENUS.append(b)
+            time.sleep(SLOW[1])
+            return route.fulfill(json={'menus': [{**x, 'menu': menu_of(b, x['v'])} for x in b['parts']]} if 'parts' in b else menu_of(b, b['part']['v']))
         if path.endswith('/change'):
             SCREENS.append(json.loads(req.post_data))
             b = SCREENS[-1]
@@ -1141,6 +1149,44 @@ def test_a_part_of_any_answer_is_changed_or_taken_off_without_the_model(page):
     page.mouse.click(3, 3)
     assert page.locator('.ed-m').count() == 0
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth && new Set([...document.querySelectorAll('.uc.ed')].map(x => x.offsetHeight)).size === 1")
+
+
+PRESSED = """(k) => new Promise(ok => { const at = performance.now(); document.querySelectorAll('.an')[k].querySelector('.un [data-p="cond"]').click(); const look = () => document.querySelector('.ed-m h4') ? ok(performance.now() - at) : requestAnimationFrame(look); queueMicrotask(() => queueMicrotask(look)) })"""
+
+
+def test_a_menu_is_there_when_its_chip_is_pressed(page):
+    """ERRORS M2086 (the user 2027-01-02: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan"): each opening waited for the way to the service and back, each choice for two of them one after the other. The menus of all the chips of an answer
+    are asked for in one request before any is pressed: of the newest as it comes, of an older one when the pointer comes to its chips; the menu after a choice is asked for beside that choice."""
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'rsi')
+    page.wait_for_timeout(500)
+    asked = [m for m in MENUS if 'parts' in m]
+    assert len(asked) >= 1 and all(len(m['parts']) == len({(x['k'], x['v']) for x in m['parts']}) for m in asked), asked
+    try:
+        SLOW[1] = .6
+        n = len(MENUS)
+        took = page.evaluate(PRESSED, 1)
+        assert took < 60 and len(MENUS) == n, f'the newest: {took:.0f} ms, {len(MENUS) - n} requests'
+        page.keyboard.press('Escape')
+        # an older answer: asked for when the pointer comes to it, once
+        page.locator('.an').nth(0).locator('.un').dispatch_event('pointerover', {'bubbles': True})
+        page.wait_for_timeout(900)
+        n, took = len(MENUS), page.evaluate(PRESSED, 0)
+        assert took < 60 and len(MENUS) == n, f'an older one: {took:.0f} ms, {len(MENUS) - n} requests'
+        # a choice stands at once, and the menu after it comes with the answer: asked for beside it, and not again
+        SCREENS.clear(), MENUS.clear()
+        name = page.locator('.ed-m button[data-c]:not(.on)').first.inner_text()
+        assert page.locator('.ed-m').get_by_role('button', name=name, exact=True).first.evaluate("async e => { e.click(); await 0; return e.classList.contains('on') && e.getAttribute('aria-pressed') === 'true' && e.parentElement.querySelectorAll('button.on').length === 1 }"), name
+        page.wait_for_function("() => !document.querySelector('.ed-m.ed-w')")
+        page.wait_for_timeout(300)
+        assert len(SCREENS) == 1 and [m.get('change') for m in MENUS] == [SCREENS[0]['change']] and len(MENUS[0]['parts']) >= 1, MENUS
+        # one that cannot be worked out: the choice that stood is back
+        page.locator('.ed-m input').first.fill('99')
+        page.keyboard.press('Enter')
+        page.wait_for_function("() => document.body.innerText.includes('Nothing is left to look for') && !document.querySelector('.ed-m.ed-w')")
+        assert page.locator('.ed-m input').first.input_value() != '99'
+    finally:
+        SLOW[1] = 0
 
 
 @pytest.mark.parametrize('what', ['a chip', 'the plus'])

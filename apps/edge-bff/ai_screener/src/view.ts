@@ -1,7 +1,7 @@
 /* What an answer looks like, as text: no DOM and no request here (tests/view.test.ts). The words of a condition are the service's; the sentences around it are in the language of the question. */
 import { esc, face, picture, tfTag } from './bits.ts';
 import { named, type Kind, type Name, type Named } from './names.ts';
-import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
+import { cls, int, millions, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { markOf, partsOf as joined } from '../../shared/screen-parts.ts';
 import { OWN, told as figT, toneOf, type Own } from '../../shared/screen-columns.ts';
@@ -26,8 +26,8 @@ export function figure(w: Words, c: Cell | undefined): string {
   // the figure of the day it held, where that is not the newest one: "in the last 5 days" (ERRORS M1555)
   // how far apart two lines are is known of the newest candle alone: said, where they stood on the side asked some candles ago (ERRORS M1584)
   if (c.ago) return `${figure(w, { ...c, ago: null })}${w.kind === 'line' ? ' now' : ''} (${c.ago}${step} ago)`;
-  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return rupiah(v); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
-  return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
+  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return rupiah(v); if (w.whole || u !== 'pts' && /s$/.test(u) /* days, brokers, lots, shares */) return int(v);
+  return /%|pts/.test(u) ? num(v, d) + u.replace('pts', '') : u === '×' ? num(v, 2) + u : !u && a >= 1e6 ? millions(v) : num(v, a < 1 ? 3 : a >= 1000 ? 0 : d || 1);
 }
 /** whether a figure takes the colours of up and down: money and percent that can be on either side of nothing */
 export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && signed.has(w.unit) && /net|change|position|gain|\bprofit (or|already)/i.test(w.text) ? cls(c?.v) : '';

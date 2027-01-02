@@ -2,6 +2,7 @@
 import type { Reply } from './api.ts';
 import { companyName } from '../../shared/company-name.ts';
 export { openCols } from './cols.ts';
+export { ahead, beside, menuAt } from './menus.ts';
 export { modelList } from './models.ts';
 export { askSave } from './save.ts';
 export { forScreener } from './view.ts';

@@ -61,7 +61,7 @@ const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('
 const pctH = (v: number | null) => v == null ? '—' : `<span class="${cls(+v.toFixed(2))}">${pct(v)}</span>`;
 /** a figure in its unit */
 const FMT: Record<string, ValueFormat> = { '%': 'pct_signed', pts: 'pts', 'Rp B': 'idr', 'Rp T': 'idr', 'Rp M': 'idr', Rp: 'price', '×': 'multiple', shares: 'volume', lots: 'volume', days: 'count', brokers: 'count', SD: 'fraction' };
-const fig = (x: number | null, u: string, ch = false, flat = false) => x == null ? '—' : (ch && x > 0 && u !== '%' && u !== 'pts' ? '+' : '') + fmtValue(x * (u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1), flat && u === '%' ? 'pct' : FMT[u] ?? (Math.abs(x) < 10 ? 'fraction' : 'index'));
+const fig = (x: number | null, u: string, ch = false, flat = false) => x == null ? '—' : (ch && x > 0 && u !== '%' && u !== 'pts' ? '+' : '') + fmtValue(x * (u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1), flat && u === '%' ? 'pct' : FMT[u] ?? (Math.abs(x) < 10 ? 'fraction' : Math.abs(x) >= 1e6 ? 'raw' : 'index'));
 
 /** the filters stocks are picked by: not what is only a column beside them */
 const picks = (i: Ind) => i.f.filter(f => !f.beside);

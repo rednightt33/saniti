@@ -116,9 +116,9 @@ export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, ba
 /* ---- what they say ---- */
 const B1 = (t: string) => `<b>${t}</b>`, dec = (t: string, id: boolean) => id ? t.replace(/[.,]/g, x => x === '.' ? ',' : '.') : t;
 /** "33,5 juta lembar" */
-const shares = (x: number, id: boolean): string => { const [k, w] = x >= 1e9 ? [1e9, ['miliar', 'billion']] : x >= 1e6 ? [1e6, ['juta', 'million']] : [1, ['', '']] as [number, string[]], y = x / k; return `${dec(num(y, k === 1 || y >= 100 ? 0 : 1), id)} ${w[id ? 0 : 1]}`.trim() + (id ? ' lembar' : ' shares') };
+const shares = (x: number, id: boolean): string => { const [k, w] = Math.abs(x) >= 1e9 ? [1e9, ['miliar', 'billion']] : Math.abs(x) >= 1e6 ? [1e6, ['juta', 'million']] : [1, ['', '']] as [number, string[]], y = x / k; return `${dec(num(y, k === 1 || Math.abs(y) >= 100 ? 0 : 1), id)} ${w[id ? 0 : 1]}`.trim() + (id ? ' lembar' : ' shares') };
 /** a figure as a sentence has it, in its unit */
-export const told = (v: number, u: string, id: boolean): string => u === 'Rp' ? dec(rupiah(v), id) : u === 'shares' && Math.abs(v) >= 1e6 ? shares(v, id) : /^(days|brokers|lots|shares)$/.test(u) ? `${dec(num(v, 0), id)} ${id ? ({ days: 'hari', brokers: 'broker', lots: 'lot', shares: 'lembar' } as any)[u] : u}` : u === '' || u === '×' && Math.abs(v) < 1 ? dec(num(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 1 : 2), id) + u : spoken(v, u, id);
+export const told = (v: number, u: string, id: boolean): string => u === 'Rp' ? dec(rupiah(v), id) : u === 'shares' && Math.abs(v) >= 1e6 ? shares(v, id) : !u && Math.abs(v) >= 1e6 ? shares(v, id).replace(/ (?:lembar|shares)$/, '') : /^(days|brokers|lots|shares)$/.test(u) ? `${dec(num(v, 0), id)} ${id ? ({ days: 'hari', brokers: 'broker', lots: 'lot', shares: 'lembar' } as any)[u] : u}` : u === '' || u === '×' && Math.abs(v) < 1 ? dec(num(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 1 : 2), id) + u : spoken(v, u, id);
 const SIGNAL = /signal|^%?d$|ema$/i;
 /** which line a distance is to, in a word: "resistance", "bottom", "low 1"; '' where it is the indicator's own */
 const lineOf = (l: string): string => (/^Distance(?:, | to )(.+)$/.exec(l)?.[1] ?? '').replace(/^resist\.$/, 'resistance').replace(/^(upper|lower)$/, '$1 band');
