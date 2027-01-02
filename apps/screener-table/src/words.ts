@@ -2,6 +2,7 @@
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { beforeOf, turnsOf } from '../../edge-bff/shared/in-order.ts';
 import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
+import { ALL_OF, BROKERS, INVESTOR, isPayer, listT } from './payers.ts';
 import { anotherThan, besides, lengthBeside, saidInstead, unsaid } from './marks.ts';
 import { unitAs } from './states.ts';
 import type { Range } from './flows.ts';
@@ -34,7 +35,7 @@ export const brieflyOf = (t: string, c: Cond, now = ''): string => spans(c).redu
 /** the types of brokers are those of today, whatever days a figure is of: told wherever it is of days before the newest (the user 2026-12-28, UD992) */
 export const TYPES_TODAY = 'based on current broker type';
 /** whether a figure is of brokers by their type: a choice of it names one, or the indicator is always of them (`types`) */
-export const byType = (i: { types?: 1; p: any[] }, p: Record<string, number>): boolean => !!i.types || i.p.some(q => { const s = q.o[p[q.k]].s; return typeof s.class === 'string' || s.group === 'inst' || s.group === 'retail' });
+export const byType = (i: { types?: 1; p: any[] }, p: Record<string, number>): boolean => !!i.types || i.p.some(q => { const s = q.o[p[q.k]].s; return typeof s.class === 'string' || s.group === 'inst' || s.group === 'retail' || Array.isArray(s.of) });
 const earlier = (c: Cond): boolean => !!(c.back || c.dates || c.w && c.w > 1 || c.n > 1 || c.op[0] === 'x' || c.sh || c.past || c.ref?.d);
 /** one broker, or several counted as one: "brokers AK + BK + RX" */
 const brokers = (br: string): string => { const xs = codesOf(br); return xs.length > 1 ? `brokers ${xs.join(' + ')}` : `broker ${br}` };
@@ -46,7 +47,8 @@ function name(i: Ind & { p: any[] }, c0: Cond): { len: string; rest: string[] } 
   const c = withNumbers(i, c0);
   // a change of the price is told as one, over how long beside it, as a person says it: "Price change (5 days)"
   if (i.id === CHANGED) return { len: '', rest: [c.dates ? spanOf(c.dates) : step(c.tf, Number(i.p[0].o[c.p[i.p[0].k]].t))] };
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL || !!c.as && (unsaid(p.o[c.p[p.k]].s, c.as) || anotherThan(i.id, p.o[c.p[p.k]].s, c.as))).map(p => c.as && unsaid(p.o[c.p[p.k]].s, c.as) ? saidInstead(i, p.o[c.p[p.k]].s, c.as) : c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' ') || (c.as ? lengthBeside(i, c.as) : ''), rest: own };
+  const pays = isPayer(i), all = pays && i.p.some(p => p.o[c.p[p.k]].t === ALL_OF) /* those asked for, whole: said only where none are */, some = pays && (!!c.br || i.p.some(p => (p.k === BROKERS || p.k === INVESTOR) && c.p[p.k]));
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as && !(all && some && p.o[c.p[p.k]].t === ALL_OF)).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL || !!c.as && (unsaid(p.o[c.p[p.k]].s, c.as) || anotherThan(i.id, p.o[c.p[p.k]].s, c.as))).map(p => c.as && unsaid(p.o[c.p[p.k]].s, c.as) ? saidInstead(i, p.o[c.p[p.k]].s, c.as) : c.dates && (isTime(p) || pays && p.k === 'since') ? spanOf(c.dates) : pays && p.k === INVESTOR ? `${p.o[c.p[p.k]].t.toLowerCase()} investors` : pays && p.o[c.p[p.k]].b ? c.br.includes('@') ? listT(c.br) : `${c.br.includes('+') ? 'brokers' : 'broker'} ${listT(c.br)}` : pays && p.o[c.p[p.k]].t === ALL_OF ? 'every broker' : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && (byType(i as any, c.p) || c.br.includes('@'))) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' ') || (c.as ? lengthBeside(i, c.as) : ''), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };

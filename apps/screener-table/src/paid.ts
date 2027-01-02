@@ -12,22 +12,21 @@ import { computeFlow, loadersTable, type FlowContext } from '../../edge-bff/term
 import type { ResolvedSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import { compute, reader, type Bound } from './calc.ts';
 import type { Deals, Rows } from './deals.ts';
+import { EVERYONE, LOADERS } from './payers.ts';
 import type { Bars } from './prices.ts';
 
 /** One such figure. `n`: over its last so many candles, or since the candle so many before; `dates` in its place: of the days between those two, held against the price of now */
 export interface Paid {
   metric: string; params: Record<string, unknown>; mode: 'window' | 'since'; n: number; dates?: { from: string; to: string };
-  /** the brokers and clients that are counted: "AK", "AK:F", "@Institutional-heavy:D"; none: all of them */ of: string[];
+  /** the brokers and clients that are counted: "AK", "AK:F", "@Institutional-heavy:D", "*:F" of every broker its foreign clients; none: all of them (payers.ts `whose`) */ of: string[];
   /** on how many of its newest days it is told */ days: number;
   /** what is told of it: the formula's own number (a percent), the price itself, or how far the last price is from it as a line (calc.ts compute) */ as: 'number' | 'price' | 'line' }
 export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string; type: string }[]> }
 
 /** which sides of each broker are counted, by its place: 1 domestic, 2 foreign */
 export function whoseOf(of: readonly string[], brokers: readonly string[], classes: Record<string, string>): Uint8Array {
-  const out = new Uint8Array(brokers.length + 1).fill(of.length ? 0 : 3); for (const x of of) { const [, type, code, side] = /^(?:@([^:]+)|([^:@]+))(?::([DF]+))?$/.exec(x) ?? [], bit = !side || side.length > 1 ? 3 : side === 'F' ? 2 : 1; brokers.forEach((b, k) => { if (type ? classes[b] === type : b === code) out[k] |= bit }) } return out;
+  const out = new Uint8Array(brokers.length + 1).fill(of.length ? 0 : 3); for (const x of of) { const [, type, code, side] = /^(?:@([^:]+)|([^:@]+))(?::([DF]+))?$/.exec(x) ?? [], bit = !side || side.length > 1 ? 3 : side === 'F' ? 2 : 1; brokers.forEach((b, k) => { if (type ? classes[b] === type : b === code || code === EVERYONE) out[k] |= bit }) } return out;
 }
-/** the combined line of the largest buyers by lots is no output of the Terminal's formulas but of its Loaders box (loadersView.ts combinedRow) */
-export const LOADERS = 'FL51';
 /** the candles a stock may have missed broker data on, before the first its figure reads */
 const SPARE = 5;
 /** An average price since a candle is that of the window which begins there, for those it is of are settled over the same days: one reading of a stock's rows then gives it on every day (tests/paid.test.ts holds the two equal) */

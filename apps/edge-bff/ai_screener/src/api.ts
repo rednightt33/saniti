@@ -77,7 +77,7 @@ export type Reply = { language: 'id' | 'en'; /** the days picked on the chart, w
 export interface Model { id: string; name: string; levels: string[]; level: string; price: { in: number; out: number } | null }
 export interface Start { on: boolean; models: Model[]; prices_at: string | null; dates: Dates; total: number; longest: number }
 /** a stock left out of an answer: it did not trade on the newest day (last on `day`), or a split or rights issue of `day` is not in its price */
-export interface Aside { t: string; why: 'trade' | 'price'; day: string | null }
+export interface Aside { t: string; why: 'trade' | 'price' | 'lots'; day: string | null }
 /** a word and the indicator it was taken for; `at`: the condition it stands in */
 export interface Meant { w: string; at: number; i?: string; near?: 1; st?: string; n?: number }
 export interface MeantItem { i: string; /** its name, and what it reads in a word or two */ n: string; r: string; on?: 1; ask: Ask; words: Told; read: unknown }

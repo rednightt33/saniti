@@ -7,6 +7,7 @@ import '@edge-lab';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { ROWS, buildTable, engineOf, readSeries } from './build.ts';
 import { loadConfig } from './config.ts';
+import { updateDeals } from './deals.ts';
 import { updateFlows } from './flows.ts';
 import { updateBars } from './prices.ts';
 import { Publication } from './publication.ts';
@@ -32,6 +33,8 @@ try {
   if (cfg.flows) try { const t0 = performance.now(), sha = pub.priceSha(st); if (sha) { const r = await updateBars(path.join(cfg.dir, 'prices'), sha, () => pub.readPrices(st)); if (r) { log('info', 'prices', { ...r, ms: Math.round(performance.now() - t0) }); await say({ type: 'prices' }) } } } catch (e) { log('error', 'PRICES_FAILED', errorFields(e, true)) }
   // the broker sums between any two days, brought to the days there are: only what differs is read and written, so a round of prices alone does nothing here. The Screener has its table by now and answers whatever becomes of this
   if (cfg.flows) try { const t0 = performance.now(), r = await updateFlows(path.join(cfg.dir, 'flows'), pub.brokerDays(st), pub.classes, days => pub.readBrokerDays(st, days)); if (r) { log('info', 'flows', { ...r, ms: Math.round(performance.now() - t0) }); await say({ type: 'flows' }) } } catch (e) { log('error', 'FLOWS_FAILED', errorFields(e, true)) }
+  // what each broker's clients bought and sold on each of those days, in rupiah and lots, for what somebody paid (deals.ts): the days that differ alone
+  if (cfg.flows) try { const t0 = performance.now(), r = await updateDeals(path.join(cfg.dir, 'deals'), pub.brokerDays(st), days => pub.readBrokerDays(st, days)); if (r) { log('info', 'deals', { ...r, ms: Math.round(performance.now() - t0) }); await say({ type: 'deals' }) } } catch (e) { log('error', 'DEALS_FAILED', errorFields(e, true)) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again
   if (cfg.duckdb && id) try { const { writeDuck } = await import('./duck.ts'), r = await writeDuck(cfg.dir, id); if (r) { log('info', 'duckdb', r); await say({ type: 'duckdb', id }) } } catch (e) { log('error', 'DUCKDB_FAILED', errorFields(e, true)) }
   // switched off (UD1026): what was written before goes, or some 600 MB stay and are given out as if new
