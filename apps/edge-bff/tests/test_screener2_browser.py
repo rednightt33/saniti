@@ -207,6 +207,28 @@ def test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first(site
     frame.locator('#pop .pf-win').wait_for(state='detached')
 
 
+def test_a_page_older_than_the_site_says_so(site, chromium, store):
+    """ERRORS M2084: a file of the page that a deploy took away is told as that, with a Reload, in place of a press that does nothing."""
+    page = chromium.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    page.route('**/screener2-app/assets/press-*.js', lambda r: r.fulfill(status=404, json={'error': {'code': 'NOT_FOUND'}}))
+    u = make_user(store, 'older1', 'older1-password')
+    subscribe(store, u['user_id'], 'paid')
+    sign_in(page, site, 'older1', 'older1-password')
+    page.wait_for_function("() => window.Edge && Edge.auth !== null && location.pathname === '/terminal'", timeout=20000)
+    page.goto(f'{site.origin}/screener2')
+    frame = page.frame_locator('iframe.terminal-frame[src*="/screener2-app/"]')
+    frame.locator('tr[data-tk]').first.wait_for(timeout=20000)
+    frame.locator('[data-a="menu:presets"]:visible').first.click()
+    frame.locator('#toast button').wait_for(timeout=5000)
+    assert frame.locator('#toast').inner_text().split('\n')[0].startswith('EDGE was updated while this page was open. Reload to go on.') and frame.locator('#toast button').inner_text() == 'Reload'
+    page.unroute('**/screener2-app/assets/press-*.js')
+    frame.locator('#toast button').click()
+    frame.locator('tr[data-tk]').first.wait_for(timeout=20000)
+    page.wait_for_timeout(500)
+    frame.locator('[data-a="menu:presets"]:visible').first.click()
+    frame.locator('#pop .pf-win').wait_for(timeout=5000)
+
+
 def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chromium, store):
     """UD969: the AI Screener names the screen it saved; the page opens it under its name, unchanged, and one deleted since opens by its conditions."""
     page, frame, asked, wrong = opened(chromium, site, store, 'ana', 'paid')

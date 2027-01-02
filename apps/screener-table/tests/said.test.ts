@@ -13,6 +13,10 @@ test('every indicator is in one of the parts, and is found by its own name and b
   const lost = cat.indicators.filter((i: any) => !i.made).filter((i: any) => { const by = (q: string) => { const r = lookUp(q, cat, S); return r.found!.some(x => x.id === i.id) || (r.more ?? 0) > 0 }; return !by(i.n) || !by(i.id) }).map((i: any) => i.id); assert.deepEqual(lost, []);
   assert.deepEqual(lookUp('bullish flag', cat, S).found!.map(x => x.id).slice(0, 2), ['cp_bullish_flag', 'cp_bullish_tight_flag']); assert.ok(lookUp('price above the simple moving average', cat, S).found!.some(x => x.id === 'I01')); assert.deepEqual(lookUp('zzzz', cat, S), { found: [] }); assert.ok(lookUp('price', cat, S).found!.length === MOST_FOUND && lookUp('price', cat, S).more! > 0);
 });
+test('the rules name nothing that is then refused here: every indicator in them is found, and no setting that stays in EDGE (ERRORS M2083)', () => {
+  const { rules } = formOf(S), ids = new Set<string>(cat.indicators.map((i: any) => i.id)), had = new Set(lookUp('', cat, S).parts!.flatMap(p => p.indicators.map(i => i[0]))), named = [...new Set(rules.match(/\b(?:[A-Z]{1,2}\d{2,3}|[a-z]+(?:_[a-z0-9]+)+)\b/g))].filter(x => ids.has(x)); assert.ok(named.length > 30, String(named.length)); assert.deepEqual(named.filter(x => !had.has(x)), []); assert.match(rules, /Modal bandar, bandar nyangkut: FL39/);
+  for (const i of cat.indicators.filter((i: any) => i.p.some((q: any) => q.k === 'brokers'))) for (const q of i.p.filter((q: any) => q.sum)) assert.ok(!new RegExp(`"${q.k}=`).test(rules), `${i.id} ${q.k}`);
+});
 test('a line found is the line the AI Screener\'s own model reads', () => {
   const D = dictionary(cat, S).split('\n'); for (const id of ['I13', 'FL11', 'FL902', 'I67', 'pnl_held', 'sec_map']) { const line = lookUp(id, cat, S).found!.find(x => x.id === id)!.line, k = D.indexOf(line.replace(' [daily only]', '')); /* what is so of a whole part stands beside its name there, and on the line of one that is found alone */ assert.ok(D.includes(line) || k > 0 && / \[daily only/.test(D.slice(0, k).findLast(x => x.startsWith('## '))!), id) }
 });

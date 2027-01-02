@@ -7,6 +7,7 @@ import { history, told } from './history.ts';
 import { cards, loadCards, loadMeasure, loadAdd, loadLists, loadPanes, loadParts, loadPress, loadTalk, lists, measures, press, loadTips, panes } from './cards-load.ts';
 import type { ColMenu } from './cols.ts';
 import { hideWhy, whyTips } from '../../shared/why-tip.ts';
+import { OLD, whenOld } from '../../shared/load-apart.ts';
 import { Said, type Again, type Api, type Ask, type Change, type Cond, type Hand, type Model, type Reply, type Start, type Turn, type Version } from './api.ts';
 import { coded, matching, mention, named, type Name } from './names.ts';
 import { align, even } from './list.ts';
@@ -219,7 +220,7 @@ export function start(api: Api, S0: Start): { recall(id: string): Promise<void> 
     const c = cp.getBoundingClientRect(), w = Math.min(420, innerWidth - 24), o = mm.querySelector<HTMLElement>('.mo0')!; o.scrollTop = y; mm.style.width = w + 'px'; mm.style.left = Math.max(12, Math.min(c.left, innerWidth - 12 - w)) + 'px'; mm.style.bottom = innerHeight - c.top + 10 + 'px'; o.style.maxHeight = Math.max(180, Math.min(560, c.top - 90)) + 'px' }
   function shut(): void { if (!menu) return; menu = false; mm.hidden = true; trig() }
   const choose = () => { store.set('aiscrn.model', `${model.id}|${level}|${S.models[0].id}`); drawM(); trig() };
-  let tT = 0; const toast = (t: string, undo?: () => void) => { const e = $('toast'); e.innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button">Undo</button>' : ''}`; e.hidden = false; const b = e.querySelector('button'); if (b) b.onclick = () => { e.hidden = true; undo!() }; clearTimeout(tT); tT = window.setTimeout(() => { e.hidden = true }, undo ? 8000 : 3200) };
+  let tT = 0; const toast = (t: string, undo?: () => void, label = 'Undo') => { const e = $('toast'); e.innerHTML = `<span>${esc(t)}</span>${undo ? `<button type="button">${label}</button>` : ''}`; e.hidden = false; const b = e.querySelector('button'); if (b) b.onclick = () => { e.hidden = true; undo!() }; clearTimeout(tT); tT = window.setTimeout(() => { e.hidden = true }, undo ? 8000 : 3200) }; whenOld(() => toast(OLD, () => location.reload(), 'Reload'));
 
   /* ---- to the other pages ---- */
   const open = (a: Answered) => { if (a.r.kind !== 'screen') return; const r = a.r; void loadPress().then(m => { hand('scrn.open', { ...m.forScreener(r), ...(a.kept ? { mine: a.kept.id } : {}) }); api.go('screener2') }, () => toast('This could not be opened. Try again.')) };

@@ -1143,6 +1143,26 @@ def test_a_part_of_any_answer_is_changed_or_taken_off_without_the_model(page):
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth && new Set([...document.querySelectorAll('.uc.ed')].map(x => x.offsetHeight)).size === 1")
 
 
+@pytest.mark.parametrize('what', ['a chip', 'the plus'])
+def test_a_page_older_than_the_site_says_so_and_opens_again(page, what):
+    """ERRORS M2084 (the user 2027-01-02, with a picture: "tidak bisa dibuka dan belum ada tombol tambahan"): the page had stood open over a deploy, and the file of the menu, named by its version, was gone. It said "Try again", which never helps. A file that is missing for good is told as that, with the way out;
+    one that did not come this time is still asked for again."""
+    press = '.un .uc .ed-b' if what == 'a chip' else '.un .ed-a'
+    name = 'parts' if what == 'a chip' else 'add'
+    ask(page, 'RSI di bawah 40')
+    page.route(f'**/assets/{name}-*.js', lambda r: r.abort())
+    page.locator(press).first.click()
+    page.wait_for_function("() => /Try again/.test(document.querySelector('#toast').innerText)")
+    page.wait_for_timeout(300)
+    assert page.locator('#toast button').count() == 0, 'the way to the site is gone for a moment: no word of a new version'
+    page.unroute(f'**/assets/{name}-*.js')
+    page.route(f'**/assets/{name}-*.js', lambda r: r.fulfill(status=404, json={'error': {'code': 'NOT_FOUND'}}))
+    page.locator(press).first.click()
+    page.wait_for_function("() => document.querySelector('#toast').innerText.replace(/\\s+/g, ' ').trim() === 'EDGE was updated while this page was open. Reload to go on. Reload'")
+    with page.expect_navigation():
+        page.locator('#toast button').click()
+
+
 def test_something_is_added_by_hand_with_the_plus(page):
     """EXEC UD1175 A (the user 2027-01-02: "bisa saya tamnahkan scr mandiri? / mis. di ss ada tombol buttoj plus"; the pictures "Sesuai, bangun"): the "+" at the end of the chips opens a window of every indicator, stock, sector and index; what is taken is worked out at once with no model, the menu of a new
     figure opens by itself, "Only show" makes it a column and the menu goes on with it; two days and brokers by their codes are chosen in the same menu."""

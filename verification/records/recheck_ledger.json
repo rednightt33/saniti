@@ -89340,13 +89340,14 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "e3455aa24",
     "a00bc31d8",
-    "ea7ab9138"
+    "ea7ab9138",
+    "2d305981d"
    ],
    "from": "fix"
   },
@@ -89609,7 +89610,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89636,11 +89637,120 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "b730e7da4"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2082",
+   "finding_id": "M2082",
+   "title": "One question for the top brokers held everybody up for 18.6 seconds and left 0.9 GB of memory standing",
+   "errors": [
+    "M2082"
+   ],
+   "finding": "\"Top brokers of BBCA\" asked of the beta for the first time takes 18.6 s; in that time every other question ends with \"The Screener cannot be reached\"; the memory of the service goes from 212 to 1,118 MB and stays for 17 minutes.",
+   "fix_note": "ERRORS M2082, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, flows.test.ts, and 1,826 answers of the old code against the new.",
+   "recheck_action": "On the beta: ask for the top brokers of a stock, of a sector and of every stock, each for the first time, while /health is asked without pause; read Railway's memory of the service a minute and 30 minutes after; compare the brokers and their amounts with the Terminal's broker panel.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2082",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "2d305981d",
+    "ea8022c8a"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2083",
+   "finding_id": "M2083",
+   "title": "The connector's instructions named the loaders' line, which it refuses",
+   "errors": [
+    "M2083"
+   ],
+   "finding": "how_to_ask of the connector tells to use FL39 with brokers, investor and top for \"loaders\"; a screen written so is refused.",
+   "fix_note": "ERRORS M2083, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/said.test.ts.",
+   "recheck_action": "Call how_to_ask on the connector of the beta, then find_indicators for every indicator it names, and ask for what it refuses: brokers by name, by type, loaders.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2083",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "0174c72dd"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2084",
+   "finding_id": "M2084",
+   "title": "A page that stood open over a deploy said \"The menu could not be opened. Try again.\"",
+   "errors": [
+    "M2084"
+   ],
+   "finding": "A press on a chip of \"Understood as\" says the menu could not be opened, every time; the page was opened before the last deploy and its file is gone.",
+   "fix_note": "ERRORS M2084, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py, test_screener2_browser.py (older_than_the_site).",
+   "recheck_action": "Open the AI Screener and the Screener, deploy, and press every control that fetches a file (chips, \"+\", Columns, Show all, Save, the history, the presets) without loading the page again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2084",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "6585e398d"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2085",
+   "finding_id": "M2085",
+   "title": "The names beside the loaders' line were those of the trading day before",
+   "errors": [
+    "M2085"
+   ],
+   "finding": "\"Loaders\" beside \"Loaders line\" names, for RISE over 20 days as of 23 December, a broker that had sold its last share that day, and leaves out the one the line counts.",
+   "fix_note": "ERRORS M2085, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and every stock on the figures of 23 December by hand.",
+   "recheck_action": "Ask for loaders over 5 and 20 days as of a past day whose broker data is there, and on an evening when prices and broker data end on the same day; compare the names and their order with the Terminal's Loaders box over the same days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2085",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "096e9f22a"
    ],
    "from": "fix"
   },
@@ -89661,7 +89771,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89688,7 +89798,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
@@ -89715,7 +89825,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
@@ -89740,7 +89850,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
