@@ -17,7 +17,7 @@ How EDGE counts, and this file with it:
 - Out at the stop or the target when a candle touches it, the stop first when one candle touches both, and at the open when a candle opens beyond it; else at the end of `hours`.
 - Trades stack: a new signal goes in while an older trade is open, unless the rule says one_at_a_time. count_entry always counts one at a time: give one_at_a_time=True to compare with it.
 - A trade whose end is not in the candles yet is left out.
-- For the last months, where EDGE has 5-minute candles, it goes in one 5-minute candle after the close and follows the trade on those (fine). Without them trades come out otherwise, those of a 15-minute rule most of all: one of them made +0.88 R a
+- As far back as EDGE has 5-minute candles, a year at most, it goes in one 5-minute candle after the close and follows the trade on those (fine). Without them trades come out otherwise, those of a 15-minute rule most of all: one of them made +0.88 R a
   trade by its own candles and +0.68 R by EDGE's count. On 1h and 4h a few trades differ."""
 import bisect
 import csv

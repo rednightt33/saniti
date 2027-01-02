@@ -51,7 +51,7 @@ export class Bars {
   /** one stock's column over all days */
   column(t: string, f: Field): Float64Array { const D = this.k.days.length, out = new Float64Array(D), s = this.place.get(t); if (s === undefined) return out.fill(NaN); this.read(bytes(out), (s * FIELDS.length + HEAD[f]) * D * 8); return out }
   private read(b: Uint8Array, at: number): void { let n = 0; while (n < b.length) { const k = fs.readSync(this.fd, b, n, b.length - n, at + n); if (!k) throw new Error('the kept prices end early'); n += k } }
-  /** the same without anybody waiting for it: every piece costs a millisecond or more on the service's disk, however small it is (ERRORS M2076), so one of each stock is asked for together */
+  /** the same without anybody waiting for it: every piece costs a millisecond or more on the service's disk, however small it is (ERRORS M2077), so one of each stock is asked for together */
   private async later(b: Uint8Array, at: number): Promise<void> { let n = 0; while (n < b.length) { const { bytesRead } = await readAt(this.fd, b, n, b.length - n, at + n); if (!bytesRead) throw new Error('the kept prices end early'); n += bytesRead } }
   /** a stock's bars up to a day of the market (all without one). `fresh`: as the figures of the table read them, from its first day after a long suspension while that is not a year ago (restart.ts; ERRORS M1625: the weekly, monthly
       and past figures counted over it) */

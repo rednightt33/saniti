@@ -7,9 +7,19 @@
 - **1. `screener-table-beta` `c37a49c4`** (it was `f202b2e3`), CLI upload of the tree of `28814c66d`, listening 07:17:23 UTC with the table it had; the new table `2026-12-30-9072a70ef543` in use 07:28:41 (11 minutes, 3.7 GB at the highest, 109 MB after it); the broker days for prices written in 15 s, 472 days, 255 MB on the volume.
 - **2. `main` `e274265e7` to `28814c66d`: `edge-bff` `d40eb3e7`** (it was `09a679ac`) SUCCESS, `/version` read back, `/ready` 200.
 - **Read back without a model** (`verification/screener/new_screener/payers_live.py`, orc-test-runner): the loaders' line of MMIX over 2 to 27 November 398, as here; PPGL left out and named, for its lots are not decided across a corporate action; a change to the top 3 takes the columns along; the same question again 0.05 s.
-- **Not right: the time.** The first time 3.5 to 14 s where 0.2 to 1.2 s had been measured, and all days since January 2025 held the service for two minutes; it started again at 07:34:53 UTC (ERRORS M2076). Over the 3 s the user set as the limit, so nothing more was put there; mended on the branch in `e3455aa24`, waiting for the user's go. No paid question was asked yet.
+- **Not right: the time.** The first time 3.5 to 14 s where 0.2 to 1.2 s had been measured, and all days since January 2025 held the service for two minutes; it started again at 07:34:53 UTC (ERRORS M2077). Over the 3 s the user set as the limit, so nothing more was put there; mended on the branch in `e3455aa24`, waiting for the user's go. No paid question was asked yet.
 - **Not touched:** `screener-table` and the live site, the Terminal's own code, the connector.
 - **Way back:** `screener-table-beta` `f202b2e3`, `edge-bff` `09a679ac` (`93bef2795`).
+
+## 2027-01-02 — EXEC-AI-TRADER, a test follows its trades on the very 5-minute candles EDGE's count does (ERRORS M2076); `asset-indicator-worker` `f99365c7` and `ai-gateway` `efa0317e`, both on `8140f2a58`
+
+- **The user's go:** the plan approved on its screen after the report of 14:13 WIB, and "abis deploy kau verify dulu", "sebelum verify define kriteria sukses".
+- **1. `asset-indicator-worker` `f99365c7`** (it was `20eb853c`), CLI upload of `8140f2a58`, 07:31 UTC SUCCESS, between two closes of 15 minutes. **2. `ai-gateway` `efa0317e`** (it was `3dc36140`), 07:32 UTC SUCCESS, `/health` ok. Before them 128 tests of the worker in parts, 148, 84 and 84 of the gateway and the engine; no AI was at work.
+- **Verified by criteria set before the check:** ERRORS M2076 has each with its figure. All 114 rules in use were made due again for it (`ai_trader.replay.tried_at`, by a job on orc-test-runner) and counted from 07:46 to 08:06 UTC: 20 minutes, where 106 took 14 in the morning with a month of 5 minutes. No error in the log of the three services since.
+- **Cost:** the 5 minutes of a coin are 0.4 to 2.5 MB a test where they were 0.1; 14 MB for eleven coins. Under US$ 1 a month at some twenty tests a day; to be read from the calls of a whole day.
+- **Measured beside it, five AIs paused since 1 January 14:10 WIB, 24 hours:** `asset-indicator-worker` 475 MB and 0.246 of a processor (465 and 0.279 before; 385 to 420 and 0.16 were expected), `ai-trader-engine` 113 MB and 0.065, `ai-gateway` 127 MB and 0.006. The memory did not fall: it stands at 455 MB in quiet hours too.
+- **Not touched:** ai-trader-engine, the texts of the AIs, the pages, edge-bff-live, the Terminal. No launch or hold was changed by hand.
+- **Way back:** `asset-indicator-worker` `20eb853c`, `ai-gateway` `3dc36140`.
 
 ## 2027-01-02 — EXEC-AI-TRADER, the past of 15 and 5 minutes no longer hangs on the calendar, and a count that read less of it holds no coin back (ERRORS M2068); `asset-publisher` `a5ee7439`, `ai-trader-engine` `ab2a83f3` and `ai-gateway` `3dc36140`, both on `5d52bf8a6`
 

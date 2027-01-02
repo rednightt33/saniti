@@ -89322,17 +89322,17 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2076",
-   "finding_id": "M2076",
+   "key": "errors/M2077",
+   "finding_id": "M2077",
    "title": "What brokers paid took up to 14 seconds on the beta and two years of it held everybody up",
    "errors": [
-    "M2076"
+    "M2077"
    ],
    "finding": "\"Gap to loaders line\" for every stock takes 3.5 to 14 s on the beta the first time; over all days since January 2025 the service answers nobody for two minutes and starts again.",
-   "fix_note": "ERRORS M2076, Solution",
+   "fix_note": "ERRORS M2077, Solution",
    "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and nine questions against the old code with every piece of the disk made to take 1.5 ms.",
    "recheck_action": "On the beta, without a model (verification/screener/new_screener/payers_live.py): 5, 20, 40 days and all days since January 2025, the first time and again; ask /health while the longest runs; read the memory of the service before, during and after.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2076",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2077",
    "step8_fate": null,
    "step8_key": null,
    "run": "",

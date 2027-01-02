@@ -6,7 +6,7 @@
 FROM node:22-slim
 
 ENV NODE_ENV=production
-# so many readings of the disk go on at once: it is a volume over a network, where each waits a millisecond or more (ERRORS M2076)
+# so many readings of the disk go on at once: it is a volume over a network, where each waits a millisecond or more (ERRORS M2077)
 ENV UV_THREADPOOL_SIZE=16
 # glibc keeps what the calculation's threads freed unless its arenas are few (apps/broker-pnl-worker/README.md "Measured")
 ENV MALLOC_ARENA_MAX=2

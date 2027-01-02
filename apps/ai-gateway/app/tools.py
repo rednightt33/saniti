@@ -319,8 +319,8 @@ def passing(s, counts, catalog, must_extreme):
 
 def unsaid_text(active, counts, catalog, must_extreme):
     """those that pass, are not launched and say not why: in a part of its own, for the more strategies there are the fewer of them find a row (claude-2, 2027-01-02: 14 held, none was asked)"""
-    some = [f'{s["name"]} ({", ".join(t.split(":")[1] for t in on)})' for s in active if not s['launched'] and not s.get('held_by') and (on := passing(s, counts, catalog, must_extreme))]
-    return f'# PASS BY EDGE\'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\nLaunch each on the coins named, or say in one sentence with its figure why you hold it (save_strategy, launch false, held_because): your owner reads it beside what the rule would have made\n{cut("; ".join(some), 1_500)}' if some else ''
+    some = [f'{s["name"]} ({", ".join(t.split(":")[1] for t in on)}{"" if s["entry"].get("one_at_a_time") else ", its positions stack"})' for s in active if not s['launched'] and not s.get('held_by') and (on := passing(s, counts, catalog, must_extreme))]
+    return f'# PASS BY EDGE\'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\nLaunch each on the coins named, or say in one sentence with its figure why you hold it (save_strategy, launch false, held_because): your owner reads it beside what the rule would have made. Each is counted as its rule runs; count_entry takes one position at a time, so where positions stack the two may differ: one_at_a_time in the rule makes them the same\n{cut("; ".join(some), 1_500)}' if some else ''
 
 
 def holder_text(s, counts, catalog, must_extreme):
@@ -893,7 +893,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         return (f'HOW EDGE WILL JUDGE IT. Build it for this from the start: what is launched is decided by EDGE\'s own count of the rule (count_entry), in R and not in percent. R is what a trade made after costs, divided by what it would have lost at its stop, costs included: '
                 f'3% made with a stop 2% away is {in_r(2)}, with a stop 5% away {in_r(5)}. So a rule that looks good in percent may fail, and the other way round. To pass it needs: {"; ".join(asked)}.\n'
                 f'EDGE\'s calculator goes in, goes out, counts costs and judges as that count does: one file of plain Python, its head says how. Get it once a session, give it to your sub-agents, and measure with nothing else: {calculator(trader)}. '
-                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: EDGE follows the trades of the last months on them, and without them the trades of a short timeframe come out otherwise. "}Its standing() reads a percentile or sd as EDGE judges it, a rank of pandas does not; its figures() is the row finish_experiment asks for, its write() the file. '
+                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: without a day it holds all that EDGE\'s count follows trades on, and without it the trades of a short timeframe come out otherwise. "}Its standing() reads a percentile or sd as EDGE judges it, a rank of pandas does not; its figures() is the row finish_experiment asks for, its write() the file. '
                 'EDGE counts every candle it has, so test from the earliest day on. A rule that is MET there is worth count_entry, which decides.')
 
     def by_file(trader, call, experiment_id):
@@ -906,7 +906,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
-        """Write an idea down before testing it, and get the address of the past data for it: the published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, 4h up to six; with &from=DAY behind an address as far as its line says; the last day is not in it yet. Without an open experiment there is no past data."""
+        """Write an idea down before testing it, and get the address of the past data for it: the published past with the indicators you name, one coin per file. Without a day 5m and 15m reach some months back, 1h up to two years, 4h up to six; with &from=DAY behind an address as far as its line says, years of every timeframe; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
             known(t, coins, 'coin that is read')
