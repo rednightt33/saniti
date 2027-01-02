@@ -6,12 +6,13 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 | File | What |
 |---|---|
 | `mockup_v1.html` | every screen in one file: the Terminal with the card in Broker activity (A) or behind an icon of its own (B), the page of all stocks, on a phone, the AI Screener's answers, what the card says where an answer is not there |
+| `mockup_v2.html` | after the user's words on v1: the Terminal by B alone, for shares alone; a chosen box without a line, in the soft shadow; five more ways to show the state (`src/looks.js`), each on every screen |
 | `src/gen.js` | 64 stocks, 14 brokers, 300 days, all made up from a seed, and the rules: the six states of the money flow (`phase`) and the three answers since a day (`recap`). One file for every screen |
 | `src/card.js`, `card.css` | the card. `{...}` in its texts is a place the program fills: figures and broker names are never written by the AI |
 | `src/freeze.mjs`, `src/ai.mjs` | the real Terminal and the real AI Screener opened offline on these stocks and written down as HTML |
 | `src/check.mjs` | the mockup used as a person would; its figures counted again from the trades, another way |
 
-Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v1.html && node src/check.mjs mockup_v1.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
+Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v2.html && node src/check.mjs mockup_v2.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
 
 ## The rules, and what they give on the real trades (160 broker days to 2026-12-23)
 
