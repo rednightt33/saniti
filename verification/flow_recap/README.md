@@ -11,17 +11,17 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 | `mockup_v4.html` | **with Trade flow** (the user, 2027-01-03: "Boleh sekalian nggak buat bagian untuk trade flow? [...] Kita buat separate page dan taruh di flow recap juga kotak merah"): a part of its own under the brokers in the Terminal's panel, and a page of its own of all stocks. "sudah OK basically" |
 | `mockup_v5.html` | **after "hanya untuk KPI cards di rapihkan lagi, overall design juga di polish"** (the user, 2027-01-03, with the skills ui-ux-pro-max and setup-ui-ux-skills): the boxes in two sides, one scale of type, one height of controls |
 | `mockup_v6.html` | **ten ways to show the figures over the list** (the user, 2027-01-03: "Minta opsi deh, 10 opsi untuk display KPI card-nya. Bebas desainnya tidak perlu pakai desain edge"): a gallery, and each in its page; a choice in the card leaves the card where it is |
-| `mockup_v7.html` | **way 10, the names first, without what reads as made by an AI** (the user, 2027-01-03, of its picture: "versi yang saya screenshot bagus, tapi strip hijau dan merahnya terlalu terlihat AI made"): three ways, A cards, B one panel, C three rows. Waits for the user's choice; then the build is held against it |
+| `mockup_v7.html` | **way 10, the names first, without what reads as made by an AI** (the user, 2027-01-03, of its picture: "versi yang saya screenshot bagus, tapi strip hijau dan merahnya terlalu terlihat AI made"): three ways, A cards, B one panel, C three rows |
+| `mockup_v8.html` | **way A, and the pointer over both charts of the card** (the user, 2027-01-03: "A. yang saya kotakin merah jangan lupa hoverstate"). The build is held against this one |
 | `src/gen.js` | 64 stocks, 14 brokers, 300 days, all made up from a seed, and the rules: the six states of the money flow (`phase`) and the three answers since a day (`recap`). One file for every screen |
 | `src/rules.ts` | the Terminal's own functions of Trade Flow · Net Ratio, bundled by `build.mjs`: the mockup works nothing of it out by a rule of its own |
 | `src/page.js`, `page.html`, `trade.html` | the two pages of all stocks, one code |
-| `src/kpi.js`, `kpi.css` | the figures over the list, the names first, in three ways from one set of counts (the nine others stand in `mockup_v6.html`) |
-| `src/opsi.js`, `opsi.css` | the gallery of the three |
+| `src/kpi.js`, `kpi.css` | the figures over the list, the names first, as cards (the other ways stand in `mockup_v6.html` and `mockup_v7.html`) |
 | `src/card.js`, `card.css` | the card. `{...}` in its texts is a place the program fills: figures and broker names are never written by the AI |
 | `src/freeze.mjs`, `src/ai.mjs` | the real Terminal and the real AI Screener opened offline on these stocks and written down as HTML |
 | `src/check.mjs` | the mockup used as a person would; its figures counted again from the trades, another way |
 
-Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v7.html && node src/check.mjs mockup_v7.html W` (`check.mjs ... W kpi` and `... W rest`: its two parts side by side) (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
+Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v8.html && node src/check.mjs mockup_v8.html W` (`check.mjs ... W kpi` and `... W rest`: its two parts side by side) (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
 
 ## The rules, and what they give on the real trades (160 broker days to 2026-12-23)
 
@@ -63,6 +63,14 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 - As many names as there is room for, measured and not by the width of the screen. What is pressed there narrows the list and leaves the counts as they are; so the button "Unusual only" over the list is gone, the third part does it.
 - On the Flow recap page the third part is "Just changed": the stocks that went into another state within 5 days.
 
+## What v8 changes of v7
+
+- **The figures over the list: A**, the cards, alone. The gallery and the choice above it are gone.
+- **The pointer over a chart** (CHART_INTERACTIONS.md C1): a dashed line on the day, its date as a chip on the months' row, a box beside the line. Trade flow: who is ahead, how much money, the imbalance, the net, "Unusual" under a dot. Money flow: the state of that day, the flow, its normal high and low.
+- **Both charts stand on the same day**, for they are read against one another; the box is the pointed chart's alone. In the Terminal the same day is to stand on the price chart too, both ways, as Institutional vs Retail does (`terminal/src/app/instRetail.ts` `crosshairAt`, `onCross`); the mockup's price chart is a picture.
+- A finger: a touch shows the day and it stays until another place is touched; the card scrolls as before. The small charts in the list have none: a press on the row opens the card.
+- Rules for the build: the box ends above the months' row, so it never covers the date; nothing of the card moves; use `shared/chart-zoom.ts` `axHover`, not a second one.
+
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2027-01-03 by the author
 
 | Line | Result |
@@ -82,3 +90,5 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 | v7: `check.mjs`, 85 checks: the three ways on both pages and a phone, every press, "more", a name opened; the rest as before | pass |
 | v7: the probe on the pages and the gallery at 1440, 1366, 1152, 390, 360 and dark | 0 failing |
 | KS-46 nothing that only decorates | pass |
+| v8: `check.mjs`, 86 checks: on every bar of both charts the box against the figures counted another way, the same day on both, the box and the date inside the chart and not over one another, nothing of the card moves, gone when the pointer leaves, a finger | pass |
+| v8: the probe on the pages at 1440, 1366, 1152, 390, 360, dark, the special cases and the Terminal's card | 0 failing |
