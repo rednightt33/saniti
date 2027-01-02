@@ -56,22 +56,33 @@ export function zonesOf(all: readonly (Level & { w: number })[], side: Side, pri
 /** what stood in every step of price on each candle, longs and shorts. A level adds itself where it begins and takes itself off where it ends; a step is worked out when it is asked for, so that a chart of eight thousand
     candles holds the steps in sight alone. `full`: what is drawn in full, so that the few largest do not make the rest pale: read on `LOOKS` of the newest `RECENT` candles, for the whole of it held a zoom up by a quarter of a second */
 const RECENT = 400, LOOKS = 16;
+/** the levels of each side by price, sorted once for all steps they are drawn in; `first`: the candle the first of them stands on */
+const SORTED = new WeakMap<Levels, { first: number; by: { x: Level[]; p: Float64Array }[] }>();
+function sorted(L: Levels) { let got = SORTED.get(L); if (!got) { const on = L.list.filter(x => x.a < L.n); got = { first:on.reduce((a, x) => Math.min(a, x.a), L.n), by:([0, 1] as const).map(s => { const x = on.filter(y => y.side === s).sort((a, b) => a.price - b.price); return { x, p:Float64Array.from(x, y => y.price) } }) }; SORTED.set(L, got) } return got }
 export class Heat {
   readonly full: number;
   readonly step: number;
+  /** the candle the first level stands on */
+  readonly first: number;
+  /** how many candles it was made of */
+  readonly n: number;
   private readonly L: Levels;
-  private readonly by = [new Map<number, Level[]>(), new Map<number, Level[]>()];
+  private readonly by: { x: Level[]; p: Float64Array }[];
   private readonly rows = new Map<string, Float32Array>();
   private readonly sums: Float64Array;
   constructor(L: Levels, step: number) {
-    this.L = L; this.step = step; const { left, n } = L; this.sums = new Float64Array(n + 1); const looks = [...new Set(Array.from({ length:LOOKS }, (_, i) => Math.max(0, n - 1 - Math.round(i * RECENT / LOOKS))))], early = looks[looks.length - 1] ?? 0, seen = [new Map<number, Float64Array>(), new Map<number, Float64Array>()];
-    for (const x of L.list) { if (x.a >= n) continue; const k = Math.floor(x.price / step), m = this.by[x.side], l = m.get(k); if (l) l.push(x); else m.set(k, [x]);
-      if (x.b <= early) continue; let r = seen[x.side].get(k); if (!r) seen[x.side].set(k, r = new Float64Array(looks.length)); for (let i = 0; i < looks.length; i++) if (x.a <= looks[i] && looks[i] < x.b) r[i] += x.q * left[looks[i]] }
-    const all = seen.flatMap(m => [...m.values()]).flatMap(r => [...r].filter(v => v > 0)).sort((a, b) => a - b); this.full = all[Math.floor(all.length * .985)] || 1;
+    this.L = L; this.step = step; const { left, n } = L, { first, by } = sorted(L); this.sums = new Float64Array(n + 1); this.first = first; this.n = n; this.by = by;
+    const looks = [...new Set(Array.from({ length:LOOKS }, (_, i) => Math.max(0, n - 1 - Math.round(i * RECENT / LOOKS))))], m = looks.length, early = looks[m - 1] ?? 0, sum = new Float64Array(m), all: number[] = [];
+    for (const { x, p } of by) { let k = NaN; const put = () => { for (let i = 0; i < m; i++) { if (sum[i] > 0) all.push(sum[i]); sum[i] = 0 } };
+      for (let j = 0; j < x.length; j++) { const y = x[j]; if (y.b <= early) continue; const at = Math.floor(p[j] / step); if (at !== k) { put(); k = at } for (let i = 0; i < m; i++) if (y.a <= looks[i] && looks[i] < y.b) sum[i] += y.q * left[looks[i]] } put() }
+    const sizes = Float64Array.from(all).sort(); this.full = sizes[Math.floor(sizes.length * .985)] || 1;
   }
-  /** the candles any of them stands on, and no other: hundreds of these are made in one drawing */
-  private count(list: readonly Level[]): Float32Array { const { left, n } = this.L, r = this.sums, out = new Float32Array(n); let lo = n, hi = 0; for (const x of list) { r[x.a] += x.q; r[x.b] -= x.q; if (x.a < lo) lo = x.a; if (x.b > hi) hi = x.b }
+  /** writes what stood at a step into `out` and says on which candles, [from, to): nothing before, nothing after, and what `out` holds there is not this step's. Null: no level has this price */
+  read(side: Side, k: number, out: Float32Array): [number, number] | null {
+    const { x, p } = this.by[side], of = (k: number) => { let a = 0, b = p.length; while (a < b) { const m = (a + b) >> 1; if (Math.floor(p[m] / this.step) >= k) b = m; else a = m + 1 } return a }, from = of(k), to = of(k + 1); if (from === to) return null;
+    const { left, n } = this.L, r = this.sums; let lo = n, hi = 0; for (let i = from; i < to; i++) { const l = x[i]; r[l.a] += l.q; r[l.b] -= l.q; if (l.a < lo) lo = l.a; if (l.b > hi) hi = l.b }
     /* what is left of the sums once all has gone is the last digit of what stood there, not a level */
-    let s = 0, most = 0; for (let i = lo; i < hi; i++) { s += r[i]; r[i] = 0; if (s > most) most = s; out[i] = s > most * 1e-12 ? s * left[i] : 0 } r[hi] = 0; return out }
-  at(side: Side, k: number): Float32Array | null { const id = `${side}|${k}`, had = this.rows.get(id); if (had) return had; const l = this.by[side].get(k); if (!l) return null; const r = this.count(l); this.rows.set(id, r); return r }
+    let s = 0, most = 0; for (let i = lo; i < hi; i++) { s += r[i]; r[i] = 0; if (s > most) most = s; out[i] = s > most * 1e-12 ? s * left[i] : 0 } r[hi] = 0; return [lo, hi];
+  }
+  at(side: Side, k: number): Float32Array | null { const id = `${side}|${k}`, had = this.rows.get(id); if (had) return had; const r = new Float32Array(this.n); if (!this.read(side, k, r)) return null; this.rows.set(id, r); return r }
 }
