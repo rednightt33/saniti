@@ -1,5 +1,5 @@
 const small=()=>innerWidth<=760;                          /* a phone: the wide drawings are made again at its width */
-const mpill=()=>`<span class="pill">${ic('lock','ic-sm')}EDGE Money Flow needs a paid plan</span>`;
+const mpill=()=>'';
 const mtop=(h,l)=>`<div class="top0">${LINE}${mpill()}<h1 class="dt">${h}</h1><p class="lead">${l}</p></div>`;
 const msplit=(h,l,b,x='')=>`<div class="sp msp"><section class="a">${LINE}${mpill()}<h1 class="dt">${h}</h1><p class="lead">${l}</p>${acts}${x}</section><section class="b">${b}</section></div>`;
 const key2='<p class="lg2"><span><i class="r2"></i>At a loss</span><span><i class="g2"></i>In profit</span></p>';
