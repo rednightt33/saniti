@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the heads of the positions stand over their columns again (ERRORS M2090); `edge-bff` `f146da65` on `437e36c41`
+
+- **The user's go:** "ok", to "Mau saya perbaiki judul kolom di tab Positions itu dan memasangnya di beta?"
+- **`main` `9d51a15e5` to `437e36c41`: `edge-bff` `f146da65`** SUCCESS 15:16 UTC, `/version` read back; a minute later another session's push put `90e0c858c` in its place, which holds it. A rule of the style sheet and a test, no other service.
+- **Verified by criteria set before the install** (`verification/ai_trader/active/HEADS.md`).
+- **Way back:** the `edge-bff` of `9d51a15e5`.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the chart of the accounts draws the AIs that run; `edge-bff` `6148a3a2` on `644072a80`
 
 - **The user's go:** with a picture of the chart, "clean up yang gak aktif dari chart + disable claude 9 as well"; the plan approved on its screen.
