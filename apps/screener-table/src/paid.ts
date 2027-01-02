@@ -71,7 +71,8 @@ function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], ste
   if (p.dates) { s[end] = told(first, z, end); return { s, at: end, codes: who } }
   // the loaders' line is held against the price of every candle, those after the last broker day too; the others stand on their broker days, as the table's do
   if (p.as === 'names') { s[end] = told(z - W + 1, z, end); return { s, at: end, codes: who } }
-  if (p.metric === LOADERS) { for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k) } return { s, at: end, codes: who } }
+  // (who they are is told of the newest candle alone: the one before it, for a crossing, overwrote it where the prices end with the broker data, ERRORS M2085)
+  if (p.metric === LOADERS) { let codes: string[] = []; for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k); if (k === end) codes = s[k] === null ? [] : who } return { s, at: end, codes } }
   // over a window the formula gives every day at once
   const every = p.days > 1 && (p.mode === 'window' || p.metric in TWIN) ? valueOf(twin, context(), { ...p.params, window: W }) : null;
   for (let e = z; e >= 0 && e >= z - p.days; e--) s[lo + e] = every ? whole(Math.max(0, e - W + 1)) ? real(every[e]) : null : told(e - W + 1, e, lo + e); return { s, at: lo + z };
