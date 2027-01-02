@@ -295,7 +295,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1177` | What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty) | `6462175cc`, `c968d2672` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1177` | What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty) | `6462175cc`, `c968d2672` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -364,7 +364,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1174` | Every chip of "Understood as" has a menu and a cross, without the model | `49aaada39`, `b7f4eebbc`, `7a25eb007` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175` | What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words | `59def8998`, `4759c7a6f`, `343d9874b`, `7a25eb007` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | beta |
-| The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-card` | The card of what brokers paid on the Screener page, and a loaders answer opened and saved there | `a00bc31d8` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-card` | The card of what brokers paid on the Screener page, and a loaders answer opened and saved there | `a00bc31d8` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
 ## Menunggu uji ulang: 2053 item
@@ -376,7 +376,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 94 | 0 | 92 | 2 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 94 | 0 | 94 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -742,7 +742,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 92 | 0 | 85 | 5 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 92 | 0 | 87 | 3 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 | Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
@@ -915,8 +915,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20270101-rp/S3` | Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current | `3eabf9928` | beta | M2062 | 0 |
 | `agents_20270101-rp/S4` | Low, proven: the spec's 150 s wait for liquidations does not exist | `3eabf9928` | beta | M2062 | 0 |
 | `errors/M2059` | The last condition of a long list was cut where the list scrolls | `3eabf9928` | beta | M2059 | 0 |
-| `errors/M2080` | A past asked for while the worker had just started was counted on 300 days and passed for all of it | `c968d2672` | branch | M2080 | 0 |
-| `errors/M2081` | On a phone two words of a strategy's card ran together | `6462175cc` | branch | M2081 | 0 |
+| `errors/M2080` | A past asked for while the worker had just started was counted on 300 days and passed for all of it | `c968d2672` | beta | M2080 | 0 |
+| `errors/M2081` | On a phone two words of a strategy's card ran together | `6462175cc` | beta | M2081 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4631,8 +4631,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2042` | A condition of the loaders changed by hand, its two columns still of the brokers before | `7a25eb007` | beta | M2042 | 0 |
 | `errors/M2043` | A Saturday told as the last day of the broker data | `7a25eb007` | beta | M2043 | 0 |
 | `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24`, `a00bc31d8`, `ea7ab9138`, `2d305981d` | beta | M2077 | 0 |
-| `errors/M2078` | A column of a number none of the choices has was called by the nearest choice | `a00bc31d8` | branch | M2078 | 0 |
-| `errors/M2079` | A stock whose split is not decided stood in the Screener page's list and not in the answer in words | `b730e7da4` | branch | M2079 | 0 |
+| `errors/M2078` | A column of a number none of the choices has was called by the nearest choice | `a00bc31d8` | beta | M2078 | 0 |
+| `errors/M2079` | A stock whose split is not decided stood in the Screener page's list and not in the answer in words | `b730e7da4` | beta | M2079 | 0 |
 | `errors/M2082` | One question for the top brokers held everybody up for 18.6 seconds and left 0.9 GB of memory standing | `2d305981d`, `ea8022c8a` | branch | M2082 | 0 |
 | `errors/M2083` | The connector's instructions named the loaders' line, which it refuses | `0174c72dd` | branch | M2083 | 0 |
 | `errors/M2084` | A page that stood open over a deploy said "The menu could not be opened. Try again." | `6585e398d` | branch | M2084 | 0 |

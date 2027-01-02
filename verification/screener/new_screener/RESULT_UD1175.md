@@ -1,0 +1,33 @@
+# Results, first install: `419b0fd9d`, on the beta since 2027-01-02 11:20 UTC
+
+Criteria: `CRITERIA_UD1175.md` (K, written before the install) and `IMPACT_UD1175.md` (R, written after it, before they were measured). Neither was changed. Four words: PASS, FAIL, INCONCLUSIVE, NOT TESTED. Figures of stocks stay out of Git.
+
+**Verdict: implemented, deployed, NOT validated.** K2, K3 and R7 failed, and R11 with K2. What mends them is on the branch and waits for a go; the second round is measured by `CRITERIA_UD1175_2.md`.
+
+| Criterion | Baseline | Target | Result | Status | Evidence |
+|---|---|---|---|---|---|
+| K1 the right version | `33dbb514`, `2d618cef4` | both on `419b0fd9d`, live untouched | engine `1d6e2359`, page `1b9f6a55`; live `f2f7c047d`, `e5c18d9b` | PASS | `/version`, Railway's deployments |
+| K2 loaders over 5, 20, 40, 120, 240 days | 0.2, 0.6, 1.2, 1.5, 2.1 s | 3 s | 0.37, 0.81, 1.19, 1.50, 2.08 s | PASS | `payers_live.py`, 11:24 UTC |
+| K2 loaders since January 2025 | 3.4 s | 3 s | 3.39 s (institutions), 3.42 s (every broker) | **FAIL** | the same; ERRORS M2077 |
+| K3 memory | 123 MB at rest | 100 MB more at the most, while and 30 minutes after | 205 to 212 MB for 24 minutes after the loaders; then 1,118 MB for 17 minutes, after one question for the top brokers (R3). The service's own highest in one question: 241 against 112 | **FAIL** | Railway's figure a minute; ERRORS M2082 |
+| K4 nobody waits beside the longest count | two minutes at first, then 0.12 s | 1 s | 0.15 s | PASS | `/health` asked without pause |
+| K5 no figure changed | 13 questions, 13 saved screens | the same sums | the same, 26 of 26 | PASS | sums before and after |
+| K6 the card and the AI Screener agree | PPGL in one list alone (M2079) | the same stocks | the same in 13 of 13 (198 and 198 for Top 6, 2 to 27 November) | PASS | `page` of `payers_live.py` |
+| K7 what was there goes on | the same questions | 3 s, the same | RSI 10 1.08 s, RSI 17 0.37 s, price change 0.08 s | PASS | the same |
+| K8 nothing of it in the connector | none | none | the setting is refused on FL39 and FL51 | PASS | the connector; but its instructions named it: ERRORS M2083 |
+| R1 every indicator's figures | the engine of `9b8d62a8b` | 0 differences | 0 of 1,719 questions | PASS, with a gap | 92 of 222 indicators have no figures in the local table (634 questions refused by both) |
+| R2 answers given before | the same | 0 differences | 0 of 107 tables, lists of brokers, cards and tests of the past | PASS | both engines on the same files |
+| R3 the connector's tools | not timed before | 13 of 13 answer | 10 of 13 at once, three "cannot be reached" in the 18.6 s of M2082; 13 of 13 one by one | **FAIL** | the calls, Railway's log |
+| R4 pages that share the picker | all pass | all pass | @R4@ | @R4S@ | their suites |
+| R5 the Screener's page | 232 ms, 159.1 KB | rows 1 s, a view 100 ms, Screen now 250 ms, script below 160,000 bytes | @R5@ | PASS | both builds in a browser, one engine |
+| R6 the other ways through both pages | all pass | all pass | @R6@ | @R6S@ | browser suites |
+| R7 no new error | none of the engine | none | three "cannot be reached" (M2082), nine 404 for a file of an older page (M2084); no restart, no error of the engine's own. 346 lines of `strategy_rule_unread` are another session's | **FAIL** | Railway's log |
+| R8 the neighbours | edge-bff 236 MB, terminal-api 350, Postgres 653 | no more | 229, 350, 482 | PASS | Railway's figure, 50 minutes before and 43 after |
+| R9 what runs by itself | the run of 09:55 UTC | the table made again, patterns taken in | 865 stocks kept; patterns every two minutes, 200 | PASS | the log |
+| R10 the live site | `f2f7c047d`, `e5c18d9b` | the same | the same, no deployment | PASS | `/version`, the deployments |
+| R11 errors mended before | M1814, M2039, M2077, M2078, M2079 | none back | all but M2077's two years | **FAIL** | their tests; K2 |
+
+**Found by the user the same day:** M2084, "The menu could not be opened": a page older than the site.
+
+**Not tested, and why.** Clicks on the beta itself: it opens after the user's login; the same build was clicked through in a browser here. The live site's engine: it has the same road for the top brokers (M2082) and was not asked, so as not to hold visitors up. Questions with the model: none, by the user's rule, while a limit is broken. Nobody but the
+author has checked any of this (`RECHECK.md`).
