@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 334 item
+## Fitur baru menunggu cek pertama: 337 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -358,9 +358,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/ai-screener-rewind-branch` | Rewind and Branch under every answer (the user: "opsi to rewind chat and create branch maybe?", "Pasang & bangun mockup" 2027-01-01) | `14777afb6` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1163-link` | The link beside "Understood as": the other reading of a question, without a model | `baed43139` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1164` | Alt+S marks a day on the chart, and the AI chat answers about the marks | `0fb527390` | beta |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1173` | A column may be any indicator, one without a number too, told in words | `a62cc1683`, `4eb26b432` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1174` | Every chip of "Understood as" has a menu and a cross, without the model | `49aaada39`, `b7f4eebbc`, `7a25eb007` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1175` | What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words | `59def8998`, `4759c7a6f`, `343d9874b`, `7a25eb007` | branch |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2032 item
+## Menunggu uji ulang: 2040 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -735,7 +738,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 78 | 0 | 76 | 0 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 86 | 0 | 76 | 8 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4528,7 +4531,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (78)
+### The new Screener, the AI Screener and the connector (lab) (86)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4610,6 +4613,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `code-review-2027-01-01/14` | In a grid, marks vanished from charts not in front | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/15` | Why of one day failed on weekly and monthly charts | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/16` | Why at a mark dropped the note on missing data | `01b8aa9e8` | beta | M2020 | 0 |
+| `errors/M2036` | "ada patter apa saja" after a list became a filter, and a stock was gone | `a62cc1683`, `4eb26b432` | branch | M2036 | 0 |
+| `errors/M2037` | A new question answered over the stocks of the list above it | `c898fdcf2` | branch | M2037 | 0 |
+| `errors/M2038` | The Screener page never showed a column of an indicator | `eb80a458f`, `111884b50` | branch | M2038 | 0 |
+| `errors/M2039` | A split stock stood 64% under what its brokers paid in the Screener | `4759c7a6f` | branch | M2039 | 0 |
+| `errors/M2040` | What was changed by hand in an answer was gone after loading again, Rewind and Branch | `b7f4eebbc` | branch | M2040 | 0 |
+| `errors/M2041` | A table whose stocks were taken off counted stocks that no longer trade | `49aaada39` | branch | M2041 | 0 |
+| `errors/M2042` | A condition of the loaders changed by hand, its two columns still of the brokers before | `7a25eb007` | branch | M2042 | 0 |
+| `errors/M2043` | A Saturday told as the last day of the broker data | `7a25eb007` | branch | M2043 | 0 |
 
 ### EDGE on a phone (10)
 
@@ -4630,7 +4641,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2032 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2040 |
 | `fixed` | diuji ulang agen lain: beres | 524 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4638,9 +4649,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 334 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 337 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3243** |
+| **Total** | | **3254** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -11,13 +11,15 @@ import { universeAttributes, tickerCalc, type TickerBars } from '../../edge-bff/
 import { readPast } from './build.ts';
 import { allSeries } from './series-at.ts';
 import { bindAll } from '../../edge-bff/shared/own-bar.ts';
-import { KEEP, compute, everyBar, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
+import { KEEP, bindAll as bindFlows, compute, everyBar, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
 import { USUAL_PAST, exactly } from './exact.ts';
 import { flowDefaults } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { periodOf } from './flows.ts';
 import { PAST_WHEN, WITHIN, type Ind, type PastKind } from './keys.ts';
 import { A_SERIES, charge } from './charge.ts';
 import { flowRef, matters, needOf, netFigure, type FlowRef, type NetFrom, type NetNeed } from './net.ts';
+import { paidFigure, type Paid, type PaidFrom } from './paid.ts';
+import { MOST_TOP } from './payers.ts';
 import { INDEX, type Bars } from './prices.ts';
 import { ON, Screener, type Cond } from './screen.ts';
 import { drawnAs } from './states.ts';
@@ -75,6 +77,8 @@ export function boundTo(keys: readonly string[], bars: Bars, to: number, tf?: st
   const defs = keys.flatMap(k => { const y = partsOf(k); return defAt(y.k, y.past) ?? [] }), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, allSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
 }
 
+/** the series of a line of what brokers paid, by its name in the table, bound as the nightly round binds it */
+function payLine(key: string, W: { first: string; last: string; sessions: number }, index: TickerBars): Bound | null { const d = allSeries().series.find(s => s.key === key); return d ? bindFlows([d], { capBudgetMs: 1e9, index, withinMax: 130, flow: { sessions: W.sessions, first: W.first, last: W.last, complete: true, classification: true } } as never).bound[0] ?? null : null }
 /** what `ON` holds of a line: crossed above, crossed below, stood above, stood below; of a signal the first alone */
 const SIDES = 4;
 /** On which of its newest days a line crossed or stood on a side, or a signal was on: a bit for each day, the newest first. Twenty of them are a whole number that a Float32 holds exactly */
@@ -87,6 +91,9 @@ export class Made {
   private has = new Map<string, Block | null>(); private bars: Bars; private to: number; private names: readonly string[]; /** the day's own figures too, not the longer candles' alone */ private all: boolean; private own: ReadonlyMap<string, Float32Array>;
   /** the broker sums as they stand, with whose class is whose; null while there are none. The Screener these are of puts it here */ net: (() => NetFrom | null) | null = null;
   constructor(bars: Bars, to: number, names: readonly string[], own?: ReadonlyMap<string, Float32Array>) { this.bars = bars; this.to = to; this.names = names; this.all = !!own; this.own = own ?? new Map() }
+  /** each broker's trades of every day, for what was paid (paid.ts); null while there are none */ paid: (() => Omit<PaidFrom, 'bars' | 'to' | 'names'> | null) | null = null; private pays = new Map<string, { paid: Paid; line: string }>();
+  /** the name of a figure of what was paid, by all there is to it; `line`: a series of the same kind with settings the catalog has, by which a line's crossings are told */
+  pay(of: string, paid: Paid, line: string): string { const k = `${of}$${createHash('sha256').update(JSON.stringify(paid)).digest('hex').slice(0, 12)}`; if (!this.pays.has(k)) { if (this.pays.size >= MOST_MINE) this.pays.delete(this.pays.keys().next().value!); this.pays.set(k, { paid, line }) } return k }
   /** a figure the broker sums give (net.ts): what it reads, and against which past of its own. Null where it is another, or the days there are too few for it */
   private summed(key: string): { ref: FlowRef; need: NetNeed; from: NetFrom; past?: readonly [PastKind, number] } | null {
     const { k, tf, past } = partsOf(key), ref = tf ? null : flowRef(seriesOf(k)), from = ref && this.net?.(); if (!ref || !from) return null; const need = needOf(ref, from.classes), its = past && (pasts ??= new Map(readPast().map(s => [s.key, s.past!]))).get(`${k.split('*')[0]}!${past}`); if (!need || need.days !== Infinity && need.days > from.flows.sessions || past && !its) return null; return { ref, need, from, ...(its ? { past: its } : {}) };
@@ -98,9 +105,9 @@ export class Made {
   /** of settings of a chart those a series differs by */
   matters(key: string, as: Record<string, unknown>): Record<string, unknown> | null { const r = flowRef(seriesOf(key)), from = this.net?.(); return r && from ? matters(r, as, from.classes) : null }
   /** the name a series that was made is kept under: one of the broker sums belongs to the days they had */
-  private at(key: string): string { return flowRef(seriesOf(partsOf(key).k)) ? `${key} ${this.net?.()?.flows.id}` : key }
+  private at(key: string): string { if (this.pays.has(key)) return `${key} ${this.paid?.()?.deals.id}`; return flowRef(seriesOf(partsOf(key).k)) ? `${key} ${this.net?.()?.flows.id}` : key }
   /** over how many days a series is made here; 0: it is not */
-  width(key: string): number { const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= allSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  width(key: string): number { const y = this.pays.get(key); if (y) return this.paid?.() ? y.paid.as === 'line' ? 6 : y.paid.as === 'names' ? MOST_TOP : y.paid.days : 0; const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= allSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
   /** the name of a condition's series with settings of its own */
   named(...x: Parameters<typeof ownSeries>): string | null { const k = ownSeries(...x); return k?.includes('*') && !this.width(k) ? null : k }
   keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys(), ...firsts().filter(k => this.sums(k))] : [] }
@@ -109,12 +116,12 @@ export class Made {
   }
   /** the newest value of one stock alone: a card of one stock waits for no other's (seven series on weekly candles: 7 seconds for all of them, some milliseconds for one) */
   lone(key: string, name: string): number {
-    if (flowRef(seriesOf(partsOf(key).k))) { const b = this.read(key, 1), at = b ? b.t.indexOf(this.names.indexOf(name)) : -1; return at < 0 ? NaN : b!.v[at] }
+    if (this.pays.has(key) || flowRef(seriesOf(partsOf(key).k))) { const b = this.read(key, 1), at = b ? b.t.indexOf(this.names.indexOf(name)) : -1; return at < 0 ? NaN : b!.v[at] }
     const had = this.has.get(key), j = this.names.indexOf(name); if (had) { const at = had.t.indexOf(j); return at < 0 ? NaN : had.v[at] } const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], day = this.bars.bars(name, this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (!b || !x.dates.length) return NaN;
     const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
   }
   make(key: string): Promise<void> { return alone(async () => {
-    const kept = this.at(key); if (this.has.has(kept)) return; const keep = (x: Block | null) => { if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(kept, x) }, y = this.summed(key); if (y) return keep(await netFigure(y.ref, y.need, y.from, KEEP, y.past, pause()));
+    const kept = this.at(key); if (this.has.has(kept)) return; const keep = (x: Block | null) => { if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(kept, x) }, z = this.pays.get(key), from = z && this.paid?.(); if (z) return keep(from ? await paidFigure(z.paid, { ...from, bars: this.bars, to: this.to, names: this.names }, z.paid.as === 'line' ? payLine(z.line, from.deals, this.bars.bars(INDEX, this.to)) : null, pause()) : null); const y = this.summed(key); if (y) return keep(await netFigure(y.ref, y.need, y.from, KEEP, y.past, pause()));
     const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
     if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = (past as string) === ON ? eachDay(b, r, x.dates.length - 1) : new Float32Array(b.width); if ((past as string) !== ON) compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
     const m = all.length, width = (past as string) === ON ? SIDES : b?.width ?? 0, v = new Float32Array(m * width); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: width } : null) }) }
@@ -133,7 +140,7 @@ export async function onDay(now: Screener, bars: Bars, to: number, cat: any): Pr
   const figures = new Map(['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, Float32Array.from(rows, r => r[k] ?? NaN)])), made = new Made(bars, to, rows.map(r => r.ticker), figures), flow = summedUp(cat), last = flows ? days.findIndex(d => d <= flows.last) : 0;
   const meta = { ...M, price: day, broker: flows?.last ?? null, broker_first: flows?.first ?? null, broker_days: 0, past_days: 0, trade: null, evaluation_date: day, days, last: { flow: Math.max(0, last), trade: 0 }, rows, frames: {}, basis: {}, radar: null, waiting: {}, empty: [], later, flows_from: now.flows?.first ?? null };
   const table = { file: { id: `${now.table.file.id} on ${day}`, made_at: '', tickers: rows.map(r => r.ticker), index: {}, meta }, at: new Map(rows.map((r, k) => [r.ticker, k])), stocks: rows.length, has: () => false, width: () => 0, read: () => null, keys: () => [...made.keys(), ...(flows ? flow.map(i => `${i}.`) : [])], close: () => undefined } as unknown as Table;
-  const S = new Screener(table, cat); S.made = made; S.flows = flows; S.bars = bars; S.on = day;
+  const S = new Screener(table, cat); S.made = made; S.flows = flows; S.bars = bars; S.deals = now.deals?.until(day) ?? null; S.on = day;
   // which figures of brokers' trades the sums give is found out once, a little at a time
   for (const k of firsts()) { made.sums(k); await rest() } return S;
 }

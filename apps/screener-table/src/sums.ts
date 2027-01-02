@@ -31,7 +31,7 @@ export function sumsOf(id: string, f: string, s: Record<string, unknown>): SumOf
   return null;
 }
 /** the settings of a condition by the names the figures have them under, with a number of its own in place of the choice it is nearest to */
-export const settingsIn = (i: { p: readonly { k: string; o: readonly { s: Record<string, unknown> }[] }[] }, c: { p: Record<string, number>; x?: Record<string, number> }): Record<string, unknown> => Object.assign({}, ...i.p.map(q => { const s = q.o[c.p[q.k]].s, n = c.x?.[q.k]; return n === undefined ? s : Object.fromEntries(Object.keys(s).map(k => [k, n])) }));
+export const settingsIn = (i: { p: readonly { k: string; o: readonly { s: Record<string, unknown> }[] }[] }, c: { p: Record<string, number>; x?: Record<string, number> }): Record<string, unknown> => Object.assign({}, ...i.p.map(q => { const s = q.o[c.p[q.k]].s, n = c.x?.[q.k]; return n === undefined ? s : { ...s, ...Object.fromEntries(Object.entries(s).flatMap(([k, v]) => typeof v === 'number' ? [[k, n]] : [])) } }));
 /** over how many broker days a figure is */
 export const lengthOf = (s: Record<string, unknown>): number => Number(s.window ?? s.lookback ?? 0);
 type Setting = { k: string; l: string; d: number; o: { t: string; s: Record<string, unknown>; b?: 1 }[]; /** read from the sums, not from the table */ sum?: 1; /** for which filters it can be set, and beside which choices of the other settings, each way they can stand */ with?: { f: string[]; p: Record<string, number>[] } };

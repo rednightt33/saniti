@@ -1,0 +1,5 @@
+/* The lots of a stock's broker rows in the shares of the published prices (shared/price-basis.ts), as the chart and the alerts read them: a split changes what a lot is, and a price made of rupiah over lots of before it was held against the price of after it. Of every thread that
+   gives broker rows to a formula (ERRORS M1964: a rights issue of 5 % read as everybody at a loss; M2039: PRDA, 1 for 5 on 18 December 2026, 64 % under what its brokers paid). `at`: where they change, as the publisher measured it (page-pnl.ts lotSteps) */
+import type { BrokerRowsLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { lotFactor, type LotStep } from '../../edge-bff/shared/price-basis.ts';
+export function onBasis(r: BrokerRowsLike, at: readonly LotStep[] | undefined): BrokerRowsLike { if (!at?.length) return r; const f = lotFactor(at), F = r.dates.map(d => f(d)); return F.every(x => x === 1) ? r : { ...r, BL: Float64Array.from(r.BL as ArrayLike<number>, (x, k) => x * F[r.D[k]]), SL: Float64Array.from(r.SL as ArrayLike<number>, (x, k) => x * F[r.D[k]]) } as BrokerRowsLike }

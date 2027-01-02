@@ -63,12 +63,12 @@ const FEW = 5, /** words of a comparison or of any sentence: they say nothing of
 export interface Found { /** without words: every part of the list with its indicators [id, name] */ parts?: { part: string; indicators: [string, string][] }[]; /** the lines of the dictionary that fit the words best */ found?: { id: string; part: string; line: string; /** how its figure is read: which number is normal, what 100 means */ how: string }[]; /** how many more fit */ more?: number }
 /** Indicators by words: those that hold every word first, a word of the name before one of the description; none holds them all: the ones that hold most. */
 export function lookUp(q: string, cat: any, S: Screener): Found {
-  const xs = (cat.indicators as any[]).filter(i => S.has(i.id)), words = bare(q).split(' ').filter(w => w && !IDLE.has(w));
+  const xs = (cat.indicators as any[]).filter(i => S.has(i.id) && !i.made /* in EDGE alone (given.ts) */), words = bare(q).split(' ').filter(w => w && !IDLE.has(w));
   if (!words.length) return { parts: [...new Set(xs.map(i => i.sub as string))].map(part => ({ part, indicators: xs.filter(i => i.sub === part).map(i => [i.id, i.n] as [string, string]) })) };
   const dayOnly = (S.meta(false) as any).day_only, scored = xs.map((i, at) => { const name = ` ${bare([i.id, i.n, i.s, i.h, ...(i.y ?? [])].join(' '))} `, all = `${name}${bare([i.sub, i.g, i.desc, ...i.f.map((f: any) => f.l)].join(' '))} `;
     let n = 0, score = 0; for (const w of words) { const s = name.includes(` ${w} `) ? 4 : name.includes(` ${w}`) ? 3 : all.includes(` ${w}`) ? 1 : 0; if (s) n++; score += s } return { i, at, n, score } }).filter(x => x.n).sort((a, b) => b.n - a.n || b.score - a.score || a.at - b.at);
   // those that hold as many of the words as any; where these are few, the next ones too: a word may be the caller's own
-  const best = scored[0]?.n ?? 0, whole = scored.filter(x => x.n === best).length, fit = scored.slice(0, Math.max(whole, FEW)); return { found: fit.slice(0, MOST_FOUND).map(({ i }) => ({ id: i.id, part: i.sub, line: lineOf(i, S, i.id in dayOnly), how: meaning(i.how) })), ...(fit.length > MOST_FOUND ? { more: fit.length - MOST_FOUND } : {}) };
+  const best = scored[0]?.n ?? 0, whole = scored.filter(x => x.n === best).length, fit = scored.slice(0, Math.max(whole, FEW)); return { found: fit.slice(0, MOST_FOUND).map(({ i }) => ({ id: i.id, part: i.sub, line: lineOf(i, S, i.id in dayOnly, true), how: meaning(i.how) })), ...(fit.length > MOST_FOUND ? { more: fit.length - MOST_FOUND } : {}) };
 }
 
 const isObject = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);

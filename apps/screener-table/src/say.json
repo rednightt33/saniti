@@ -436,6 +436,7 @@
   "FL27.s1": "day of quiet buying: volume up, the price hardly moving",
   "FL27.s2": "day of quiet volume on which more brokers bought than sold",
   "FL27.s3": "day of quiet volume on which the big buyers led",
+  "candle_any.s1": "candlestick pattern of any kind",
   "hammer.s1": "Hammer candle: it fell deep, then closed near its top, after a fall",
   "hanging_man.s1": "Hanging Man candle: it fell deep, then closed near its top, after a rise",
   "inverted_hammer.s1": "Inverted Hammer candle: it rose high, then closed near its bottom, after a fall",

@@ -89076,6 +89076,305 @@
     "3eabf9928"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/UD1173",
+   "finding_id": "UD1173",
+   "title": "A column may be any indicator, one without a number too, told in words",
+   "errors": [],
+   "finding": "Check in the AI Screener, in the chat beside a chart and on the Screener page that a question after a list (\"ada pola apa saja?\", \"pola candle apa saja\") adds columns and takes no stock away, and that \"yang bull flag saja\" still takes stocks away. Hold the words against the raw data for each kind: a chart pattern (name, stage, \"+1\" where there are more), a candlestick pattern and a signal (when it last came, no more than 20 candles back), a state, a line (above or below, and \"—\" where there is no figure), on daily, weekly and minute candles. Golden cross, OBV and RSI side by side for three stocks; the same by sector (how many, and the share). Sort by a column of words both ways, open the list in the Screener with its columns, add a word column by hand there. A ranking by what has no number is refused in words that help.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1173",
+   "author_test": "By its author only: apps/screener-table/tests/word-cells.test.ts, the engine's suites, the pages', pictures on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1173",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2036",
+   "finding_id": "M2036",
+   "title": "\"ada patter apa saja\" after a list became a filter, and a stock was gone",
+   "errors": [
+    "M2036"
+   ],
+   "finding": "PWON and MDIY stand in a list; \"ada patter apa saja\" is answered with the filter \"Any bullish pattern\": MDIY is dropped and bearish patterns are not looked for. 11.6 s and 3,382 tokens (\"Kalau seandainya user minta atau nanya pattern, langsung keluarin aja template. Table biasa.\").",
+   "fix_note": "ERRORS M2036, Solution",
+   "author_test": "By its author only: tests/word-cells.test.ts, columns.test.ts, figures.test.ts, the engine's suites; both pages' tests.",
+   "recheck_action": "Ask the same after a list of two and of ten stocks, in the AI Screener and beside a chart, and the same of candlestick patterns, of signals and of lines; then ask to keep those that have one. Every stock of the list must stay in the first, and the count of tokens must be below 3,382.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2036",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2037",
+   "finding_id": "M2037",
+   "title": "A new question answered over the stocks of the list above it",
+   "errors": [
+    "M2037"
+   ],
+   "finding": "\"sektor yg paling banyak dibeli asing 5 hari terakhir\" under a list of six stocks gives one sector with 6 stocks, under the chip \"Only YULE, RELI, AMOR, TRIM, PANS, PADI\"; \"Gabungkan dengan syarat di atas\" gives the same.",
+   "fix_note": "ERRORS M2037, Solution",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites.",
+   "recheck_action": "Ask questions of the whole market under a list of three to ten stocks: by sector, by day, a ranking, a list with conditions. Then the same \"dari saham itu\", with the codes written out, and with two stocks by their everyday names. Press both links each time and hold the stocks against the chip.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2037",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "c898fdcf2"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2038",
+   "finding_id": "M2038",
+   "title": "The Screener page never showed a column of an indicator",
+   "errors": [
+    "M2038"
+   ],
+   "finding": "An indicator chosen under \"Columns\" on the Screener page counts in the button and stands nowhere in the table; nothing is said.",
+   "fix_note": "ERRORS M2038, Solution",
+   "author_test": "By its author only: screener2/tests/live.test.ts, six columns in a browser on the figures of 23 December.",
+   "recheck_action": "On the page: add a figure, a pattern and a signal under Columns, change their settings with the gear, sort by them, reload, save the screen and open it again; open a list of the AI Screener with columns, saved and not saved. An account of a plan that does not hold an indicator must not get it as a column.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2038",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "eb80a458f",
+    "111884b50"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2039",
+   "finding_id": "M2039",
+   "title": "A split stock stood 64% under what its brokers paid in the Screener",
+   "errors": [
+    "M2039"
+   ],
+   "finding": "PRDA (1 for 5 on 18 December 2026) reads −64% against its buyers' average price in the new Screener and the AI Screener: lots of before and after the split are added together.",
+   "fix_note": "ERRORS M2039, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and PRDA on the figures of 23 December.",
+   "recheck_action": "For three stocks with a split, a bonus share or a rights issue within 120 days: hold \"Gap to buy price\", \"Cost of shares still held\" and \"Average trade size\" of the Screener against the Terminal's chart and the raw rows. One whose action is not decided yet must have no price paid, and be named under the list.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2039",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4759c7a6f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2040",
+   "finding_id": "M2040",
+   "title": "What was changed by hand in an answer was gone after loading again, Rewind and Branch",
+   "errors": [
+    "M2040"
+   ],
+   "finding": "A condition taken off an answer of the AI Screener is back after the conversation is opened again from the history, and a question that goes on from it goes on from the old list.",
+   "fix_note": "ERRORS M2040, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener.py on a real Postgres, and the browser test of the chips.",
+   "recheck_action": "Change three answers by hand (a list, a table, the calculator), one of them twice, load the page again, go back to one, branch from one: each stands as it was left, its line \"Changed by you\" says first to now, Reset gives the first version.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2040",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b7f4eebbc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2041",
+   "finding_id": "M2041",
+   "title": "A table whose stocks were taken off counted stocks that no longer trade",
+   "errors": [
+    "M2041"
+   ],
+   "finding": "A table over named stocks, its stocks taken off by hand: the whole market with stocks that stopped trading in it, and none of them named as left out.",
+   "fix_note": "ERRORS M2041, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts.",
+   "recheck_action": "Hold the table after the stocks were taken off against the same question asked without them: the same rows, the same figures, the same stocks named as left out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2041",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "49aaada39"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2042",
+   "finding_id": "M2042",
+   "title": "A condition of the loaders changed by hand, its two columns still of the brokers before",
+   "errors": [
+    "M2042"
+   ],
+   "finding": "\"Gap to loaders line\" changed from top 6 to top 3 by its menu: the columns \"Loaders line\" and \"Loaders\" beside it are still of six brokers.",
+   "fix_note": "ERRORS M2042, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, apps/edge-bff/ai_screener/tests/view.test.ts, and the page on the figures of 23 December.",
+   "recheck_action": "Ask for stocks under the loaders line; change brokers, investor, top and days by the menu, one after another, and take the condition off: the line and the names are always those of the condition, for three stocks held against the raw rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2042",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "7a25eb007"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2043",
+   "finding_id": "M2043",
+   "title": "A Saturday told as the last day of the broker data",
+   "errors": [
+    "M2043"
+   ],
+   "finding": "A question over \"2 sampai 28 November\" says \"Dihitung sampai 27 Nov, hari terakhir data broker\", with broker data to 23 December.",
+   "fix_note": "ERRORS M2043, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/by-broker.test.ts.",
+   "recheck_action": "Ask with an end on a Saturday, on a holiday, on a trading day and after the newest day of the data, as a list and as a table, in both languages: the sentence gives the true reason or stays away.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2043",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "7a25eb007"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1174",
+   "finding_id": "UD1174",
+   "title": "Every chip of \"Understood as\" has a menu and a cross, without the model",
+   "errors": [],
+   "finding": "Check in the AI Screener (wide, phone) and in the chat beside a chart, in lists, in every kind of table and in the calculator: each chip opens its menu, each choice gives the same figures as the same question asked in words, a number of one's own too; what cannot be worked out is not offered or says why and leaves the answer as it was. An older answer changed: the answers under it say \"Uses the version before your change\", the next question goes on from the right one and the model is told which was changed last; a conversation of more than ten answers; a question sent while a change is worked out. \"Changed by you\" says first to now, Reset puts it back.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1174",
+   "author_test": "By its author only: the engine's and the page's suites, the browser tests on two widths, pictures against the five of the mock-up, on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1174",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "49aaada39",
+    "b7f4eebbc",
+    "7a25eb007"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1175",
+   "finding_id": "UD1175",
+   "title": "What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words",
+   "errors": [],
+   "finding": "Check in the AI Screener and in the chat beside a chart: the ten indicators of average prices by types of brokers, by codes with their own clients, by foreign or domestic clients, top 1 to 10 and any days or two dates. Hold three stocks of each against the raw broker rows and against the same indicator on the Terminal's chart; the Loaders line against the box \"Loaders\" there. A stock split inside the stretch; a stock with fewer brokers than asked for. The connector for Claude offers none of it, by no wording. The Screener page shows none of it yet, and such a list has no \"Open in Screener\" and no \"Save\".",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts by hand from the rows, and a trial on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "59def8998",
+    "4759c7a6f",
+    "343d9874b",
+    "7a25eb007"
+   ],
+   "from": "feature"
   }
  ]
 }

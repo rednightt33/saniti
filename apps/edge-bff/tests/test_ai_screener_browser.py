@@ -7,6 +7,7 @@ Dibuka mampus. Scroll ke bawah.", then "opsi ini" with the picture of a window).
 Needs Playwright with EDGE_TEST_CHROMIUM and the built page (cd apps/edge-bff/ai_screener && npm run build)."""
 import json
 import mimetypes
+import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
@@ -41,6 +42,7 @@ CHART = {'shape': {'from': DAYS[30], 'broke': None, 'lines': [['pole', DAYS[25],
 FIGURE = {'i': 'fnet', 'text': 'Foreign net buying (1–23 Dec)', 'unit': 'Rp B', 'head': 'Foreign net', 'sub': '1–23 Dec'}
 RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}
 SCREENS = []
+SLOW = [0]                                       # how long a part changed by hand is worked out, in seconds
 SENT = []
 POLICY = {}
 NO_ANSWER = ['EDGE tidak dapat menjawab pertanyaan ini.', 'Coba sebutkan indikator atau angkanya, misalnya “RSI di bawah 30”.']       # whatever cannot be answered: one sentence (EXEC UD1060)
@@ -220,6 +222,33 @@ def with_columns(body, said='x'):
     return {'ask': {**a['ask'], **({'cols': cols} if cols else {})}, 'words': {**a['words'], **({'cols': told} if cols else {})}, 'dates': DATES, 'answer': {**a['answer'], 'rows': rows}}
 
 
+def changed(b):
+    """A part of an answer changed by hand (EXEC UD1174), as the service answers it: what is off is gone, the number is another, and what was changed since the first version is said in words."""
+    c = b.get('change') or {}
+    if 'measure' in b:
+        return {**measured(b['measure']), 'kind': 'measure', 'hand': [] if b['measure'] == b['first']['measure'] else [{'t': f"by {b['first']['measure']['per']} → by {b['measure']['per']}"}]}
+    ask = json.loads(json.dumps(b['ask']))
+    conds, cols = ask.get('conds') or [], ask.get('cols') or []
+    if c.get('off') and c['k'] == 'cond':
+        ask['conds'] = [x for x in conds if x['id'] != c['v']]
+    if c.get('off') and c['k'] == 'topic':
+        ask = {k: v for k, v in ask.items() if k not in ('topics', 'same')}
+    if c.get('off') and c['k'] == 'col':
+        ask['cols'] = [x for x in cols if x['id'] != c['v']]
+    if c.get('set') == 'v':
+        next(x for x in conds if x['id'] == c['v'])['v'] = c['to']
+    done = with_columns(ask) if 'cols' in ask else {k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')}
+    done = {**done, 'ask': {**ask, **({'cols': done['ask']['cols']} if done['ask'].get('cols') else {})}, 'words': {**done['words'], 'conds': [{**w, 'text': f"RSI 14 below {x['v']}"} for x in ask['conds'] for w in done['words']['conds'][:1] if w.update(id=x['id']) is None]}}
+    first = b['first']['ask']
+    hand = [{'t': 'RSI 14 below 40 taken off'}] * (len(first.get('conds') or []) > len(ask['conds'])) + [{'of': 'RSI', 't': f"below {x['v']} → {y['v']}"} for x, y in zip(first.get('conds') or [], ask['conds']) if x['v'] != y['v']] + [{'t': 'Trend taken off'}] * ('topics' in first and 'topics' not in ask) + [{'t': 'columns'}] * ([{**x, 'id': ''} for x in first.get('cols') or []] != [{**x, 'id': ''} for x in ask.get('cols') or []])
+    return {**done, 'kind': 'screen', 'hand': hand}
+
+
+PARTS = {'title': 'RSI', 'rows': [{'k': 'op', 't': 'Side', 'xs': [{'t': 'Above', 'to': 'gt'}, {'t': 'Below', 'to': 'lt', 'on': 1}], 'now': 'below'}, {'k': 'v', 't': 'Value', 'xs': [], 'any': {'v': 40}, 'now': '40'},
+                                  {'k': 'p.period', 't': 'Length', 'xs': [{'t': str(n), 'to': k, **({'on': 1} if n == 14 else {})} for k, n in enumerate((7, 9, 14, 21, 28))], 'any': {'v': None}, 'now': 'length 14'},
+                                  {'k': 'tf', 't': 'Candle', 'xs': [{'t': t, 'to': t, **({'on': 1} if t == '1D' else {})} for t in ('15m', '1h', '4h', '1D', '1W', '1M')], 'now': '1D'}]}
+
+
 def serve(route):
     path, req = urlsplit(route.request.url).path, route.request
     if path.startswith('/api/'):
@@ -238,6 +267,17 @@ def serve(route):
         if path.endswith('/history'):
             more = [{'id': BRANCH, 'of': 'ais_' + '1' * 32, 'bare': False, 'at': '2026-12-26T10:31:00Z', 'q': 'cabangnya', 'more': '', 'n': None, 'top': ['AAXX']}] if any(h == 'branch' for _, h, _ in CUTS) else []
             return route.fulfill(json={'items': [*more, {'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
+        if path.endswith('/parts'):
+            b = json.loads(req.post_data)
+            v = next((x['v'] for x in b['ask'].get('conds') or [] if x['id'] == b['part']['v']), 40)
+            return route.fulfill(json={**PARTS, 'rows': [{**r, **({'any': {'v': v}} if r['k'] == 'v' else {})} for r in PARTS['rows']]})
+        if path.endswith('/change'):
+            SCREENS.append(json.loads(req.post_data))
+            b = SCREENS[-1]
+            if (b.get('change') or {}).get('to') == 99 or (b.get('change') or {}).get('k') == 'cond' and b['change'].get('off') and len(b['ask']['conds']) < 2:
+                return route.fulfill(status=400, json={'error': {'code': 'INVALID_SCREEN', 'message': 'Nothing is left to look for. Change it, or ask a new question.'}})
+            time.sleep(SLOW[0])
+            return route.fulfill(json=changed(b))
         if path.endswith('/screen'):
             SCREENS.append(json.loads(req.post_data))
             if 'row' in SCREENS[-1]:
@@ -637,6 +677,7 @@ def test_a_question_over_time_stands_as_its_parts_and_each_can_be_changed_withou
     page.keyboard.press('Enter')
     page.wait_for_function('() => [...document.querySelectorAll(".an .prt")].some(e => e.innerText.trim() === "by month")')
     sent, = SCREENS
+    assert sent['first']['measure']['per'] == 'week' and page.locator('.an .ch0').inner_text().replace('\n', ' ') == 'Changed by you: by week → by month Reset'
     assert sent['measure'] == {'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'month', 'tell': 'total', 'which': None} and not SENT and page.locator('.me').count() == 1 and page.locator('.an .ms tbody tr').count() == 5
     # it goes with the next question as what it is now
     ask(page, 'x')
@@ -707,7 +748,7 @@ def test_a_topic_is_told_with_its_figures_and_picks_with_a_chip(page):
     last = page.locator('.an').nth(-1)
     assert last.locator('p').first.inner_text().startswith('Tren 24 saham tadi: 8 naik')
     # a shown topic and the stocks above have nothing to take off; the figures keep to the card, two lines a cell, on a phone those that fit
-    assert last.locator('.uc').all_inner_texts() == ['Same 24 stocks', 'Topic: Trend'] and last.locator('.uc button').count() == 0 and last.locator('.uc').first.get_attribute('title') == 'RSI 14 below 40'
+    assert last.locator('.uc').all_inner_texts() == ['Same 24 stocks', 'Topic: Trend'] and last.locator('.uc .ed-x').count() == 0 and last.locator('.uc [data-p]').count() == 1 and last.locator('.uc').first.get_attribute('title') == 'RSI 14 below 40'
     heads = [t.replace('\n', ' ') for t in last.locator('th:not([hidden])').all_inner_texts()]
     assert heads == ['Stock', 'Trend', 'Price vs 50-day avg', 'Strength ADX'], heads
     assert last.evaluate("e => [...e.querySelectorAll('.rt-w, .dt0')].every(x => x.scrollWidth <= x.clientWidth) && document.documentElement.scrollWidth <= innerWidth")
@@ -727,9 +768,8 @@ def test_a_topic_is_told_with_its_figures_and_picks_with_a_chip(page):
     assert last.locator('tr[data-t]:not(.sz)').count() == 6
     SCREENS.clear()
     last.locator('[data-x="topic"]').click()
-    last.locator('[data-a="now"]').click()
-    page.wait_for_function("document.querySelectorAll('.gn .bk').length === 1 && !document.querySelector('[data-a=now]')")
-    assert 'topics' not in SCREENS[0] and 'same' not in SCREENS[0] and SCREENS[0]['conds'] == ASK['conds'], SCREENS
+    page.wait_for_function("document.querySelectorAll('.an:last-of-type .ch0, .ch0').length === 1")
+    assert SCREENS[0]['change'] == {'k': 'topic', 'v': 'trend', 'off': 1} and last.locator('.ch0').inner_text().startswith('Changed by you: Trend taken off')
     # one stock: a card, a line a figure, its words in one column under one another
     ask(page, 'tren BBCA')
     card = page.locator('.an').nth(-1).locator('.kx')
@@ -840,7 +880,7 @@ def test_the_cards_run_under_the_policy_the_site_sends(page):
 
 # ---- the audit of 2026-12-29: what the next question is told of the answer above, and cards in every width
 def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
-    """The first rows as they were put by a head (M1617); parts taken off and not screened yet are screened before the question goes (M1619); with all of them off nothing of the screen is asked again (M1618)."""
+    """The first rows as they were put by a head (M1617), and a part changed by hand as it is then: the question waits for it (M1619, EXEC UD1174)."""
     ask(page, 'rsi')
     first = lambda: page.locator('.an').nth(-1).locator('tbody tr').first.get_attribute('data-t')        # noqa: E731
     was = first()
@@ -851,17 +891,18 @@ def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
     assert top != was
     ask(page, 'yang paling atas?')
     assert SENT[-1]['turns'][-1]['top'][0] == top
-    chips = lambda: page.locator('.an').nth(-1).locator('.un:not(.gn) .uc button')        # noqa: E731
-    if chips().count() > 1:
-        chips().first.click()
-        asked = len(SCREENS)
+    # a change that is still worked out comes before the question, which then goes on from what stands there
+    SLOW[0] = .6
+    try:
+        menu = open_menu(page, page.locator('.an').nth(-1))
+        menu.locator('input').first.fill('30')
+        page.keyboard.press('Enter')
         ask(page, 'lalu apa')
-        assert len(SCREENS) == asked + 1 and SENT[-1]['turns'][-1].get('gone'), 'the screen that is left is worked out before the question goes'
-    while chips().count():
-        chips().first.click()
-    asked = len(SCREENS)
-    ask(page, 'yang bank saja')
-    assert SENT[-1]['turns'] == [] and len(SCREENS) == asked
+    finally:
+        SLOW[0] = 0
+    last = SENT[-1]['turns'][-1]
+    assert last['ask']['conds'][0]['v'] == 30 and last['hand'] == [{'of': 'RSI', 't': 'below 40 → 30'}] and 'touched' not in last, last
+
 
 
 def test_a_text_chosen_in_an_older_answer_takes_the_question_back_to_that_answer(page):
@@ -1035,6 +1076,60 @@ def test_a_far_column_sorted_stays_in_view_and_no_head_is_cut(page):
     assert cut == []
 
 
+def open_menu(page, card, k='cond'):
+    card.locator(f'.un [data-p="{k}"]').first.click()
+    page.locator('.ed-m h4').wait_for()
+    return page.locator('.ed-m')
+
+
+def test_a_part_of_any_answer_is_changed_or_taken_off_without_the_model(page):
+    """EXEC UD1174 (the user 2027-01-01: "Bisa dihapus, bisa di-adjust, tanpa perlu request ke AI"; the pictures approved 2027-01-02): a chip opens its menu, a choice or a number of one's own is worked out at once, the line under the chips says what was changed and Reset puts
+    it back; an older answer is changed like the newest, and the next question is told which was changed last; what cannot be worked out leaves the answer as it was and says so."""
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'rsi')
+    one, two = page.locator('.an').nth(0), page.locator('.an').nth(1)
+    SCREENS.clear(), SENT.clear()
+    menu = open_menu(page, one)
+    box, view = menu.bounding_box(), page.viewport_size
+    assert 0 <= box['x'] and box['x'] + box['width'] <= view['width'] and box['y'] >= 0 and box['y'] + box['height'] <= view['height'], box
+    assert one.locator('.uc.op').count() == 1 and one.locator('.uc.op .ed-b').get_attribute('aria-expanded') == 'true' and menu.locator('button[aria-pressed="true"]').all_inner_texts() == ['Below', '14', '1D']
+    look = menu.evaluate("e => ({ over: e.scrollWidth - e.clientWidth, rows: [...e.querySelectorAll('.ed-p')].map(p => new Set([...p.children].map(x => Math.round(x.getBoundingClientRect().height))).size), cut: [...e.querySelectorAll('button')].some(b => b.scrollWidth > b.clientWidth + 1) })")
+    assert look == {'over': 0, 'rows': [1, 1, 1, 1], 'cut': False}, look
+    # a number that is none, then one that cannot be worked out: nothing changes, and it is said
+    field = menu.locator('input').first
+    field.fill('abc')
+    page.keyboard.press('Enter')
+    assert field.input_value() == '40' and not SCREENS
+    field.fill('99')
+    page.keyboard.press('Enter')
+    page.wait_for_function("() => document.body.innerText.includes('Nothing is left to look for')")
+    assert one.locator('.ch0').count() == 0 and 'below 40' in one.locator('.un').first.inner_text()
+    menu.locator('input').first.fill('45,5')
+    page.keyboard.press('Enter')
+    one.locator('.ch0').wait_for()
+    assert SCREENS[-1]['change'] == {'k': 'cond', 'v': ASK['conds'][0]['id'], 'set': 'v', 'to': 45.5} and SCREENS[-1]['at']['later'] == ['rsi'] and SCREENS[-1]['at']['chat'].startswith('ais_') and not SENT
+    assert one.locator('.ch0').inner_text().replace('\n', ' ') == 'Changed by you: below 40 → 45.5 Reset' and menu.is_visible() and menu.locator('input').first.input_value() == '45.5', 'it stays open: more may be chosen'
+    page.keyboard.press('Escape')
+    assert menu.count() == 0 and page.evaluate("() => document.activeElement.dataset.p") == 'cond' and one.locator('.uc.op').count() == 0
+    # the older answer was changed last: the next question is told so, with the version that stands
+    ask(page, 'tambahkan volume')
+    first = SENT[-1]['turns'][0]
+    assert first['ask']['conds'][0]['v'] == 45.5 and first['hand'] and first['touched'] == 1 and 'hand' not in SENT[-1]['turns'][1]
+    # a second change is of what stands; Reset puts the first version back, in one press
+    one.locator('[data-a="reset"]').click()
+    page.wait_for_function("() => !document.querySelector('.ch0')")
+    assert SCREENS[-1]['ask']['conds'][0]['v'] == 40 and 'change' not in SCREENS[-1]
+    # the last part does not go: there is nothing left to look for
+    two.locator('.ed-x').first.click()
+    page.wait_for_function("() => document.body.innerText.includes('Nothing is left to look for')")
+    assert two.locator('.un .ed-x').count() == 1
+    # the chips keep to the width, one height each, and a press beside the menu closes it
+    open_menu(page, two)
+    page.mouse.click(3, 3)
+    assert page.locator('.ed-m').count() == 0
+    assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth && new Set([...document.querySelectorAll('.uc.ed')].map(x => x.offsetHeight)).size === 1")
+
+
 def test_columns_are_added_beside_the_same_stocks(page):
     """UD1031 (the user 2026-12-29: "Bangun dengan menu A"; ERRORS M1687): asked for in words or ticked in the menu, a column changes no stock and no order, the logos stay, no model is asked by the menu, and the Screener is
     opened with the same columns."""
@@ -1065,7 +1160,7 @@ def test_columns_are_added_beside_the_same_stocks(page):
     assert menu.get_by_label('RSI 14').is_checked() and not menu.get_by_label('Market capitalisation').is_checked()
     menu.get_by_label('Market capitalisation').check()
     card.locator('.cl0 .uc').nth(2).wait_for()
-    assert len(SENT) == asked and len(SCREENS) == screens + 1 and SCREENS[-1]['cols'][-1] == {'own': 'cap'} and page.evaluate(codes) == before
+    assert len(SENT) == asked and len(SCREENS) == screens + 1 and SCREENS[-1]['ask']['cols'][-1] == {'own': 'cap'} and page.evaluate(codes) == before
     assert menu.is_visible() and menu.get_by_label('Market capitalisation').is_checked()
     menu.locator('#cpq').fill('stochastic')
     assert menu.locator('label').all_inner_texts()[0].startswith('Indicator number 7')
@@ -1073,9 +1168,9 @@ def test_columns_are_added_beside_the_same_stocks(page):
     menu.wait_for(state='detached')
     assert page.evaluate("() => document.activeElement.dataset.a") == 'cols'
     # a cross takes one away; "Usual columns" all of them
-    card.locator('.cl0 [data-v="k1"]').click()
+    card.locator('.cl0 [data-x][data-v="k1"]').click()
     page.wait_for_function("() => [...document.querySelectorAll('.an')].at(-1).querySelectorAll('.cl0 .uc').length === 2")
-    assert [c.get('i') or c['own'] for c in SCREENS[-1]['cols']] == ['fnet', 'cap'] and page.evaluate(codes) == before
+    assert SCREENS[-1]['change'] == {'k': 'col', 'v': 'k1', 'off': 1} and page.evaluate(codes) == before
     # "Open in Screener" carries them
     card.locator('[data-a="open"]').click()
     page.wait_for_function("() => sessionStorage.getItem('scrn.open')")
@@ -1084,7 +1179,7 @@ def test_columns_are_added_beside_the_same_stocks(page):
     card.locator('[data-a="cols"]').click()
     menu.get_by_role('button', name='Usual columns').click()
     page.wait_for_function("() => ![...document.querySelectorAll('.an')].at(-1).querySelector('.cl0')")
-    assert SCREENS[-1]['cols'] == [] and page.evaluate(codes) == before
+    assert SCREENS[-1]['ask']['cols'] == [] and page.evaluate(codes) == before
 
 
 def test_the_columns_menu_says_so_when_it_cannot_be_read(page):

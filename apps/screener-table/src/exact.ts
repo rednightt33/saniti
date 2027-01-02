@@ -6,6 +6,8 @@ import type { SeriesDef } from './calc.ts';
 import type { Ind } from './keys.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 
+import { wordAs, type Setting as Own } from './payers.ts';
+
 export type Exact = Record<string, number>;
 /** What any figure of prices may be held against, where the catalog has no comparison of its own for it: the Terminal's usual band, so many standard deviations from its average of the 120 days before (EXEC UD1052) */
 export const USUAL_PAST: { sd: [number, number] } = { sd: [1, 120] };
@@ -29,7 +31,7 @@ export const nearestOf = (q: Ind['p'][number], v: number): number => numbers(q a
 /** the number in the words of its choices: "10", "7 days", "Top 4" */
 export function wordOf(q0: Ind['p'][number], v: number): string { const q = q0 as Setting, n = v % 1 ? String(v) : v.toFixed(0), its = q.o.find(o => numberOf(o) === v); if (its) return its.t; if (q.o.some(o => /^\D+ \(/.test(o.t))) return n /* "Normal (2)": the word is of that number alone */; const like = q.o.find(o => new RegExp(`(?<![\\d.])${numberOf(o)}(?![\\d.])`).test(o.t)); return like ? like.t.replace(new RegExp(`(?<![\\d.])${numberOf(like)}(?![\\d.])`), n).replace(/^1 (day|candle)s$/, '1 $1').replace(/^([2-9]|\d\d+) (day|candle)$/, '$1 $2s') : `${n} days` }
 /** an indicator whose choices are told as asked, for the words of a condition */
-export function asAsked<T extends { p: any[] }>(i: T, c: { p: Record<string, number>; x?: Exact }): T { return !c.x ? i : { ...i, p: i.p.map(q => c.x![q.k] === undefined ? q : { ...q, o: q.o.map((o: Choice, k: number) => k === c.p[q.k] ? { t: wordOf(q, c.x![q.k]), s: { [Object.keys(o.s)[0]]: c.x![q.k] } } : o) }) } }
+export function asAsked<T extends { p: any[] }>(i: T, c: { p: Record<string, number>; x?: Exact }): T { return !c.x ? i : { ...i, p: i.p.map(q => c.x![q.k] === undefined ? q : { ...q, o: q.o.map((o: Choice, k: number) => k === c.p[q.k] ? (q as Own).any ? { ...o, t: wordAs(q as Own, k, c.x![q.k]), s: { ...o.s, [(q as Own).any![0]]: c.x![q.k] } } : { t: wordOf(q, c.x![q.k]), s: { [Object.keys(o.s)[0]]: c.x![q.k] } } : o) }) } }
 
 /** where two series differ, by the way to it, with what stands there in each; null where they differ in more than numbers */
 function apart(a: any, b: any, at: string[] = []): { at: string[]; a: unknown; b: unknown }[] | null {
