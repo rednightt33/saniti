@@ -29681,6 +29681,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the branch, not deployed)
+
+- **Symptom:** with the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.
+- **Root cause (verified: the pages of before and after laid pixel on pixel, and the slop probe):** five words with the padding of four are 308 px wide in a card of 302. The line in words beside the views is empty but for Confidence, and an empty flex item that goes to a line of its own still brings the gap between the lines.
+- **Class:** KS-36 and KS-02. The author's own look at the widths measured the view that was new, not the row it was added to nor the four views beside it.
+- **Solution (permanent):** narrower padding in a card of 330 px or less, the row never breaks, an empty line is not laid out.
+- **Found beside it, without effect:** the class of that row, `sgr`, was the one of the coloured parts of the score chart (the mechanism of M2090); pixel on pixel the chart is the same. Renamed.
+- **Covers:** every width of the look check. **Not:** a sixth view would need a list.
+- **Test:** look parts surewide (the views on one line at 11 sizes), statswide (nothing cut) and stats (an empty line takes no room); tested by its author only.
+- **Lesson:** a part added to a row is measured with the row, and the pages of before and after are laid on each other for every view, not for the new one alone.
+
 ### M2095 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
 
 - **Symptom:** asked which workers keep their memory after their work, the agent said pattern-worker held 858 MB and broker-pnl-worker 456 MB. Both were asleep and held nothing.
