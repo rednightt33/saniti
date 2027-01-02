@@ -1,4 +1,4 @@
-"""What brokers paid with settings of one's own (EXEC UD1175) and a part of an answer changed by hand (EXEC UD1174), asked of the beta's own service: no model, no database. The seconds of each, the first time and again, how many stocks, and the lines of a few
+"""What brokers paid with settings of one's own (EXEC UD1175) and a part of an answer changed by hand (EXEC UD1174), asked of the beta's own service: no model, no database. The seconds of each, the first time and again, how long somebody else waited meanwhile, the service's memory, how many stocks, and the lines of a few
 stocks for a comparison by hand. A job of orc-test-runner:
 
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/payers_live.py <params.json> <log>
@@ -6,6 +6,7 @@ stocks for a comparison by hand. A job of orc-test-runner:
 params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes]}. Never a key."""
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -22,6 +23,27 @@ def ask(path, body=None):
             return r.status, json.loads(r.read()), round(time.time() - t, 2)
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read() or b'{}'), round(time.time() - t, 2)
+    except (TimeoutError, OSError) as e:
+        return 0, {'error': repr(e)[:80]}, round(time.time() - t, 2)
+
+
+class Beside:
+    """Somebody else at the same time: asks for the service's health again and again, and keeps the longest wait and the most memory it was told."""
+    def __enter__(self):
+        self.wait, self.rss, self.on = 0.0, 0, True
+        self.t = threading.Thread(target=self.go)
+        self.t.start()
+        return self
+
+    def go(self):
+        while self.on:
+            _, h, s = ask('/health')
+            self.wait, self.rss = max(self.wait, s), max(self.rss, h.get('rss_mb') or 0)
+            time.sleep(.02)
+
+    def __exit__(self, *_):
+        self.on = False
+        self.t.join()
 
 
 P = json.load(open('params.json'))
@@ -32,8 +54,9 @@ for x in P['asks']:
     beside = [{**{k: v for k, v in cond.items() if k in ('i', 'p', 'br', 'x', 'dates', 'tf')}, 'f': f} for f in ('n2', 'w1')] if x['i'] == 'FL51' else []
     held = {'ask': {'conds': [cond], 'uni': {'adv': None if x.get('only') else 1, 'only': x.get('only', [])}, 'aside': 1, **({'cols': beside} if beside else {})}}
     for go in (1, 2):
-        code, a, s = ask('/v1/ask/change', held)
-        out = {'q': x['q'], 'go': go, 'code': code, 's': s, 'match': (a.get('answer') or {}).get('match'), 'of': (a.get('answer') or {}).get('eligible')}
+        with Beside() as other:
+            code, a, s = ask('/v1/ask/change', held)
+        out = {'q': x['q'], 'go': go, 'code': code, 's': s, 'others_s': other.wait, 'rss_mb': other.rss, 'match': (a.get('answer') or {}).get('match'), 'of': (a.get('answer') or {}).get('eligible')}
         if go == 1:
             rows = (a.get('answer') or {}).get('rows') or []
             out['rows'] = [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows if r['t'] in P.get('show', [])][:6] or [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows[:2]]
