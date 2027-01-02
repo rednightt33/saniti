@@ -1,0 +1,477 @@
+{
+ "id": "DV16",
+ "cat": "Derivatives",
+ "name": "Absorption",
+ "key": "dv_absorption",
+ "short": "Absorption",
+ "req": "C",
+ "needs": [
+  "perp"
+ ],
+ "zone": "panel",
+ "unit": "volume_derived",
+ "colorRule": "distinct_lines",
+ "outs": [
+  {
+   "k": "all_l",
+   "label": "Sold",
+   "r": "histogram",
+   "role": "histogram_bars",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#d4d4d8",
+    "#d4d4d8"
+   ],
+   "palette": [
+    "#d4d4d8",
+    "#d4d4d8"
+   ],
+   "paletteFrom": "zero",
+   "paletteLabels": [
+    "Price followed",
+    "Price followed"
+   ],
+   "noBadge": true
+  },
+  {
+   "k": "all_s",
+   "label": "Bought",
+   "r": "histogram",
+   "role": "histogram_bars",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#d4d4d8",
+    "#d4d4d8"
+   ],
+   "palette": [
+    "#d4d4d8",
+    "#d4d4d8"
+   ],
+   "paletteFrom": "zero",
+   "paletteLabels": [
+    "Price followed",
+    "Price followed"
+   ],
+   "noBadge": true
+  },
+  {
+   "k": "took_l",
+   "label": "Selling absorbed",
+   "r": "histogram",
+   "role": "histogram_bars",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#a5d8cf",
+    "#089981"
+   ],
+   "palette": [
+    "#a5d8cf",
+    "#089981"
+   ],
+   "paletteFrom": "big",
+   "paletteLabels": [
+    "Normal",
+    "Unusually large"
+   ]
+  },
+  {
+   "k": "took_s",
+   "label": "Buying absorbed",
+   "r": "histogram",
+   "role": "histogram_bars",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#f8b4ba",
+    "#f23645"
+   ],
+   "palette": [
+    "#f8b4ba",
+    "#f23645"
+   ],
+   "paletteFrom": "big",
+   "paletteLabels": [
+    "Normal",
+    "Unusually large"
+   ]
+  },
+  {
+   "k": "took_l_l",
+   "label": "Selling absorbed",
+   "r": "line",
+   "role": "numeric_line",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#089981"
+   ]
+  },
+  {
+   "k": "took_s_l",
+   "label": "Buying absorbed",
+   "r": "line",
+   "role": "numeric_line",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#f23645"
+   ]
+  },
+  {
+   "k": "rate",
+   "label": "Absorbed %",
+   "r": "histogram",
+   "role": "histogram_bars",
+   "vis": true,
+   "w": 2,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#d4d4d8",
+    "#a5d8cf",
+    "#089981",
+    "#f8b4ba",
+    "#f23645"
+   ],
+   "palette": [
+    "#d4d4d8",
+    "#a5d8cf",
+    "#089981",
+    "#f8b4ba",
+    "#f23645"
+   ],
+   "paletteFrom": "rtone",
+   "paletteLabels": [
+    "Little flow",
+    "Buyers stronger",
+    "Buyers stronger, very large flow",
+    "Sellers stronger",
+    "Sellers stronger, very large flow"
+   ],
+   "dotFrom": "beyond",
+   "noBadge": true
+  },
+  {
+   "k": "big",
+   "label": "big",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "net",
+   "label": "net",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "ret",
+   "label": "ret",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "usual",
+   "label": "usual",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "up",
+   "label": "Upper line",
+   "r": "line",
+   "role": "boundary_line",
+   "vis": true,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#000000"
+   ],
+   "lineStyle": "Dashed",
+   "mute": true,
+   "opacity": 70,
+   "noBadge": true
+  },
+  {
+   "k": "lo",
+   "label": "Lower line",
+   "r": "line",
+   "role": "boundary_line",
+   "vis": true,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#000000"
+   ],
+   "lineStyle": "Dashed",
+   "mute": true,
+   "opacity": 70,
+   "noBadge": true
+  },
+  {
+   "k": "mid",
+   "label": "Average line",
+   "r": "line",
+   "role": "boundary_line",
+   "vis": true,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "",
+   "colors": [
+    "#000000"
+   ],
+   "lineStyle": "Solid",
+   "mute": true,
+   "opacity": 70,
+   "noBadge": true
+  },
+  {
+   "k": "rtone",
+   "label": "rtone",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "zero",
+   "label": "zero",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "real",
+   "label": "real",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "effort",
+   "label": "effort",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "beyond",
+   "label": "beyond",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  },
+  {
+   "k": "one",
+   "label": "one",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  }
+ ],
+ "params": [
+  {
+   "k": "show",
+   "label": "Show",
+   "type": "enum",
+   "def": "Absorbed",
+   "ev": "PROPOSED_DEFAULT",
+   "opts": [
+    "Absorbed",
+    "Whole flow",
+    "Percent"
+   ],
+   "hint": "Absorbed: the part the price did not follow, in USDT. Whole flow: all that was bought or sold, the absorbed part in colour. Percent: how much of it was absorbed",
+   "control": "segment"
+  },
+  {
+   "k": "plot",
+   "label": "Plot",
+   "type": "enum",
+   "def": "Histogram",
+   "ev": "PROPOSED_DEFAULT",
+   "opts": [
+    "Histogram",
+    "Line"
+   ],
+   "hint": "Bars, or one line for each side",
+   "control": "segment"
+  },
+  {
+   "k": "roll",
+   "label": "Rolling candles (1 = per candle)",
+   "type": "integer",
+   "def": 1,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 1,
+   "step": 1,
+   "hint": "The flow and the price of this many candles together"
+  },
+  {
+   "k": "act_pct",
+   "label": "Judge flows above percentile",
+   "type": "number",
+   "def": 80,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 0,
+   "step": 5,
+   "hint": "80: the largest 20 %. A percentage of a small flow says nothing"
+  },
+  {
+   "k": "ref",
+   "label": "Reference line",
+   "type": "enum",
+   "def": "Off",
+   "ev": "PROPOSED_DEFAULT",
+   "opts": [
+    "Off",
+    "Average",
+    "Percentile",
+    "Standard deviation",
+    "Bollinger Bands"
+   ],
+   "hint": "What a value is read against"
+  },
+  {
+   "k": "ref_avg",
+   "label": "Average of the last (candles)",
+   "type": "integer",
+   "def": 20,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 2,
+   "step": 1,
+   "hint": "This candle and the ones before it"
+  },
+  {
+   "k": "ref_pct",
+   "label": "Percentile",
+   "type": "number",
+   "def": 95,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 50,
+   "step": 1,
+   "hint": "95: the highest and the lowest 5 %"
+  },
+  {
+   "k": "ref_sd",
+   "label": "Standard deviations",
+   "type": "number",
+   "def": 2,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 0.5,
+   "step": 0.5,
+   "hint": "Half the width of the band"
+  },
+  {
+   "k": "ref_len",
+   "label": "Over the last (candles)",
+   "type": "integer",
+   "def": 300,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 5,
+   "step": 1,
+   "hint": "Candles up to this one, never later ones"
+  },
+  {
+   "k": "big_pct",
+   "label": "Large flow: above percentile",
+   "type": "number",
+   "def": 95,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 50,
+   "step": 1,
+   "hint": "95: a flow among the largest 5 %"
+  },
+  {
+   "k": "moved",
+   "label": "Price moved less than (% of usual)",
+   "type": "number",
+   "def": 25,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 0,
+   "step": 1,
+   "hint": "25: a quarter of the usual move, or less"
+  },
+  {
+   "k": "big_len",
+   "label": "Usual move over the last (candles)",
+   "type": "integer",
+   "def": 300,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 5,
+   "step": 1,
+   "hint": "What the price usually does for such a flow, read from the candles before this one"
+  },
+  {
+   "k": "legend",
+   "label": "Colour legend",
+   "type": "enum",
+   "def": "Show",
+   "ev": "PROPOSED_DEFAULT",
+   "opts": [
+    "Show",
+    "Hide"
+   ],
+   "hint": "What the colours mean, at the bottom left of the pane",
+   "control": "segment"
+  }
+ ],
+ "guides": [
+  0.0
+ ],
+ "fill": null,
+ "fillOpacity": 14,
+ "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
+ "info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari 300 candle sebelumnya. Absorbed: bagian aliran (USDT) yang tidak menggerakkan harga. Whole flow: seluruh aliran, bagian yang tertahan diberi warna. Percent: berapa persen yang tertahan. 0% berarti harga bergerak seperti biasa, 100% tertahan semua, di atas 100% harga malah melawan arus, di bawah 0% harga bergerak lebih jauh dari biasa. Candle dengan arus kecil tidak dinilai, karena persennya menyesatkan. Menggambarkan keadaan, bukan sinyal arah harga.",
+ "display": "",
+ "position": "Separate indicator pane"
+}
