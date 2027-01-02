@@ -34,6 +34,8 @@ import json
 import re
 from dataclasses import dataclass
 
+from . import closed
+
 OWNER_HEADER = 'x-terminal-proxy-owner'
 CAPS_HEADER = 'x-terminal-capabilities'
 MAX_CAPS_BYTES = 8192
@@ -65,7 +67,8 @@ ADMIN_EXAMPLE = '{"v":1,"version":"env","admin":true,"tickers":"*","datasets":"*
 # reference files (ticker list, broker list, logos, fixed income, stock lists) and, EXEC-CRYPTO-PAGES T2 (user go
 # 2026-12-25), `assets`: every instrument of the asset shelf (bucket.ASSETS_PREFIX: an asset's files, the asset list
 # and the assets' logos). An asset is read with `assets` and the datasets it asks, as an IDX code is read with them alone.
-EXTRA_DATASETS = ('intraday', 'reference', 'assets')
+# and, EXEC-VISITOR-LIVE, `broker_closed`: the broker data and the events without the brokers' names (closed.py)
+EXTRA_DATASETS = ('intraday', 'reference', 'assets', closed.DATASET)
 
 
 class HeaderError(ValueError):
@@ -92,6 +95,20 @@ class Capabilities:
 
     def dataset_ok(self, dataset):
         return self.admin or self.datasets is None or dataset in self.datasets
+
+    def days(self, through):
+        """The window in days of a data set whose last date is `through`: the plan's, and for a plan with the closed broker data (closed.py)
+        not before closed.FROM."""
+        last = data_date(through)
+        if self.history_days is None or self.datasets is None or closed.DATASET not in self.datasets or last is None:
+            return self.history_days
+        return min(self.history_days, max(0, (last - closed.FROM).days + 1))
+
+    def closed_ok(self, dataset):
+        """Whether the plan gets `dataset` with the brokers' names closed (closed.py): only as a cut, so only with a history window, and only where
+        it does not hold the data set itself."""
+        return (dataset in closed.SERVED and self.capped and self.datasets is not None and closed.DATASET in self.datasets
+                and dataset not in self.datasets)
 
     @property
     def capped(self):

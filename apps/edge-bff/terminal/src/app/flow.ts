@@ -4,6 +4,7 @@
    Fixture: the reference's synthetic series. Live: the published broker files (bv − sv per session); sessions before
    the first broker date have no rows and count as 0, as in the reference's setBroksumRows. */
 import { floatAt as placeFloat } from '../ui/floatPlace';
+import { visitor } from '../../../shared/visitor';
 import { GROUPS, TYPE_INVESTORS, entryLabel, listProblem, parseList } from '../../../shared/broker-entries';
 import { typedPicker, typedSummary } from './brokerTypePicker';
 import { inputsOf } from '../data/inputs';
@@ -587,19 +588,21 @@ export function initFlow(ctx: Ctx) {
     /* UD166 (the user 2026-12-09: "Opsi 1 Kode + nama"): a broker code list (mono) shows each code's name and a dot of
        its class, finds a broker by its name too, and lists the brokers chosen when it opened first (the order is kept
        while it is open, so a tick does not move the rows) */
-    const nameOf = (id: string) => (mono ? brokerInfo[id]?.name || '' : '');
+    /* EXEC-VISITOR-LIVE: to a visitor the list reads as the exchange's own, tied to no row (shared/visitor.ts) */
+    const known = (id: string) => mono ? visitor()?.hooks.brokers?.[allBrokers().indexOf(id)] : undefined, labelOf = (o: any): string => known(o.id)?.[0] ?? o.label;
+    const nameOf = (id: string) => (mono ? known(id)?.[1] ?? (brokerInfo[id]?.name || '') : '');
     let first = new Set<string>();
     const visible = () => {
       const q = search ? search.value.trim().toLowerCase() : '';
-      const opts = getOptions().filter((o: any) => !q || o.label.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || nameOf(o.id).toLowerCase().includes(q));
+      const opts = getOptions().filter((o: any) => !q || labelOf(o).toLowerCase().includes(q) || (!known(o.id) && o.id.toLowerCase().includes(q)) || nameOf(o.id).toLowerCase().includes(q));
       return mono && first.size ? [...opts.filter((o: any) => first.has(o.id)), ...opts.filter((o: any) => !first.has(o.id))] : opts;
     };
     const named = (o: any) => { const n = nameOf(o.id), k = mono ? brokerInfo[o.id]?.cls : null;
-      return `${mono && Object.values(brokerInfo).some(v => v.cls) ? `<i class="fl-dot k-${CLS_KEY[k as string] || 'none'}" title="${escT(k || 'No class')}"></i>` : ''}<span>${o.label}</span>${n ? `<em class="fl-nm">${escT(n)}</em>` : ''}` };
+      return `${mono && !known(o.id) && Object.values(brokerInfo).some(v => v.cls) ? `<i class="fl-dot k-${CLS_KEY[k as string] || 'none'}" title="${escT(k || 'No class')}"></i>` : ''}<span>${labelOf(o)}</span>${n ? `<em class="fl-nm">${escT(n)}</em>` : ''}` };
     const renderList = () => {
       const opts = visible();
       list.innerHTML = opts.length
-        ? opts.map((o: any) => `<label class="fl-opt${mono?' mono':''}${max && !state.has(o.id) && state.size>=max?' off':''}"${nameOf(o.id) ? ` title="${o.id} · ${escT(nameOf(o.id))}"` : ''}><input type="checkbox" value="${o.id}" ${state.has(o.id)?'checked':''} ${max && !state.has(o.id) && state.size>=max?'disabled':''}>${named(o)}</label>`).join('')
+        ? opts.map((o: any) => `<label class="fl-opt${mono?' mono':''}${max && !state.has(o.id) && state.size>=max?' off':''}"${nameOf(o.id) ? ` title="${labelOf(o)} · ${escT(nameOf(o.id))}"` : ''}><input type="checkbox" value="${o.id}" ${state.has(o.id)?'checked':''} ${max && !state.has(o.id) && state.size>=max?'disabled':''}>${named(o)}</label>`).join('')
         : `<div class="fl-empty">No matches</div>`;
       count.textContent = max ? `${state.size}/${max} max` : `${state.size}/${getOptions().length}`;
     };
@@ -681,7 +684,8 @@ export function initFlow(ctx: Ctx) {
       (btn.querySelector('.fl-v') as HTMLElement).textContent = on ? typedSummary(byType, null, 2) : 'Off';
       btn.title = on ? byType.map(entryLabel).join(', ') : 'Brokers by investor type';
     };
-    const fill = () => { host.innerHTML = ''; host.appendChild(typedPicker({ value:byType, brokers:allBrokers, nameOf:c => brokerInfo[c]?.name || '', classOf:c => brokerInfo[c]?.cls, label:'By type',
+    const fill = () => { const own = visitor()?.hooks.brokers, names = own && Object.fromEntries(own); host.innerHTML = '';      // EXEC-VISITOR-LIVE: the exchange's own list, as the Broker filter's
+      host.appendChild(typedPicker({ value:byType, brokers:own ? () => own.map(x => x[0]) : allBrokers, nameOf:c => (names ? names[c] : brokerInfo[c]?.name) || '', ...(own ? {} : { classOf:(c: string) => brokerInfo[c]?.cls }), label:'By type',
       onChange:l => { byType = l; paintBy(); onFilter(); requestAnimationFrame(() => (api as any).place()) } })) };
     btn.onclick = e => { e.stopPropagation(); if(!pop.hidden) { api.close(); return } closeAll(); fill(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); openPops.add(api); (api as any).place(); (pop.querySelector('.btp-add') as HTMLElement | null)?.focus({ preventScroll:true }) };
     pop.addEventListener('click', e => { e.stopPropagation(); const a = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null; if(!a) return;

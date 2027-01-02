@@ -321,6 +321,7 @@ def create_app(settings=None, store=None, orc=None):
     settings.validate()
     # live checker G3: a visitor's refusal offers "create one" only while registration is open (errors.words)
     set_registration_open(not settings.prelaunch)
+    terminal_access.set_visitor_view(settings.visitor_view)      # EXEC-VISITOR-LIVE
     store = store or Store(settings.database_url)
     orc = orc or OrcClient(settings)
     # EXEC-MODELS: Orc's model list, shared by the models route, the submit's model rule and the worker's dispatch check
@@ -982,12 +983,15 @@ def create_app(settings=None, store=None, orc=None):
             # visitor
             # EXEC-VISITOR-LIVE: the page itself for who holds its example alone, with what may be pressed in its document and its
             # data from app/visitor.py
-            if request.query_params.get('visitor') == '1' and visitor.on:
+            # The Terminal is the one page such a reader holds itself: its address is the same, and who reads its broker data
+            # closed (app/terminal_access.py) has it so
+            if visitor.on and (tab == 'terminal' or request.query_params.get('visitor') == '1'):
                 who, guest = await auth.reader(request)
-                if who is not None and tab_state(who, tab) == EXAMPLE:
+                if who is not None and (terminal_access.closed(who) if tab == 'terminal' else tab_state(who, tab) == EXAMPLE):
                     found = visitor.head(tab, guest, shell.script_tag)
                     if found is not None:
-                        reads = [f'/api/v1/visitor/{tab}/index', *visitor.held(tab, 'guest' if guest else 'free')]
+                        reads = (shell_files.hints(request.app, tab, who, False) if tab == 'terminal'
+                                 else [f'/api/v1/visitor/{tab}/index', *visitor.held(tab, 'guest' if guest else 'free')])
                         return shell.frame_page(request, target, reads, found) or error('NOT_FOUND', 404)
             example = request.query_params.get('example') == '1'
             first = None if ahead else getattr(request.app.state, 'example_reads' if example else 'first_reads', {}).get(tab)
