@@ -86,4 +86,5 @@ Criteria: `CRITERIA_UD1175_3.md`, written before it and not changed. Engine `scr
 | D4 no list of a saved screen changes | 13 saved screens | the same | 13 of 13 | PASS | `screens` |
 | K8, R3 the connector | 13 of 13 at once | the same | 13 of 13 at once | PASS | the calls |
 | R7 no new error | none | none | none, no answer of 400 or more in the service's log | PASS | Railway's log |
-
+| T1 the engine sleeps | never | 15 minutes after the last question at the most | last used 16:56:54 UTC, stopped 17:08:31: 11.6 minutes | PASS | Railway's log, status SLEEPING |
+| T2 it wakes, T3 a new table, T4 a night, T5 a day without a false alarm | - | as written | not yet measured: the test runner was in use by another job | OPEN | - |
