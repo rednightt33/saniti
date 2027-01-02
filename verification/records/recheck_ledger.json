@@ -89834,6 +89834,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2091",
+   "finding_id": "M2091",
+   "title": "A trade put back where its rule has it was still called \"adjusted\"",
+   "errors": [
+    "M2091"
+   ],
+   "finding": "The user moved the stop of an open trade, pressed \"Back to the rule\" and saved: the list of open trades went on saying \"Long terjebak, adjusted\".",
+   "fix_note": "ERRORS M2091, Solution",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, the look parts levels and tradeviews.",
+   "recheck_action": "Move a level of an open trade, save, press Back to the rule, save: the word goes at once, in the list and on the chart; do it again with a move that held for some candles, and read the sentence over Stats when the trade is over.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2091",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1177",
    "finding_id": "UD1177",
    "title": "What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty)",

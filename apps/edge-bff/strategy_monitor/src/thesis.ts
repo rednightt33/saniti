@@ -8,7 +8,7 @@ import { sg, stamp, ud } from './model.ts';
 import type { End, StatsAnswer, ThesisAnswer } from './types.ts';
 
 /** the levels of a trade: of the one that is open, or where they would be now */
-export interface Levels { open: boolean; entry: number; entry_t: number | null; stop: number; target: number | null; until: number | null }
+export interface Levels { open: boolean; entry: number; entry_t: number | null; stop: number; target: number | null; until: number | null; /** a person moved them: these are its rule's */ moved?: boolean }
 const PER: Record<string, string> = { '5m': '5-minute', '15m': '15-minute', '1h': 'hourly', '4h': '4-hour', '1D': 'daily' };
 const span = (h: number) => h >= 72 && h % 24 === 0 ? `${h / 24} days` : `${num(h, Number.isInteger(h) ? 0 : 1)} hours`;
 /** what ends a trade, in words: the first that comes */
@@ -25,5 +25,5 @@ export function thesisHtml(t: ThesisAnswer, long: boolean, lv: Levels | null, a:
     <section><h3>Why it goes in</h3>${steps.length ? `<p class="sub">${steps.length > 1 ? 'One after the other' : 'What has to happen'}</p><ol class="ins">${steps.map((w, i) => li(w, steps.length > 1 ? String(i + 1) : tick)).join('')}</ol>` : ''}${needs.length ? `<p class="sub">${steps.length ? 'And at that moment' : 'All of it at one close'}</p><ul class="ins">${needs.map(w => li(w, tick)).join('')}</ul>` : ''}</section>
     <section><h3>When it gets out</h3><p class="sub">Whichever comes first${lv?.open ? `. ${long ? 'Bought' : 'Sold short'} at ${price(lv.entry)} on ${stamp(lv.entry_t!)} WIB` : ''}</p>
       <table class="outs"><thead><tr><th></th><th>When</th><th class="r">${lv?.open ? 'This trade' : 'If it went in now'}</th><th class="r">How often</th></tr></thead><tbody>${outs(t.outs, long).map(x => `<tr><td><b>${x.name}</b><span class="wn">${x.when}</span></td><td>${x.when}</td><td class="r">${at(x.key)}</td><td class="r">${often(x.key)}</td></tr>`).join('')}</tbody></table>
-      <p class="nt">Nothing else closes it. Conditions that end, or a new signal, do not.${T.length ? ` How often: of the ${T.length} trades so far, past candles and Paper together.` : ''}</p></section>`;
+      <p class="nt">${lv?.moved ? 'You moved this trade: these are the prices of its rule. ' : ''}Nothing else closes it. Conditions that end, or a new signal, do not.${T.length ? ` How often: of the ${T.length} trades so far, past candles and Paper together.` : ''}</p></section>`;
 }
