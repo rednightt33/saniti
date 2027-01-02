@@ -114,10 +114,11 @@ def paper_of(entry):
 
 
 def setup_of(row):
-    """a stored strategy as one of the engine's setups (app/strategy.py). `risks`: the coins its AI puts another risk on, in percent beside that of `paper`"""
+    """a stored strategy as one of the engine's setups (app/strategy.py). `risks`: the coins its AI puts another risk on, in percent beside that of `paper`. `outs`: what ends a trade of it"""
     coins, paper = [] if row['removed_at'] else list(row['coins']), paper_of(row['entry'])
     risks = {t: v for t, v in (row['entry'].get('risks') or {}).items() if t in coins and v and v != paper['risk_pct']}
-    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': paper, 'risks': risks, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
+    outs = {'timeframe': row['entry']['timeframe'], 'stop_atr': row['entry']['stop_atr'], 'target_atr': row['entry']['target_atr'], 'hours': row['hold_hours']}
+    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'outs': outs, 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': paper, 'risks': risks, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
             **({'own': {'version': row['version'], 'remark': row['remark']}} if row['setup'].startswith(OWN) else {'ai': {'trader': row['trader'], 'key': row['name'], 'version': row['version']}}), 'figures': {t: {'since': f['since'], 'all': f['all']} for t, f in row['figures'].items() if t in coins}}
 
 

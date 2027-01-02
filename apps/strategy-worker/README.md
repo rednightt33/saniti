@@ -51,6 +51,10 @@ The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and sh
 3. `{"mode": "ADD_OWN", "files": ["rp_1"]}`: counted again and put on the table. A number stands for one rule for good: a rule that changes takes the next free number and its next `version`, after `{"mode": "REMOVE", "setup": "rp_1"}`. Its title, remark and coins may change under the same number.
 4. Look at the page, and record it as above.
 
+**What stands beside a strategy** (UD1177): its one sentence is `apps/edge-bff/catalog/strategy_about.json` (a strategy of an AI trader under `ai:<its AI's name for it>`, so a new version keeps it); its tab Thesis is `catalog/strategy_thesis.json`, for the user's own research alone, and stands where a text is. The ways out are never written there: the page makes them from the rule.
+Its tab Stats needs its trades on past candles in `edge_bff.strategy_past`, one row for each strategy, version and coin: ADD and ADD_OWN write it themselves. `{"mode": "PAST", "dry": true}` counts every strategy on the table and prints it beside the figures the table shows; without `dry` it is written (`"setups": ["rp_1"]` for some). The asset-indicator-worker has to tell how a trade ended
+(`ends`, below the version of UD1177 it does not and the job says so). Merah is of the other engine: `scripts/past.ts` counts it on a file of KuCoin candles, and `scripts/strategy/ai_strategy.sh '{"mode": "PAST_FILE", "files": ["merah"]}' <log> <folder>` writes `<folder>/merah.json`.
+
 An edge-bff from before UD1170 is put back only when no `rp_` trade runs (`edge_bff.strategy_trades`, status entering or open): it knows `ai_` alone as added, and nobody would watch the stop of the others.
 
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.

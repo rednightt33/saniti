@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made on past candles, trade by trade (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Deploy, after deployed identify succession criterai and jalankan 2 prompt terlampir", to "Boleh saya pasang Stats, Thesis, dan perbaikan hitungan ini ke beta?", which named the new table.
+- **`20270102_140_edge_bff_strategy_past.sql`** (sha256 `f7642c47…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (11:53 UTC), then applied (11:54 UTC), read back. New: `edge_bff.strategy_past`, a row for each strategy, version and coin with its trades on past candles; `edge_bff_runtime` may read it and no more (an INSERT as that role was refused in the rehearsal).
+- **Rollback:** at the end of the file's head; no older service reads the table, the live site's included.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2027-01-02 — EXEC-AI-TRADER: a test in R, and who holds a strategy that passes (the services that read it: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** the plan approved on its screen ("/plan ok gas").

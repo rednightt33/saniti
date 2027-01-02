@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,7 @@ class Engine:
 
     def __init__(self, worker):
         self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck, self.lost, self.figures = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None, {}, {}
-        self.fields = [*A.FIELDS_BEFORE, 'window', 'trigger']
+        self.fields, self.ends_told = [*A.FIELDS_BEFORE, 'window', 'trigger'], True
 
     def signal(self, setup, ticker, side='long', t=None, version=1, dist=1.0):
         self.signals.append({'ticker': ticker, 'setup': setup, 'version': version, 'side': side, 't': t or self.worker.candle, 'close': self.price, 'extreme': self.price, 'atr': .5, 'dist_pct': dist, 'too_far': False,
@@ -57,7 +58,7 @@ class Engine:
         if path == '/v1/replay':
             self.counts += 1
             net = [6.0, -3.0, 5.0, -2.0, 7.0, 4.0, -3.0, 6.5]
-            return httpx.Response(200, json={'ticker': body['ticker'], 'timeframe': body['timeframe'], 'rules': [{'id': '1', 'since': T0 - 9e6, 'until': T0, 'fine': None, 'trades': [[T0 - 9e6 + i, v] for i, v in enumerate(net)], 'grid': [[None, v / 3] for v in net]}]})
+            return httpx.Response(200, json={'ticker': body['ticker'], 'timeframe': body['timeframe'], 'rules': [{'id': '1', 'since': T0 - 9e6, 'until': T0, 'fine': None, 'trades': [[T0 - 9000000 + i, v] for i, v in enumerate(net)], 'grid': [[None, v / 3] for v in net], **({'ends': [[T0 - 9000000 + i + 3600, 'target' if v > 0 else 'stop'] for i, v in enumerate(net)]} if body.get('ends') and self.ends_told else {})}]})
         if path != '/v1/setups':
             return httpx.Response(200, json={'path': path, **body})
         c, out, idle = self.stuck or self.worker.candle, [], {}         # `idle`: a pair nobody trades after its signal has no candle since, though its contract's feed goes on
@@ -1175,7 +1176,7 @@ def test_the_job_starts_with_the_files_it_is_sent_with(tmp_path):
     (tmp_path / 'app').mkdir()
     for f in (ROOT / 'apps/edge-bff/app').glob('*.py'):
         shutil.copy(f, tmp_path / 'app')
-    for extra in line.split('"$T/app"')[1].split():
+    for extra in line.split('"$T/app"')[1].replace('"${@:3}"', '').split():         # and the folder a PAST_FILE is handed
         (shutil.copytree if (ROOT / extra).is_dir() else shutil.copy)(ROOT / extra, tmp_path / Path(extra).name)
     r = subprocess.run([sys.executable, '-c', 'import job'], cwd=tmp_path, capture_output=True, text=True, env={'PATH': os.environ['PATH']})
     assert r.returncode == 0, r.stderr[-600:]
@@ -1202,3 +1203,123 @@ def test_the_real_engine_and_edge_bff_agree(engine, worker, rules, store):
     r = s['rows'][0]
     assert r['conditions'] and r['plan']['size_usd'] > 0 and r['past'] and all(t['stopped'] is False for t in s['tickers'] if t['ticker'] != HYPE)
     assert json.loads(gzip.decompress(engine.candles('/v1/chart', ETH, 'ai_354', None)[0]))['panes']
+
+
+# ---- what a strategy made, trade by trade, and what it is in one sentence (UD1177) ----
+
+def the_job():
+    spec = importlib.util.spec_from_file_location('ai_strategy_job', ROOT / 'scripts/strategy/ai_strategy_job.py')
+    job = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(job)
+    return job
+
+
+def test_every_strategy_of_the_repository_says_in_one_sentence_what_it_is():
+    """the page gives it two lines, and names no indicator in it"""
+    known = {q['id'] for q in json.loads((ROOT / 'apps/strategy-worker/setups.json').read_text())['setups']} | {f.stem for f in (ROOT / 'scripts/strategy/rules').glob('*.json')}
+    assert known <= S.ABOUT.keys(), known - S.ABOUT.keys()
+    assert all(k in known or re.fullmatch(r'ai:[a-z0-9_]+', k) for k in S.ABOUT), 'a sentence of a strategy that is not there'
+    for k, w in S.ABOUT.items():
+        assert 30 <= len(w) <= 130 and w.endswith('.') and not re.search(r'\b(EMA|SMA|SMI|ATR|Keltner|Bollinger|Stochastic|liquidation|percentile|funding|open interest)', w, re.I), (k, len(w), w)
+
+
+def test_the_job_keeps_what_each_strategy_made_on_past_candles(engine, rules, store, capsys):
+    job = the_job()
+    kept = lambda: {(r['setup'], r['ticker']): r for r in db(store, 'SELECT * FROM edge_bff.strategy_past ORDER BY setup, ticker')}      # noqa: E731
+    db(store, 'DELETE FROM edge_bff.strategy_past RETURNING setup')
+    job.run({'mode': 'PAST', 'dry': True}, engine.rules)
+    assert kept() == {} and "PAST ai_354 Tembus 20 hari ETH now [8, 62.5, 5.7, -2.67, 2.56]" in capsys.readouterr().out
+    job.run({'mode': 'PAST'}, engine.rules)
+    got = kept()
+    assert got.keys() == {('ai_354', ETH), ('ai_354', BTC), ('ai_336', CVX), ('ai_336', ETH)}
+    one = got['ai_354', ETH]
+    assert one['version'] == 1 and len(one['trades']) == 8 and one['trades'][0] == [T0 - 9000000, T0 - 9000000 + 3600, 6.0, 'target'] and one['trades'][1][2:] == [-3.0, 'stop'] and one['until'].timestamp() == T0
+    asked = [b for p, b in rules.calls if p == '/v1/replay' and b.get('ends')][-1]
+    assert asked['cost_pct'] == A.COST_PCT and asked['rules'][0]['entry']['one_at_a_time'] == 'coin' and asked['rules'][0]['hours'] == 168, 'counted as the figures beside it are'
+    # one of them alone, in place of what was there
+    db(store, "UPDATE edge_bff.strategy_past SET trades = '[]' RETURNING setup")
+    job.run({'mode': 'PAST', 'setups': ['ai_336']}, engine.rules)
+    assert {k: len(r['trades']) for k, r in kept().items()} == {('ai_354', ETH): 0, ('ai_354', BTC): 0, ('ai_336', CVX): 8, ('ai_336', ETH): 8}
+    # an engine from before tells no end: nothing is written
+    rules.ends_told = False
+    with pytest.raises(SystemExit, match='deploy the asset-indicator-worker first'):
+        job.run({'mode': 'PAST', 'setups': ['ai_354']}, engine.rules)
+    assert len(kept()['ai_354', ETH]['trades']) == 0
+    rules.ends_told = True
+    # one that is put on the table brings its past with it
+    job.run({'mode': 'ADD_OWN', 'files': ['rp_4']}, engine.rules)
+    assert len(kept()['rp_4', HYPE]['trades']) == 8
+
+
+def test_a_strategy_of_the_own_research_has_its_thesis_and_its_ways_out_are_the_rules_own(settings, store, worker, rules, journal, engine):
+    """the user 2027-01-02: "thesis ini hanya untuk strategy private ya": the tab stands on those alone, and what ends a trade is read from the rule that trades"""
+    job = the_job()
+    job.run({'mode': 'ADD_OWN', 'files': sorted(S.THESIS)}, engine.rules)
+    s = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, indicator_worker_url='http://rules', indicator_worker_key=KEY)
+    with TestClient(create_app(s, store, FakeOrc())) as c:
+        e, at = c.app.state.strategy, lambda: worker.now + 20      # noqa: E731
+        e.client.transport, e.rules.transport, e.clock, e.keeper.clock, e.rules.clock = httpx.MockTransport(worker.handler), httpx.MockTransport(rules.handler), at, at, at
+        q = '/api/strategy/v1/thesis?setup='
+        assert c.get(q + 'rp_6').status_code == 401
+        login(c)
+        assert c.get(q + 'rp_6').status_code == 503, 'no engine has answered yet'
+        e.once()
+        told = {x['id'] for x in c.get('/api/strategy/v1/state').json()['setups'] if x.get('thesis')}
+        assert told == set(S.THESIS) and len(told) == 10
+        for name in told:
+            rule, got = json.loads((ROOT / f'scripts/strategy/rules/{name}.json').read_text()), c.get(q + name)
+            assert got.status_code == 200 and got.json() == {**S.THESIS[name], 'outs': {'timeframe': rule['entry']['timeframe'], 'stop_atr': rule['entry']['stop_atr'], 'target_atr': rule['entry']['target_atr'], 'hours': rule['hold_hours']}}, name
+        assert c.get(q + 'rp_6', headers={'if-none-match': c.get(q + 'rp_6').headers['etag']}).status_code == 304
+
+
+def test_the_statistics_join_the_past_and_papers_own_trades(settings, store, worker, rules, journal, engine):
+    """the past up to the moment Paper began with it, and every trade of Paper from then on, as soon as it is over; one that was open at that moment is in neither"""
+    began = T0 - 86400
+    watched_since(store, began)
+    db(store, 'DELETE FROM edge_bff.strategy_past RETURNING setup')
+    past = [[began - 900000, began - 800000, 5.1, 'target'], [began - 700000, began, -2, 'stop'], [began - 600, began + 600, 9, 'time'], [began + 7200, began + 9000, 9, 'target']]
+    db(store, "INSERT INTO edge_bff.strategy_past(setup, version, ticker, since, until, trades, source) VALUES ('ai_354', 1, %s, to_timestamp(%s), to_timestamp(%s), %s, 'EDGE') RETURNING setup", ETH, began - 9e6, T0, json.dumps(past))
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine, 2)
+    s = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, indicator_worker_url='http://rules', indicator_worker_key=KEY)
+    with TestClient(create_app(s, store, FakeOrc())) as c:
+        e, at = c.app.state.strategy, lambda: worker.now + 20      # noqa: E731
+        e.client.transport, e.rules.transport, e.clock, e.keeper.clock, e.rules.clock = httpx.MockTransport(worker.handler), httpx.MockTransport(rules.handler), at, at, at
+        q = f'/api/strategy/v1/stats?ticker={ETH}&setup=ai_354'
+        assert c.get(q).status_code == 401
+        login(c)
+        e.once()
+        got = c.get(q)
+        assert got.status_code == 200 and got.json() == {'since': began - 9000000, 'source': 'EDGE', 'paper_from': began, 'past': past[:2], 'paper': []}, 'the one that is open is not over'
+        assert c.get(q, headers={'if-none-match': got.headers['etag']}).status_code == 304
+        rules.ends['ai_354'] = {'t': worker.candle + 300, 'price': 55.0, 'why': 'target'}
+        step(worker, e)
+        mine = c.get(q).json()['paper']
+        assert len(mine) == 1 and mine[0][3] == 'target' and abs(mine[0][2] - 9.8) < .01 and mine[0][1] > mine[0][0] > began, mine
+        # not counted on this coin yet; a strategy of Merah; what is not there
+        assert c.get(f'/api/strategy/v1/stats?ticker={BTC}&setup=ai_354').json() == {'since': None, 'source': None, 'paper_from': began, 'past': None, 'paper': []}
+        assert c.get(f'/api/strategy/v1/stats?ticker={HYPE}&setup=merah_a').json()['past'] is None
+        for bad in (f'?ticker={ETH}&setup=ai_1', '?ticker=CRYPTO:NONE&setup=ai_354', '', f'?ticker={ETH}'):
+            assert c.get('/api/strategy/v1/stats' + bad).status_code == 404, bad
+        # its sentence comes with the strategy, a new version of it too; one without has none
+        about = {q['id']: q.get('about') for q in c.get('/api/strategy/v1/state').json()['setups']}
+        assert about['ai_354'] == S.ABOUT['ai:tembus_20hari_ramai'] and about['merah_a'] == S.ABOUT['merah_a'] and about['ai_336'] is None
+        # the thesis: of the owner's own research alone
+        assert not any(q.get('thesis') for q in c.get('/api/strategy/v1/state').json()['setups'])
+        assert c.get('/api/strategy/v1/thesis?setup=ai_354').status_code == 404 and c.get('/api/strategy/v1/thesis?setup=merah_a').status_code == 404 and c.get('/api/strategy/v1/thesis').status_code == 404
+        # the page before its table: the rest goes on
+        db(store, 'ALTER TABLE edge_bff.strategy_past RENAME TO strategy_past_away')
+        try:
+            assert c.get(q).status_code == 503 and c.get('/api/strategy/v1/state').status_code == 200
+        finally:
+            db(store, 'ALTER TABLE edge_bff.strategy_past_away RENAME TO strategy_past')
+
+
+def test_what_merah_made_comes_from_a_file(engine, store, tmp_path, monkeypatch, capsys):
+    job = the_job()
+    (tmp_path / 'merah.json').write_text(json.dumps([{'setup': 'merah_a', 'version': 1, 'ticker': HYPE, 'since': T0 - 9000000, 'until': T0 - 90000, 'source': 'KuCoin', 'trades': [[T0 - 800000, T0 - 790000, 4.2, 'target']]}]))
+    monkeypatch.setattr(job, 'PAST_FILES', tmp_path)
+    job.run({'mode': 'PAST_FILE', 'files': ['merah']}, engine.rules)
+    assert 'PAST merah_a HYPE [1, 100.0, 4.2, None, 4.2]' in capsys.readouterr().out
+    assert engine.trades.stats(HYPE, 'merah_a', 1)['past'] == [[T0 - 800000, T0 - 790000, 4.2, 'target']]
