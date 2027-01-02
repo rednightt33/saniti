@@ -106,3 +106,39 @@ Additionally, report:
 - Overall completion verdict.
 
 The final verdict must distinguish between **Implemented**, **Deployed**, and **Validated**.
+
+## 8. System-Wide Impact Discovery and Regression Validation
+
+Do not limit success criteria to the requested feature or explicitly mentioned functionality.
+
+Before implementation, independently investigate the potential impact of the proposed changes across the existing system.
+
+### Impact Discovery
+
+Identify:
+
+- Existing features that share affected components, services, APIs, data sources, or business logic.
+- Direct and indirect dependencies.
+- Shared resources and potential performance bottlenecks.
+- Less-visible functionality, background processes, scheduled jobs, and integrations.
+- Existing functionality that could be unintentionally affected despite being outside the original implementation scope.
+
+Do not assume that the absence of an explicitly documented dependency means there is no dependency. Inspect the actual codebase, architecture, configuration, and runtime behavior.
+
+### Expanded Success Criteria
+
+Include the following in the overall success criteria:
+
+1. **Feature success:** The requested feature operates as intended.
+2. **Regression prevention:** Existing functionality continues to operate correctly.
+3. **Performance preservation:** Existing user journeys and system processes do not experience unacceptable performance degradation.
+4. **Dependency integrity:** Shared components and dependent features remain operational.
+5. **System stability:** The change does not introduce unintended errors, resource contention, or operational issues.
+
+### Post-Deployment Validation
+
+Perform impact-based regression testing across both the modified feature and the existing functionality identified during impact discovery.
+
+Report untested dependencies and coverage limitations explicitly.
+
+A feature must not be declared complete solely because its own success criteria have been achieved. Completion also requires evidence that the change has not introduced unacceptable regressions elsewhere in the system.
