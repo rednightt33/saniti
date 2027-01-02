@@ -260,6 +260,7 @@
     {"id": "radar", "stage": "released"},
     {"id": "overview", "stage": "released"},
     {"id": "support", "stage": "released"},
+    {"id": "plans", "stage": "released"},
     {"id": "sector", "stage": "released"},
     {"id": "corp_actions", "stage": "released"},
     {"id": "broker_pnl", "stage": "released"},

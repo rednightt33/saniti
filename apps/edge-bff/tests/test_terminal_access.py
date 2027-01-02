@@ -214,7 +214,7 @@ def test_the_dataset_and_quota_names_are_terminal_apis_own():
     assert used - {'history_per_hour'} == set(terminal_access.QUOTA)      # history_per_hour keeps the default (CONTRACT)
     extra = next(ast.literal_eval(n.value) for n in ast.walk(ast.parse((TERMINAL_API / 'entitlements.py').read_text()))
                  if isinstance(n, ast.Assign) and any(getattr(t, 'id', None) == 'EXTRA_DATASETS' for t in n.targets))
-    assert terminal_access.DATASET_IDS == terminal_access.DATASETS + extra == terminal_access.DATASETS + ('intraday', 'reference', 'assets')
+    assert terminal_access.DATASET_IDS == terminal_access.DATASETS + extra == terminal_access.DATASETS + ('intraday', 'reference', 'assets', 'broker_closed')
 
 
 # ---- the header: from the principal only ---------------------------------------------------------------------------
@@ -301,15 +301,15 @@ FREE_REFUSED = [
     ('GET', 'history/price?ticker=TLKM&from=2019-01-01&to=2019-02-01', None, 'terminal.tickers'),
     ('GET', 'history/broker?ticker=BBCA&from=2019-01-01&to=2019-02-01', None, 'terminal.dataset:broker'),
     ('GET', 'cut/TLKM/price', None, 'terminal.tickers'),
-    ('GET', 'cut/BBCA/broker', None, 'terminal.dataset:broker'),
+    ('GET', 'cut/BBCA/trade_flow', None, 'terminal.dataset:trade_flow'),      # since EXEC-VISITOR-LIVE the broker data is read there without a broker's name (broker_closed; tests/test_visitor.py)
     ('GET', 'cut/BBCA/intraday?timeframe=5m', None, 'terminal.dataset:intraday'),     # EXEC-SYNC-15DES
     ('POST', 'files', {'ticker': 'TLKM', 'dataset': 'price', 'years': [2026]}, 'terminal.tickers'),
     ('POST', 'files', {'ticker': 'BBCA', 'dataset': 'broker', 'years': [2026]}, 'terminal.dataset:broker'),
     ('POST', 'files', {'ticker': 'BBCA', 'dataset': 'events'}, 'terminal.dataset:events'),
     ('POST', 'bundle', {'ticker': 'TLKM', 'datasets': ['price']}, 'terminal.tickers'),
-    ('POST', 'bundle', {'ticker': 'BBCA', 'datasets': ['broker', 'events']}, 'terminal.dataset:broker'),
+    ('POST', 'bundle', {'ticker': 'BBCA', 'datasets': ['trade_flow', 'yield']}, 'terminal.dataset:trade_flow'),
     ('POST', 'bundle', {'ticker': 'BBCA', 'datasets': ['yield'], 'timeframe': '5m'}, 'terminal.dataset:yield'),
-    ('POST', 'bundle', {'ticker': 'BBCA', 'datasets': ['events', 'events'], 'packs': False}, 'terminal.dataset:events'),
+    ('POST', 'bundle', {'ticker': 'BBCA', 'datasets': ['trade_flow', 'trade_flow'], 'packs': False}, 'terminal.dataset:trade_flow'),
 ]
 FREE_FORWARDED = [
     ('GET', 'manifest/BBCA', None),
@@ -339,7 +339,7 @@ def test_a_free_principal_is_refused_on_every_second_path_before_terminal_api(sw
             assert r.headers['x-edge-entitlements'].startswith('db-')
         assert FakeApi.calls == []
         names = {r: c.get(f'/api/terminal/v1/{p}').json()['error']['details']['display_name']
-                 for r, p in (('tickers', 'manifest/TLKM'), ('broker', 'cut/BBCA/broker'), ('days', 'history/price?ticker=BBCA&from=2019-01-01&to=2019-01-02'))}
+                 for r, p in (('tickers', 'manifest/TLKM'), ('broker', 'history/broker?ticker=BBCA&from=2019-01-01&to=2019-01-02'), ('days', 'history/price?ticker=BBCA&from=2019-01-01&to=2019-01-02'))}
         assert names == {'tickers': 'Terminal tickers', 'broker': 'Terminal data sets: broker', 'days': 'Terminal history'}
         # what the plan holds is forwarded, with its header; the checked body is what terminal-api reads
         for method, path, body in FREE_FORWARDED:

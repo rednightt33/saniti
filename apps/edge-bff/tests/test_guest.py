@@ -61,10 +61,10 @@ def test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_t
         # whose page itself stays on the beta; and, since 20261217_013 (EXEC-TERMINAL-ALERTS A8, UD336 3A), the Alerts lock page;
         # since EXEC-LIVE-PARITY stage 2 the new Screener's example in place of the current one's, whose page stays on the beta; since stage 3 the
         # Pattern Scan card, and nothing of the Backtest, a page of the beta only
-        assert body['access']['capabilities'] == ['alerts.teaser', 'broker_pnl.teaser', 'corp_actions.teaser',
-                                                  'leaderboard.teaser', 'overview.example', 'pattern_scan.teaser', 'radar.example',
-                                                  'screener2.example', 'sector.example', 'terminal.view',
-                                                  'watchlist.example']
+        # since EXEC-VISITOR-LIVE (20270103_010) every page is theirs to see; five keep their card for the switch's way back (EDGE_VISITOR_VIEW=old)
+        assert body['access']['capabilities'] == ['alerts.example', 'alerts.teaser', 'broker_pnl.example', 'broker_pnl.teaser', 'corp_actions.example', 'corp_actions.teaser',
+                                                  'leaderboard.example', 'leaderboard.teaser', 'overview.example', 'pattern_scan.example', 'pattern_scan.teaser', 'radar.example',
+                                                  'screener2.example', 'sector.example', 'terminal.view', 'watchlist.example']
         assert body['access']['limits']['terminal.tickers'] == ['BBCA']
         assert body['access']['plan'] == guest_plan(store) and r.headers['x-edge-entitlements'].startswith('db-')
         # BBCA's chart and the ticker list go to terminal-api under the guest owner, with the visitor's key
@@ -75,7 +75,7 @@ def test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_t
             call = terminal_calls()[-1]
             caps = sent_caps(call)
             assert call['headers'][terminal_access.OWNER_HEADER] == principal_module.GUEST_OWNER
-            assert caps['admin'] is False and caps['tickers'] == ['BBCA'] and caps['datasets'] == ['price']
+            assert caps['admin'] is False and caps['tickers'] == ['BBCA'] and caps['datasets'] == ['price', 'broker_closed']
             assert caps['history_days'] == 730 and caps['quota'] == {}     # terminal-api's defaults, per visitor
             client = call['headers'][terminal_access.CLIENT_HEADER]
             assert terminal_access.CLIENT.fullmatch(client) and '203.0.113.7' not in json.dumps(call['headers'])
@@ -241,7 +241,7 @@ def test_prelaunch_closes_registration_with_a_plain_sentence(prelaunch, store):
                           # live checker S1 (stated reason): the tabs this site does not offer; none here (the beta's
                           # tabs: this harness is not the live site), ['admin', 'monitor'] on it (tests/test_live_rail.py)
                           'hidden_tabs': [], 'workspace_tabs': True, 'legal': {'privacy': None, 'terms': None},
-                          'visitor_home': 'overview'}      # B1 (the user 2026-12-27): what a visitor sees first
+                          'visitor_view': True, 'visitor_home': 'overview'}      # B1 (the user 2026-12-27): what a visitor sees first
         for path, body in (('/api/v1/auth/register', {'username': 'newbie', 'first_name': 'New', 'last_name': 'Bie',
                                                       'email': 'newbie@example.com', 'phone': '+6281234567890',
                                                       'password': 'long enough pw', 'password_repeat': 'long enough pw'}),

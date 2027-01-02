@@ -350,7 +350,8 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # + ai_screener.view (20261227_020, EXEC-SCREENER-SIMPLE UD929: the AI Screener, a lab tab)
     # + the new Screener's example, card, and five rights (20261227_060, EXEC-LIVE-PARITY stage 2)
     # + pattern_scan.teaser (20261227_070, EXEC-LIVE-PARITY stage 3)
-    assert len(rows) == 91                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    # + five tabs' examples (20270103_010, EXEC-VISITOR-LIVE)
+    assert len(rows) == 96                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
     # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,

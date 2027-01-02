@@ -66,8 +66,8 @@ ADMIN_EXAMPLE = '{"v":1,"version":"env","admin":true,"tickers":"*","datasets":"*
 # 2026-12-25), `assets`: every instrument of the asset shelf (bucket.ASSETS_PREFIX: an asset's files, the asset list
 # and the assets' logos). An asset is read with `assets` and the datasets it asks, as an IDX code is read with them alone.
 # and, EXEC-VISITOR-LIVE, `broker_closed`: the broker data and the events without the brokers' names (closed.py)
-CLOSED, CLOSED_SERVED, CLOSED_FROM = 'broker_closed', ('broker', 'events'), dt.date(2025, 9, 1)
-EXTRA_DATASETS = ('intraday', 'reference', 'assets', CLOSED)
+EXTRA_DATASETS = ('intraday', 'reference', 'assets', 'broker_closed')
+CLOSED, CLOSED_SERVED, CLOSED_FROM = EXTRA_DATASETS[-1], ('broker', 'events'), dt.date(2025, 9, 1)
 
 
 class HeaderError(ValueError):

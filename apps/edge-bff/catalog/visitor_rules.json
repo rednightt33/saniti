@@ -1,5 +1,6 @@
 {
  "note": "EXEC-VISITOR-LIVE: what may be pressed on a page by a visitor (guest) and by the Free plan (free), as the user set it module by module from 2026-12-28 to 2027-01-02 (EXEC.md UD1047). box_at: what opens the box (static/edge-gate.js); \"body\": everything that can be pressed but what stands in free_at. yet_at: what asks even inside free_at. free_at: what answers as it does for an account. windows: in an expanded panel every control asks but the one that closes it. Read by app/visitor.py, which hands a page its own part; static/edge-visitor.js applies it.",
+ "readers": {"visitor": "guest", "account": "free"},
  "guest": {
   "overview": {
    "box_at": [

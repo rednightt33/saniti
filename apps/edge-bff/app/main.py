@@ -992,7 +992,7 @@ def create_app(settings=None, store=None, orc=None):
                     found = visitor.head(tab, guest, shell.script_tag)
                     if found is not None:
                         reads = (shell_files.hints(request.app, tab, who, False) if tab == 'terminal'
-                                 else [f'/api/v1/visitor/{tab}/index', *visitor.held(tab, 'guest' if guest else 'free')])
+                                 else [f'/api/v1/visitor/{tab}/index', *visitor.held(tab, guest)])
                         return shell.frame_page(request, target, reads, found) or error('NOT_FOUND', 404)
             example = request.query_params.get('example') == '1'
             first = None if ahead else getattr(request.app.state, 'example_reads' if example else 'first_reads', {}).get(tab)
