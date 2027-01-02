@@ -813,6 +813,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/forgot')
     @app.get('/reset')
     @app.get('/mfa')
+    @app.get('/plans')                      # EXEC-VISITOR-LIVE: the page of the plans, opened by "See plans"
     async def index(request: Request):
         return await shell_page(request)
 

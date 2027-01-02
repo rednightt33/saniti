@@ -821,6 +821,8 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     // indicator or a feature it chose ({type:"locked", kind, id, name} from its frame, this origin only): sign in for a
     // visitor without an account (guest), upgrade for an account (LockedDialog)
     const locked = initialValue(viewRecord, "locked", () => null), setLocked = next => updateValue(viewRecord, "locked", next);
+    // EXEC-VISITOR-LIVE: the approved boxes over the page (gateFor below), or the box as it was: for the mailbox, a plan that ended, and the switch
+    const askLocked = item => { gateFor({item, guest, go}).then(taken => { if (!taken) setLocked(item); }); };
     onLifecycle(viewRecord, "locked-box", () => {
         // 3e, the example mode (ERRORS M527): from the frame of whichever page is shown, its message naming that page's
         // own tab (the frame's /<tab>-app/ path), so a page in example mode asks for the same box
@@ -828,7 +830,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         const onMsg = e => { const frame = e.origin === location.origin && [...document.querySelectorAll("iframe.terminal-frame")].find(f => f.contentWindow === e.source);
             if (!frame || e.data?.type !== "locked" || !e.data.source || e.data.source !== frameTab(frame)) return;
             const name = typeof e.data.name === "string" ? e.data.name.slice(0, 120) : "", id = typeof e.data.id === "string" ? e.data.id.slice(0, 64) : "";
-            setLocked({kind: String(e.data.kind || ""), id, name: name || id}); };
+            askLocked({kind: String(e.data.kind || ""), id, name: name || id}); };
         addEventListener("message", onMsg);
         return () => removeEventListener("message", onMsg);
     }, []);
@@ -1106,6 +1108,33 @@ const lockConfig = v => {
     onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
     return config;
 };
+// EXEC-VISITOR-LIVE (the user 2027-01-02: "pakai yang ini"): what a press on something closed opens is static/edge-gate.js, loaded with the first one. true: it took the press. The way back is the switch of GET /api/v1/auth/config
+// (`visitor_view`, EDGE_VISITOR_VIEW=old): then, or when its file does not come, the box stays lockBox's
+let gateFile = null;
+const gateScript = () => gateFile ||= window.EdgeGate ? Promise.resolve(window.EdgeGate) : new Promise((ok, no) => { const script = document.createElement("script"); script.src = "/edge-gate.js";
+    script.onload = () => window.EdgeGate ? ok(window.EdgeGate) : no(new Error("gate")); script.onerror = () => { gateFile = null; no(new Error("gate")); }; document.head.appendChild(script); });
+// the steps of an account as the account pages take them (the same calls, the same words of a refusal); a sign-in from the box stays on the page it was opened over
+const gateAuth = go => ({ text: authText, fields: fieldsOf, wait: () => authFlow.sentAt ? Math.max(0, authFlow.resendAfter - Math.floor((Date.now() - authFlow.sentAt) / 1000)) : 0,
+    signin: async (login, password) => { authFlow.notice = ""; try { await Edge.signin(login, password); } catch (e) { if (e.info?.code !== "MFA_REQUIRED") throw e;
+        authFlow.from = shownAt(); authFlow.mfaEnrolled = typeof e.info.details?.mfa_enrolled === "boolean" ? e.info.details.mfa_enrolled : null; go("/mfa"); return "mfa"; } },
+    register: async f => codeSent(f.email, "register", await Edge.register(f)),
+    verify: async (email, code, username) => { await Edge.verifyEmail(email, code, username); authFlow.sentAt = 0; },
+    forgot: async email => codeSent(email, "reset", await Edge.forgotPassword(email)),
+    reset: async (email, code, password, repeat) => { await Edge.resetPassword(email, code, password, repeat); authFlow.sentAt = 0; },
+    resend: async email => codeSent(email, authFlow.purpose, await Edge.resendCode(email, authFlow.purpose)) });
+async function gateFor({ item, guest, go }) {
+    if (item.kind === "support" || item.id === "support.send" || endedPlan(guest)) return false;
+    try { const [gate, config] = await Promise.all([gateScript(), Edge.config()]); if (!config?.visitorView) return false;
+        gate.open({ who: guest ? "guest" : "free", open: config.registration === true, auth: gateAuth(go), plans: () => { plansFrom = routeLocation().pathname + routeLocation().search; go("/plans"); } }); return true; } catch { return false; }
+}
+// the page of the plans (/plans), opened by "See plans"; closed, it leads back to where that was pressed
+let plansFrom = "";
+function PlansPage({ go }) {
+    const v = currentView;
+    onLifecycle(v, "plans", () => { let end = null, live = true; const back = () => { const to = plansFrom; plansFrom = ""; go(to || landing()); };
+        gateScript().then(gate => { if (live) end = gate.plans({ names: Object.fromEntries(nav.map(([, r, label]) => [r, label])), back, theme: themeState.toggle }); }, back); return () => { live = false; end?.(); }; }, []);
+    return element("div", { className: "auth-page", "data-plans": "" });
+}
 function LockedDialog({ item, guest, go, close }) {
     const L = EdgeLabels.locked, config = lockConfig(currentView);
     // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
@@ -3563,7 +3592,9 @@ const ROUTES = [
     {path:"/verify", names:["verify"], auth:false, mode:"verify", open:true, title:"verify"},
     {path:"/forgot", names:["forgot"], auth:false, mode:"forgot", open:true, title:"forgot"},
     {path:"/reset", names:["reset"], auth:false, mode:"reset", open:true, title:"reset"},
-    {path:"/mfa", names:["mfa"], auth:false, mode:"mfa", title:"mfa"}
+    {path:"/mfa", names:["mfa"], auth:false, mode:"mfa", title:"mfa"},
+    // EXEC-VISITOR-LIVE: what the plans are, for an account of the plan every account starts with (App below)
+    {path:"/plans", names:["plans"], auth:true, title:"plans"}
 ];
 // EXEC-CHART-PATTERNS CP53 B: a lab tab's address is a route of its own while the session holds the tab (labTabs)
 const labRoutes = () => labTabs().map(t => ({path:t.path, names:[t.id], auth:true, title:t.id, lab:t}));
@@ -3578,8 +3609,8 @@ function App() {
     // visitor without an account opens the Terminal where the site has guests (GET /api/v1/auth/config)
     const prelaunch=initialValue(viewRecord,"prelaunch",()=>false),guests=initialValue(viewRecord,"guests",()=>false);
     // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
-    const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
-    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
+    const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false),visitorView=initialValue(viewRecord,"visitorView",()=>true);
+    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);updateValue(viewRecord,"visitorView",c.visitorView===true);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
     onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess().then(()=>visitorFrontDoor(c)):null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
@@ -3725,6 +3756,7 @@ function App() {
     const state = tab ? Edge.tabState(tab) : "open";
     if (tab && state === "absent" && landing() !== shown) return moveTo(landing());
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
+    if (shown === "/plans") return Edge.auth?.access?.plan === "free" && visitorView ? element(PlansPage,{go}) : moveTo(landing());
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
     return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/screener2" ? element(Screener2Page,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/pattern_scan" ? element(PatternScanPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
