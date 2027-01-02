@@ -5,7 +5,7 @@ import { flowLab } from '../../flowLab';
 import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
-import { breakoutKeys, breakoutSays, heldSays, heldWord, HELD_KEYS, inFull, judged, type Key, narrow, sizeSays, sizeWord, BARS_NEED, ROWS_NEED, WORDS_NEED } from '../deriv/look';
+import { breakoutKeys, breakoutSays, heldSays, heldShort, heldWord, HELD_KEYS, inFull, judged, type Key, narrow, sizeSays, BARS_NEED, ROWS_NEED, WORDS_NEED } from '../deriv/look';
 import { BANDS, flowView, lineOver, seenParams } from '../deriv/formulas';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
@@ -35,12 +35,10 @@ const absorbDrawn = (p: any) => { const all = flowView(p); return ABSORB_DRAWN.f
 /** with the flow in the pane its two limits are asked as well, and the second one only for the marks on the price */
 const LIMITS: Record<string, (p: any) => boolean> = { big_pct:p => flowView(p) || p.band !== BANDS, moved:p => flowView(p) ? p.marks !== false : p.band !== BANDS };
 const ABSORB_KEYS: Key[] = [['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan'], ['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan']], BAND_KEYS: Key[] = [['took_s', 1, 'Beli ditahan, di luar band'], ['took_s', 0, 'di dalam band'], ['took_l', 1, 'Jual ditahan, di luar band'], ['took_l', 0, 'di dalam band']];
-/** of all the flow, in a few words: a narrow screen has room for the part */
-const shortly = (raw: any, i: number, p: any): string => { const v = raw.part[i], up = raw.net[i] > 0, n = Math.min(100, Math.round(v)); return !judged(raw, i, p) ? sizeWord(raw.effort[i]) : v < 10 ? 'Followed' : `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buy' : 'Sell'} ${n === 100 ? 'all' : `${n}%`} held</b>` };
 /** what was bought or sold, what the price did and usually does, and of a flow that was taken in, who stood on the other side */
 export function absorbSays(i: number, raw: any, p: any, word = 'days'): string {
   const net = raw?.net?.[i] ?? null, ret = raw?.ret?.[i] ?? null, all = flowView(p), band = !all && p.band === BANDS; if (net === null || ret === null) return '';
-  if (narrow()) return raw.usual[i] === null ? raw.few?.[i] === 0 ? 'No usual move' : 'Too few yet' : all ? shortly(raw, i, p) : raw.big[i] === 1 ? `<b style="color:var(--${net > 0 ? 'red' : 'green'})">${net > 0 ? 'Buy' : 'Sell'} absorbed</b>` : Math.abs(raw.took[i]) > .5 * Math.abs(net) ? 'Partly taken' : 'Followed';
+  if (narrow()) return raw.usual[i] === null ? raw.few?.[i] === 0 ? 'No usual move' : 'Too few yet' : all ? heldShort(raw, i, p) : raw.big[i] === 1 ? `<b style="color:var(--${net > 0 ? 'red' : 'green'})">${net > 0 ? 'Buy' : 'Sell'} absorbed</b>` : Math.abs(raw.took[i]) > .5 * Math.abs(net) ? 'Partly taken' : 'Followed';
   const up = net > 0, flow = `net ${up ? 'HAKA' : 'HAKI'} ${rp(net)}, price ${pct(ret)}`; if (raw.usual[i] === null) return `${flow} · ${raw.few?.[i] === 0 ? 'the price did not follow the flow in the days before: no usual move to compare with' : 'no usual move to compare with yet'}`;
   const big = raw.big[i] === 1, large = all && judged(raw, i, p), partly = all ? large && raw.part[i] >= 10 : Math.abs(raw.took[i]) > .5 * Math.abs(net), t = raw._taken(raw.day[i]), who = t.names.map(([b, v]: [string, number]) => `${b} ${rp(v)}`).join(', ');
   return [all ? heldSays(raw, i, p) : big ? `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed${band ? ', beyond the band' : ''}</b>` : `<b>${partly ? 'Partly absorbed' : 'Price followed'}</b>`, `${flow}, usually ${pct(raw.usual[i])}`,

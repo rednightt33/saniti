@@ -92,6 +92,9 @@ describe('what it says of a candle', () => {
     expect([say(130, 90), say(100, 90, -7e6, 0), say(5, 90), say(-5, 90), say(-60, 90, 7e6), say(73, 40), say(73, 79)].map(t => t.split(' · ')[0])).toEqual(['Selling fully absorbed, price went the other way', 'Selling fully absorbed, price did not move', 'Selling not absorbed: price moved as usual', 'Selling not absorbed: price moved as usual', 'Buying not absorbed: price moved 1.6× its usual', 'Small flow', 'Usual flow']); expect(say(73, 40)).not.toMatch(/larger|largest/);
     expect([heldSays({ part:[73], effort:[90], flow:[1], ret:[1] }, 0, opens), heldSays({ part:[73], effort:[90], flow:[-1], ret:[1] }, 0, opens)].map(t => /class="(\w+)"/.exec(t)![1])).toEqual(['down', 'up']);
   });
+  it('on a phone it is the part alone, in a few letters', () => {
+    const was = (globalThis as any).document; (globalThis as any).document = { documentElement:{ classList:{ contains:(x: string) => x === 'ind-narrow' } } }; try { expect([say(73, 90), say(130, 90), say(99.6, 90, 7e6), say(5, 90), say(50, 60), say(50, 20)]).toEqual(['Sell 73%', 'Sell 100%', 'Buy 100%', 'Followed', 'Usual flow', 'Small flow']) } finally { (globalThis as any).document = was }
+  });
   it('is true of how many candles the flow is larger than', () => { const o = run(opens); for (let i = 400; i < N; i += 7) { const under = 100 * Array.from({ length:300 }, (_, k) => Math.abs(fu[i - k])).filter(x => x < Math.abs(fu[i])).length / 300; expect(sizeSays(o.effort[i], 300, 'candles')).toBe(under > 99.6 ? 'the largest flow in 300 candles' : `larger than ${Math.floor(under + 1e-9)}% of the last 300 candles`) } });
   it('of a share with its HAKA or HAKI, who took it, and for a phone in a few letters', () => {
     const raw: any = { net:[-145.6e9], flow:[-145.6e9], ret:[-.69], usual:[-.91], part:[24], effort:[90], took:[34.7e9], big:[0], day:[0], up:[null], few:[0], _taken:() => ({ names:[['AK', 5e10]], part:.4 }) };

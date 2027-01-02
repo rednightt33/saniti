@@ -29166,6 +29166,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M2116 — The mock-up of Absorption called a flow "the largest flow in 300 candles" that was the second largest (found 2027-01-02 by the agent, comparing the build with the picture the user had approved; never installed)
+
+- **Symptom:** HYPE, 25 December 13:00 UTC: 7.65M sold, "the largest flow in 300 candles". The rows hold one of 9.27M (counted: larger than 298 of 300).
+- **Verified cause:** the words were chosen at "above the 99.5th percentile", which the second largest of 300 passes (99.67).
+- **General class (KS-15):** a word that is true of one candle alone ("largest", "first", "none") decided by a rounded or near-enough figure. The same in the mock-up's "fully absorbed, price went the other way", said of a price that did not
+  move at all: a share's day without a change is common.
+- **Solution (permanent):** "the largest" when no candle of the span has a larger one, "did not move" when it did not, else "larger than N% of the last 300 candles" (`lab/deriv/look.ts` `sizeSays`, `heldSays`); `tests/lab/absorption_flow.test.ts` counts it for
+  candles one by one.
+- **Lesson:** a mock-up's sentences are claims about real candles: each kind of them is counted once before it is sent.
+
+### M2115 — Absorption stood the other way round from every other pane of flows: selling above zero, buying below it (found 2027-01-02 by the user, in the mock-up of EXEC UD1184; on the beta since 2026-12-27; turned round with UD1184)
+
+- **Symptom:** the user: "Kenapa beli lebih banyak batang ke bawah? Kalau beli kan nanti harusnya naik ke atas." The bars of Absorption (DV16 of coins, FL903 of shares) stood for who held: a flow of selling that buyers held, green, above zero.
+- **Verified cause:** one sign for two things. `took` is positive where selling was held, which reads as "buyers were there" in a table; drawn as it is, a bar's way says the opposite of CVD, Taker Buy/Sell, Net Ratio and Broker Flow, where up is bought.
+- **General class (KS-21):** a figure drawn by the sign it is stored with, not by what up and down mean in the panes beside it. A new pane of flows: up is bought, down is sold, and the colour says the rest.
+- **Solution (permanent):** the drawing turns it round (`mirror`, as the Sell bars of Trade Flow), in both views and with its reference lines; the figures stay, for alerts, the Screener, the AI traders and the chat read them. A line drawn in the pane is read at the
+  new height (`alertOutputs.ts`), and `tests/lab/pane_height.test.ts` holds every output against the way it is drawn.
+- **Does not cover:** a line a person drew in that pane before: it stands where it stood. The AI Screener's words "menembus band atas" (EXEC UD1184, open).
+
 ### M2114 — The Terminal's small Institutional vs Retail panel drew blank room before its first figure when the chart was zoomed out (found by the user 2027-01-01 in the click prototype; fixed there in `d660ee0c7`; the real page still does it where broker data begins later than prices, EXEC UD1047)
 
 - **Symptom:** the user, a red box on the empty half of the panel: "insti dan indi panel kanan jangan sampai ada kotak putih". Measured: 197 of 235 px blank, chart zoomed out past 1 Sep 2025.

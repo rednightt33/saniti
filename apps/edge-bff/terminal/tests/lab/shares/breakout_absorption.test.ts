@@ -82,7 +82,7 @@ describe('on a phone', () => {
   it('each pane says one thing, short enough for the 85 px beside its filters at 360 px: 13 letters (KS-01, ERRORS M1835)', () => {
     const was = (globalThis as any).document; (globalThis as any).document = { documentElement:{ classList:{ contains:(x: string) => x === 'ind-narrow' } } }; const seen = new Set<string>();
     try { const b = brk(), a = shareAbsorption(days(), PA), e = shareExhaustion(days(), firsts('FL901')); close.forEach((_, i) => { for (const t of [breakSays(b, i, PB), absorbSays(i, a, PA), absorbSays(i, a, firsts('FL903')), exhaustedSays(i, e, firsts('FL901'))]) if (t) seen.add(t.replace(/<[^>]*>/g, '')) }) } finally { (globalThis as any).document = was }
-    expect([...seen].filter(t => t.length > 13)).toEqual([]); for (const w of [/^Up \d\/\d (held|failed|open)$/, /^Dn/, /^Retest held$/, /^No breakout$/, /^Near average$/, /^(Buyers|Sellers) \d\/\d$/, /^(Buy|Sell) absorbed$/, /^(Buy|Sell) \d+% held$/, /^Small flow$/, /^Followed$/]) expect([...seen].some(t => w.test(t)), String(w)).toBe(true);
+    expect([...seen].filter(t => t.length > 13)).toEqual([]); for (const w of [/^Up \d\/\d (held|failed|open)$/, /^Dn/, /^Retest held$/, /^No breakout$/, /^Near average$/, /^(Buyers|Sellers) \d\/\d$/, /^(Buy|Sell) absorbed$/, /^(Buy|Sell) \d+%$/, /^Small flow$/, /^Followed$/]) expect([...seen].some(t => w.test(t)), String(w)).toBe(true);
   });
 });
 
