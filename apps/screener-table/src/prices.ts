@@ -10,6 +10,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { periodsIn, type Range } from './flows.ts';
+import { together } from './wait.ts';
 import { RESTART_GAP, RESTART_HORIZON } from '../../edge-bff/screener/src/core/restart.ts';
 
 const FORM = 1, FIELDS = ['o', 'h', 'l', 'c', 'v'] as const, HEAD = { o: 0, h: 1, l: 2, c: 3, v: 4 }; export type Field = (typeof FIELDS)[number]; export const INDEX = 'IHSG';
@@ -69,7 +70,10 @@ export class Bars {
   older(t: string): number { const c = this.column(t, 'c'); let after = 0, last = -1; for (let k = c.length - 1; k >= 0; k--) { if (!Number.isFinite(c[k])) continue; if (last >= 0 && last - k - 1 > RESTART_GAP && after < RESTART_HORIZON) { let n = 0; for (let j = 0; j <= k; j++) n += +Number.isFinite(c[j]); return n } after++; last = k } return 0 }
   /** each stock's last close on or before a market day, NaN where it had none yet; a stock that has not traded for `stale` market days by then has none */
   closes(k: number, names: readonly string[], stale = 20): Float64Array { const from = Math.max(0, k - stale), n = k - from + 1, b = new Float64Array(n), D = this.k.days.length; return Float64Array.from(names, t => { const s = this.place.get(t); if (s === undefined || k < 0) return NaN; this.read(bytes(b), ((s * FIELDS.length + HEAD.c) * D + from) * 8); for (let j = n - 1; j >= 0; j--) if (Number.isFinite(b[j])) return b[j]; return NaN }) }
+  /** the same while others are answered: for every stock a piece of its own */
+  async closesLater(k: number, names: readonly string[], stale = 20): Promise<Float64Array> { const from = Math.max(0, k - stale), n = k - from + 1, D = this.k.days.length, out = new Float64Array(names.length).fill(NaN); if (k < 0) return out; await together(names.length, async j => { const s = this.place.get(names[j]); if (s === undefined) return; const b = new Float64Array(n); await this.later(bytes(b), ((s * FIELDS.length + HEAD.c) * D + from) * 8); for (let i = n - 1; i >= 0; i--) if (Number.isFinite(b[i])) { out[j] = b[i]; return } }); return out }
   /** the closes of a stock from a market day to the newest, NaN on a day it has no candle of */
+  async sinceLater(t: string, from: number): Promise<Float64Array> { const D = this.k.days.length, s = this.place.get(t), out = new Float64Array(Math.max(0, D - from)); if (s === undefined) return out.fill(NaN); await this.later(bytes(out), ((s * FIELDS.length + HEAD.c) * D + from) * 8); return out }
   since(t: string, from: number): Float64Array { const D = this.k.days.length, s = this.place.get(t), out = new Float64Array(Math.max(0, D - from)); if (s === undefined) return out.fill(NaN); this.read(bytes(out), ((s * FIELDS.length + HEAD.c) * D + from) * 8); return out }
   /** the market days of a stretch by their week or month, the newest first */
   periods(r: Pick<Range, 'from' | 'to'>, every: 'week' | 'month'): Range[] { return periodsIn(this.k.days, r, every) }
