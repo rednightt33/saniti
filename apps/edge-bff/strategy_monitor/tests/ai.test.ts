@@ -5,7 +5,7 @@ import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
 import { ideaText, launchedOn, strategyText, tradeText } from '../src/ai-copy.ts';
 import { askedOf, passedOn, statsOf, strategyFits, testFits, tradesOf, wholeOf, type Cell } from '../src/ai-stats.ts';
 import { byRule, called, plain } from '../src/ai-words.ts';
-import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
+import { at, btcOf, curves, drawn, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
 import { byTheme, choices, rules, winRate } from '../src/ai-theme.ts';
 import type { AiDecision, AiMeasure, AiOne, AiState, AiStrategy, AiTest } from '../src/ai-types.ts';
@@ -40,6 +40,14 @@ describe('the curves', () => {
     expect(stack([0, 100, 200], [18, 36, 18], 0, 400)).toEqual([0, 100, 200]); const h = [18, 36, 54, 18], t = stack([90, 91, 92, 93], h, 0, 160); t.forEach((y, i) => { expect(y).toBeGreaterThanOrEqual(i ? t[i - 1] + h[i - 1] + 8 : -1e-9); expect(y + h[i]).toBeLessThanOrEqual(160) });
   });
 });
+describe('whose lines are drawn', () => {
+  const run = ai('claude-2', 72, 10900), rest = (trader: string, open: AiOne['open'] = []): AiOne => ({ ...ai(trader, 96, 9000), paused: true, open }), who = (v: readonly AiOne[], w = 'all') => drawn(v, w).map(t => t.trader).join(), p = { ...T.closed[0], status: 'open' as const, enter_at: null };
+  const active = { ...run, paused: false }, other = { ...ai('claude-3', 60, 10000), paused: false };
+  it('those that run; nobody paused: everybody, in their order', () => { expect(who([rest('claude-1'), active, rest('claude-9'), other])).toBe('claude-2,claude-3'); expect(who([active, other])).toBe('claude-2,claude-3') });
+  it('a paused one while its position runs, not for an order that waits', () => { expect(who([rest('claude-1', [p]), active])).toBe('claude-1,claude-2'); expect(who([rest('claude-1', [{ ...p, status: 'entering', enter_at: 5 }]), active])).toBe('claude-2') });
+  it('a paused one that is chosen; all of them paused: all', () => { expect(who([rest('claude-1'), active], 'claude-1')).toBe('claude-1,claude-2'); expect(who([rest('claude-1'), rest('claude-9', [p])])).toBe('claude-1,claude-9'); expect(who([])).toBe('') });
+});
+
 describe('the chart of a decision', () => {
   const n = 600, bars = { ticker: 'CRYPTO:X', decimals: 2, t0: S.now - S.now % 300 - n * 300, step: 300, n, skip: [], o: Array(n).fill(10), h: Array(n).fill(11), l: Array(n).fill(9), c: Array(n).fill(10) };
   const x = { ...T.closed[0], trade_id: 1, decision_id: 7, ticker: 'CRYPTO:X', side: 'short' as const, status: 'closed' as const, entry: 10, first_stop: 11, stop: 10.5, target: 8, exit: 8, ended_by: 'target' as const, result_usd: 50, created_at: S.now - 40_000, entry_at: bars.t0 + 450 * 300, ended_at: bars.t0 + 500 * 300 };
@@ -99,8 +107,8 @@ describe('words and figures', () => {
   });
   it('on which coins a strategy is launched, and on which its signals are only written down', () => {
     const s = { ...T.strategies[0], status: 'active' as const, launched: true, coins: ['CRYPTO:BTC', 'CRYPTO:ETH', 'CRYPTO:RAY'], launched_on: ['CRYPTO:BTC'] }, every = [...s.coins, 'CRYPTO:LIT'];
-    expect(launchedOn(s, every)).toEqual({ on: 'BTC', not: 'ETH, RAY', off: 2 }); expect(launchedOn({ ...s, coins: null }, every)!.not).toBe('ETH, RAY, LIT'); expect(launchedOn({ ...s, launched_on: null }, every)).toBeNull(); expect(launchedOn({ ...s, launched: false }, every)).toBeNull();
-    expect(strategyText('Claude 1', 'x', s, [])).toContain('launched on BTC, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: null }, [])).toContain('launched, written');
+    expect(launchedOn(s, every)).toEqual({ on: 'BTC', not: 'ETH, RAY', off: 2 }); expect(launchedOn({ ...s, coins: null }, every)!.not).toBe('ETH, RAY, LIT'); expect(launchedOn({ ...s, launched_on: null }, every)).toBeNull(); /* held back on every coin: launched all the same, and it says where not */ expect(launchedOn({ ...s, coins: ['CRYPTO:BTC'], launched_on: [] }, every)).toEqual({ on: 'no coin now', not: 'BTC', off: 1 }); expect(launchedOn({ ...s, launched: false }, every)).toBeNull();
+    expect(strategyText('Claude 1', 'x', s, [])).toContain('launched on BTC, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: null }, [])).toContain('launched, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: [] }, [])).toContain('launched on no coin now, written');
   });
   it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));
   it('the deepest fall from a high', () => { expect(drop([100, 120, 90, 130, 117])).toBeCloseTo(-25, 9); expect(drop([1, 2, 3])).toBe(0) });

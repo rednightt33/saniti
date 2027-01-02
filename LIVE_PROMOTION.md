@@ -93,6 +93,9 @@ itself: it is refused there until it is locked, or gets its reason in the script
 5. `BACKTEST_WORKER_*` and `SCREENER_WORKER_*` come off `edge-bff-live`, and their `SHARED` entries out of `scripts/live_branch_services.py`; `railway config pull --force` records it all.
 6. `engine_lock.py` and `live_branch_services.py` both say 0. The proof: the next deploy of the beta leaves the engines' deployment ids as they were.
 
+**Sleep** (EXEC UD1183, the user 2027-01-02). `pattern-worker` and `broker-pnl-worker` sleep; `screener-table-beta` since its install of that day. `screener-table` has the code for it once `live` holds it, and sleeps when `sleepApplication` is set on it, which is part of
+that move: ask it with the go. Then the beta's watcher, which reads the live site's engine at every start of the beta's edge-bff because it does not sleep yet, has to take it to rest as it takes its own (`apps/edge-bff/app/table_health.py`, `self.rests` at the start), or each deploy of the beta wakes it.
+
 Back to before: the source off (the user), then an upload of the engine as its README says; the variables as they were.
 
 **Open now: `alert-worker`** (since 2026-12-30, the user's "A" to UD1055 and "Ok sure" to UD1058, EXEC-COIN-ALERTS: one engine and no copy, since no alert is held on the live site). It is pinned to one commit of `main` (a push does not move it; a deployment asked for by a `commitSha` took the newest commit of `main` all the same on 2026-12-30, so read the deployed commit afterwards: `python3 scripts/engine_lock.py` names it) and reads `terminal-api`; `engine_lock.py` names it until it is locked again, which

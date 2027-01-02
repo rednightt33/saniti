@@ -3,6 +3,7 @@
    an empty date says so, and the popover opens on the period shown (a preset's dates after a preset, never a stale custom
    range). D-01: Alt+B reads the date under the pointer (lw.ts). Alt+B and Custom on the main page need the beta's
    broker_pnl_lab.custom (state S.canCustom); the stock window has its own on both sites (UD126). */
+import { boxPhone } from '../../shared/phone-box.ts';
 import * as M from './model.ts';
 import { S } from './state.ts';
 import { bgClose } from './groups.ts';
@@ -87,9 +88,9 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
   const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
   let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
   const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
-  const pop = document.createElement('div'); pop.className = (o.float ? 'pk pkf' : 'pk') + (k === 'brk' && L ? ' pk-br' : ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
+  const pop = document.createElement('div'); pop.className = (o.float ? 'pk pkf' : 'pk') + (k === 'brk' && L ? ' pk-br' : '') + ' pf-win pf-flush pf-fixed'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
   if (o.float) { pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop) } else (btn.parentNode as HTMLElement).appendChild(pop);
-  pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(title)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(title)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b pf-body"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
   // a window's broker list (`list`): the shared broker row (UD287); the tickers keep their rows
   const rowed = k === 'brk' && !!L, dots = rowed && !!S.u?.classes, prof = new Map(rowed ? (S.u?.profile ?? []).map(b => [b.code, b] as const) : []);
   const paint = () => {
@@ -140,7 +141,7 @@ function floatPicker(pop: HTMLElement, _box: HTMLElement, _kind: string) {
   document.addEventListener('pointerdown', pkGuard, true);
   let d: { id: number; dx: number; dy: number } | null = null;
   pop.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !pkHandle(e.target as Element)) return;
+    if (e.button !== 0 || boxPhone() || !pkHandle(e.target as Element)) return;   // on a phone it comes from below (shared/phone-box.ts)
     e.preventDefault();
     const p = pop.getBoundingClientRect(); d = { id: e.pointerId, dx: e.clientX - p.left, dy: e.clientY - p.top };
     pop.setPointerCapture(e.pointerId); pop.classList.add('drag');
@@ -241,8 +242,8 @@ export function wireStockBox(box: HTMLElement, cur: string, pick: (t: string) =>
 export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) => void, seed = '', host: HTMLElement = btn.parentNode as HTMLElement) {
   closePicker(); btn.setAttribute('aria-expanded', 'true');
   const items = pickItems('tk'), secs = [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort(); let q = seed.trim(), sec = 'all';
-  const pop = document.createElement('div'); pop.className = 'pk pk1'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', W.picker.openStock); host.appendChild(pop);
-  pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${W.picker.searchTicker}" aria-label="${W.picker.searchTicker}"></label><div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div><div class="pk-one" role="listbox"></div>`;
+  const pop = document.createElement('div'); pop.className = 'pk pk1 pf-win pf-flush pf-fixed'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', W.picker.openStock); host.appendChild(pop);
+  pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${W.picker.searchTicker}" aria-label="${W.picker.searchTicker}"></label><div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div><div class="pk-one pf-body" role="listbox"></div>`;
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q)));
     ($('.pk-sec', pop) as HTMLElement).innerHTML = ['all', ...secs].map(sv => `<button type="button" class="${sv === sec ? 'on' : ''}" data-s="${esc(sv)}" aria-pressed="${sv === sec}">${sv === 'all' ? W.picker.allSectors : esc(sv)}</button>`).join('');
@@ -271,7 +272,7 @@ export function cusClose() { if (CUS) { CUS.remove(); CUS = null; return true } 
 export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; to: string } | null, apply: (r: { from: string; to: string }) => void, max?: number, msg?: string) {
   bgClose(); cusClose(); if (dates.length < M.MINW + 1) return;
   const r = btn.getBoundingClientRect(), c = cur ?? { from: dates[Math.max(1, dates.length - 21)], to: dates[dates.length - 1] };
-  CUS = document.createElement('div'); CUS.className = 'pop cusp'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
+  CUS = document.createElement('div'); CUS.className = 'pop cusp pf-win'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
   CUS.addEventListener('click', e => e.stopPropagation());
   const field = (l: string, v: string, id: string) => `<label class="field"><span>${l}</span><input class="inp sm" type="date" value="${v}" min="${dates[1]}" max="${dates[dates.length - 1]}" aria-describedby="${id}-n ${id}-e"></label>`;
   const id = 'cusp' + Math.random().toString(36).slice(2, 7);

@@ -4,6 +4,7 @@
 import { byBrokers } from './own.ts';
 import { condsOf } from './free-parts.ts';
 import type { MeasureAsk } from './measure.ts';
+import type { Reading } from './reading.ts';
 import { notOurs } from './own-words.ts';
 import { presetAsk } from './about.ts';
 import { ownNames } from './names.ts';
@@ -24,7 +25,7 @@ export const MOST = 3, LONGEST_TEXT = 900;
 /** `facts`: the program's sentences about it */
 export interface Thing { id: string; n: string; facts: string[] }
 export interface Example { id: string; t: string; figure: string; of: string }
-export interface Explained { kind: 'explain'; items: { n: string; text: string }[]; /** the catalog's own words, not written again */ plain: boolean; used?: Used }
+export interface Explained { kind: 'explain'; items: { n: string; text: string }[]; /** the catalog's own words, not written again */ plain: boolean; used?: Used; /** what it says of one stock, the program's own (reading.ts): the texts are then of the matter in general */ own?: Reading }
 /** what the screen above used: itself with its words, how each of its figures is worked out, and what was asked about that it does not use */
 export interface Used { ask: Ask; words: Told; how: { n: string; text: string }[]; not: string[] }
 

@@ -7,6 +7,8 @@ export interface DerivApi {
   spot: boolean;
   /** the candles' keys */
   keys: readonly string[];
+  /** the candles' highs, lows and closes, the running one's as they stand */
+  bars: () => { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayLike<number> };
   /** an indicator's own computation, with the contract's figures beside the candles (`B.D`) */
   run: (key: string, params: any, figures: Figures) => any;
   /** computes every such indicator on the chart again; false: none is left, or the chart was built again */
@@ -23,7 +25,7 @@ export interface DerivApi {
 /** EXEC-COIN-ALERTS: what an alert can read of these indicators (lab/deriv/alertOutputs.ts, the list the alert worker reads too); absent in the public build */
 export interface DerivAlerts {
   /** the outputs an alert can read with these settings; [] where the settings leave none (`why`) */
-  outputs: (id: string, params: Record<string, unknown>) => { k: string; label: string; kind: 'value' | 'state' | 'event'; unit: string; positive: boolean; running?: boolean }[];
+  outputs: (id: string, params: Record<string, unknown>) => { k: string; label: string; kind: 'value' | 'state' | 'event'; unit: string; positive: boolean; running?: boolean; /** where it stands in its pane (alertOutputs.ts `pane`) */ height?: readonly [number, number] | null }[];
   has: (id: string) => boolean;
   /** an indicator of a share (lab/shares), read at the close of a day, a week or a month, or (`day`) when the day's broker files are published; `params`: of its settings those its alerts read */
   share: (id: string) => boolean; day: (id: string, output: string) => boolean; params: (id: string, params: Record<string, unknown>) => Record<string, unknown>;

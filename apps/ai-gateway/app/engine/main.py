@@ -8,7 +8,7 @@ no order leaves EDGE. One process works at a time (an advisory lock), so a deplo
    POST /v1/limit            key: {"trader", "calls_per_day"}: the most calls in a day (WIB) for its own reasons
    POST /v1/call             key: {"trader", "message"?}: call it now; {.., "at", "days"?}: at that moment (UTC seconds), and again on those days of the week (1 Monday to 7 Sunday, WIB) at that time
    GET  /v1/replay           key: ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI (replay.py)
-   GET  /v1/entry            key: ?trader=&trade=: what the very way a trade went in made before, on its coin and on all of them, and how its AI weighed it (replay.py entered)
+   GET  /v1/entry            key: ?trader=&trade=: what the very way a trade went in made before, on its coin and on all of them, and how its AI weighed it (replay.py entered); lessons: what its AI wrote of it once it had ended (state.py)
    GET  /v1/talk             key: ?trader=&talk=: its talks with the owner and what was said in one (talk.py)
   POST /v1/say              key: {"trader", "message", "talk"?, "about"?: {"kind": s, e or t, "id"}}: the owner's words in a talk, without its number in a new one, with the strategy, test or trade they have open; the session at work is given them, else one is opened
   POST /v1/uncall           key: {"trader", "id"}: take such a call back
@@ -241,7 +241,7 @@ def create_app(settings=None, engine=None, loop=True):
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
             themes = await state.known_themes(c)
-        return State({'now': int(e.clock()), 'passes': cases.THREE, 'needs': LEAST_SAID, 'coins': coins, 'coins_at': int(max(e.desk.newest.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+        return State({'now': int(e.clock()), 'passes': cases.TWO, 'needs': LEAST_SAID, 'coins': coins, 'coins_at': int(max(e.desk.newest.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params
@@ -334,6 +334,8 @@ def create_app(settings=None, engine=None, loop=True):
         catalog = await e.desk.names()
         async with e.pool.connection() as c:
             got = await entered(c, q['trader'], int(q['trade']), catalog)
+            if got:
+                got['lessons'] = await state.lessons(c, q['trader'], int(q['trade']))
         return State(got, headers={'cache-control': 'no-store'}) if got else bad('There is no such trade.', 404, 'NO_TRADE')
 
     async def uncall(c, trader, b):

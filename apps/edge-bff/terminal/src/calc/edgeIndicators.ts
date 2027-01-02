@@ -332,29 +332,29 @@ F.alpha_price_structure_v2 = def('alpha_price_structure_v2', PS2_OUTS, () => 'HL
    swing candles (layer "swings", Show Confirmed Swing), and the developing swing's label at 50 % (layer "developing",
    Show Developing Swing): one, where the data ends, as the Pine keeps a single label */
 const V2_HIGH = '#f23645', V2_LOW = '#2962ff', V2_HIGH_DEV = 'rgba(242, 54, 69, 0.5)', V2_LOW_DEV = 'rgba(41, 98, 255, 0.5)';
-DRAWINGS.alpha_price_structure_v2 = (B: Bars, p0: Params) => {
-  const p = { ...DEFAULTS.alpha_price_structure_v2, ...p0 }, n = B.C.length, ok = (i: number) => [B.H, B.L, B.C].every(x => Number.isFinite(x[i] as number));
+/** every swing on the candle that made it, and the one being formed, run by run of whole candles: what the labels, the levels of a breakout (calc/breakoutRule.ts) and a price structure's drawing stand on */
+export interface SwingV2 { i: number; price: number; high: boolean }
+export function swingsV2(B: Pick<Bars, 'H' | 'L' | 'C'>, p0: Params): { swings: SwingV2[]; forming: SwingV2 | null } {
+  const p = { ...DEFAULTS.alpha_price_structure_v2, ...p0 }, n = B.C.length, ok = (i: number) => [B.H, B.L, B.C].every(x => Number.isFinite(x[i] as number)), swings: SwingV2[] = []; let forming: SwingV2 | null = null;
   for (const k of ['smi_k_length', 'smi_d_length', 'smi_ema_length']) p[k] = Math.floor(Number(p[k]));
-  const d: Drawing = { marks: [], segments: [], shades: [] };
-  if (!['smi_k_length', 'smi_d_length', 'smi_ema_length'].every(k => p[k] >= 1) || !Number.isFinite(Number(p.smi_threshold))) return d;
-  let last: { i: number; price: number; high: boolean } | null = null;
+  if (!['smi_k_length', 'smi_d_length', 'smi_ema_length'].every(k => p[k] >= 1) || !Number.isFinite(Number(p.smi_threshold))) return { swings, forming };
   for (let s = 0; s < n;) {
     while (s < n && !ok(s)) s++;
     let e = s; while (e < n && ok(e)) e++;
     if (e > s) {
-      const cut = (x: ArrayLike<number | null | undefined>) => Array.from({ length: e - s }, (_, i) => x[s + i] as number);
-      const r = structureV2({ H: cut(B.H), L: cut(B.L), C: cut(B.C) }, e - s, p);
-      const label = (x: SwingEvent, high: boolean) => d.marks!.push({ i: s + x.bar, layer: 'swings', position: high ? 'aboveBar' : 'belowBar',
-        shape: high ? 'arrowDown' : 'arrowUp', color: high ? V2_HIGH : V2_LOW, textColor: '#ffffff', style: 'label', price: x.price, size: 'small',
-        text: high ? 'Swing High' : 'Swing Low' });
-      r.highs.forEach(x => label(x, true));
-      r.lows.forEach(x => label(x, false));
-      last = r.last === null ? null : { i: s + r.last.bar, price: r.last.price, high: r.last.high };
+      const cut = (x: ArrayLike<number | null | undefined>) => Array.from({ length: e - s }, (_, i) => x[s + i] as number), r = structureV2({ H: cut(B.H), L: cut(B.L), C: cut(B.C) }, e - s, p), at = (x: SwingEvent, high: boolean) => ({ i: s + x.bar, price: x.price, high });
+      swings.push(...[...r.highs.map(x => at(x, true)), ...r.lows.map(x => at(x, false))].sort((a, b) => a.i - b.i)); forming = r.last === null ? null : { i: s + r.last.bar, price: r.last.price, high: r.last.high };
     }
     s = e;
   }
-  if (last) d.marks!.push({ i: last.i, layer: 'developing', position: last.high ? 'aboveBar' : 'belowBar', shape: last.high ? 'arrowDown' : 'arrowUp',
-    color: last.high ? V2_HIGH_DEV : V2_LOW_DEV, textColor: '#ffffff', style: 'label', price: last.price, size: 'small', text: last.high ? 'Swing High*' : 'Swing Low*' });
+  return { swings, forming };
+}
+DRAWINGS.alpha_price_structure_v2 = (B: Bars, p0: Params) => {
+  const d: Drawing = { marks: [], segments: [], shades: [] }, { swings, forming } = swingsV2(B, p0);
+  for (const x of swings) d.marks!.push({ i: x.i, layer: 'swings', position: x.high ? 'aboveBar' : 'belowBar', shape: x.high ? 'arrowDown' : 'arrowUp', color: x.high ? V2_HIGH : V2_LOW, textColor: '#ffffff', style: 'label', price: x.price, size: 'small',
+    text: x.high ? 'Swing High' : 'Swing Low' });
+  if (forming) d.marks!.push({ i: forming.i, layer: 'developing', position: forming.high ? 'aboveBar' : 'belowBar', shape: forming.high ? 'arrowDown' : 'arrowUp',
+    color: forming.high ? V2_HIGH_DEV : V2_LOW_DEV, textColor: '#ffffff', style: 'label', price: forming.price, size: 'small', text: forming.high ? 'Swing High*' : 'Swing Low*' });
   d.marks!.sort((a, b) => a.i - b.i);
   return d;
 };

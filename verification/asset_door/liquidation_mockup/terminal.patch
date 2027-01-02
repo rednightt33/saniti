@@ -1,0 +1,178 @@
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/indicators.ts w/apps/edge-bff/terminal/src/app/indicators.ts
+--- o/apps/edge-bff/terminal/src/app/indicators.ts	2027-01-02 10:47:46.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/indicators.ts	2027-01-02 12:30:38.723909456 +0000
+@@ -724,7 +724,7 @@
+   };
+   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
+   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
+-  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
++  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, bars:() => BARS, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+     /* the coin's new futures figures (every 10 s, all of them at once): one indicator between two frames, so the pointer is answered in between (UD1044, ERRORS M1703). Asked again
+        meanwhile, one that waits is computed once, with the newest figures; before the page is shown all of them, for its first picture */
+     again:((life: unknown) => { const due = new Set<any>(), filled = new WeakSet<any>(); let walking = false;
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/lab/deriv/index.ts w/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
+--- o/apps/edge-bff/terminal/src/app/lab/deriv/index.ts	2027-01-02 10:47:46.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/lab/deriv/index.ts	2027-01-02 12:30:38.724153873 +0000
+@@ -13,6 +13,7 @@
+ import { codeText } from '../../../../../shared/instrument-code';
+ import { derivHooks, type DerivApi } from '../../derivHooks';
+ import { entryDef } from './entryDef';
++import { liqDef } from './liqDef';
+ import { inventoryDef } from './inventoryDef';
+ import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS, shareParams } from './alertOutputs';
+ export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
+@@ -36,6 +37,7 @@
+     return c;
+   };
+   const figures = () => contract(api.tf);
++  if (r.key === 'dv_liq_levels') return liqDef(r, base, api as any, contract);
+   if (r.key === 'dv_entry') return entryDef(r, base, api, contract, codeText(api.symbol), amount, pct1);
+   if (/^dv_inventory/.test(r.key)) return inventoryDef(r, base, api, contract, codeText(api.symbol), amount, axis);
+   const last = api.keys.length - 1;
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/lab/deriv/liq.ts w/apps/edge-bff/terminal/src/app/lab/deriv/liq.ts
+--- o/apps/edge-bff/terminal/src/app/lab/deriv/liq.ts	1970-01-01 00:00:00.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/lab/deriv/liq.ts	2027-01-02 12:32:38.517149262 +0000
+@@ -0,0 +1,32 @@
++/* Liquidation Levels, a mock-up's formula (EXEC UD1178): where the exchange would close who came in, if he had this leverage. Every rise of open interest in a row is one long and one short at the row's middle
++   price; every fall takes the same part off all that is still open. A level ends at the candle that reaches it, or when its position is older than asked. What is left is relative: no exchange tells anybody's leverage. */
++export const MARGIN = .005, LEVERAGES = [10, 25, 50, 100] as const;
++export interface LiqRow { t: number; end: number; c: number | null; oi: number | null; xl: number | null; xs: number | null; yl: number | null; ys: number | null }
++export interface Bar { t: number; end: number; h: number; l: number }
++/** one level: its price, when its position came in, the candles it stood on [a, b) (b: n while it stands), what is left of it at the end, in parts of the open interest then */
++export interface Level { side: 0 | 1; lev: number; price: number; t: number; a: number; b: number; w: number; at: (i: number) => number }
++export const levelPrice = (side: 0 | 1, entry: number, lev: number) => side ? entry * (1 + 1 / lev) / (1 + MARGIN) : entry * (1 - 1 / lev) / (1 - MARGIN);
++export function levels(rows: readonly LiqRow[], bars: readonly Bar[], levs: readonly number[], days: number): Level[] {
++  const out: Level[] = [], n = bars.length, kept: number[] = [0], ends: number[] = []; let last: number | null = null, k = 0;
++  const lots: { t: number; end: number; price: number; coins: number; i: number }[] = [];
++  for (const r of rows) { const now = r.c ?? last, up = (r.xl ?? 0) + (r.xs ?? 0), down = (r.yl ?? 0) + (r.ys ?? 0), began = (r.oi ?? 0) - up + down;
++    kept.push(kept[kept.length - 1] + (began > 0 && down > 0 ? Math.log1p(-Math.min(down / began, .999)) : 0)); ends.push(r.end);
++    if (now !== null && up > 0 && r.oi) lots.push({ t:r.t, end:r.end, price:((last ?? now) + now) / 2, coins:up / r.oi, i:kept.length - 1 }); last = now }
++  /* what is left of everything at the end of each candle */
++  const left = bars.map(b => { while (k < ends.length && ends[k] <= b.end) k++; return kept[k] });
++  const first = (t: number) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (bars[m].t >= t) b = m; else a = m + 1 } return a };
++  for (const q of lots) { const a = first(q.end), old = q.t + days * 86400; if (a > n) continue; const at = (i: number) => q.coins * Math.exp(left[Math.min(i, n - 1)] - kept[q.i]);
++    for (const lev of levs) for (const side of [0, 1] as const) { const price = levelPrice(side, q.price, lev); let b = a; while (b < n && bars[b].t < old && (side ? bars[b].h < price : bars[b].l > price)) b++;
++      if (b > a || a === n) out.push({ side, lev, price, t:q.t, a, b:b === n && bars[n - 1].end - q.t <= days * 86400 ? n : b, w:b === n ? at(n - 1) : 0, at }) } }
++  return out;
++}
++export interface Zone { side: 0 | 1; lo: number; hi: number; w: number; from: number; levs: Map<number, number>; t: [number, number] }
++/** the largest zones of a side: round the fullest step of price, as far as it holds half of it, never over another */
++export function zones(all: readonly Level[], side: 0 | 1, n: number, price: number, most: number): Zone[] {
++  const step = price * .0015, bins = new Map<number, number>(), live = all.filter(x => x.side === side && x.b === n && x.w > 0 && Math.abs(x.price / price - 1) < .12); for (const x of live) { const k = Math.floor(x.price / step); bins.set(k, (bins.get(k) ?? 0) + x.w) }
++  const soft = (k: number) => (bins.get(k) ?? 0) * .5 + ((bins.get(k - 1) ?? 0) + (bins.get(k + 1) ?? 0)) * .25, used = new Set<number>(), out: Zone[] = [], keys = [...bins.keys()].sort((a, b) => soft(b) - soft(a));
++  for (const k of keys) { if (out.length >= most) break; if ([-3, -2, -1, 0, 1, 2, 3].some(d => used.has(k + d))) continue; const top = soft(k); let a = k, b = k; while (k - a < 4 && !used.has(a - 2) && soft(a - 1) >= top * .5) a--; while (b - k < 4 && !used.has(b + 2) && soft(b + 1) >= top * .5) b++;
++    for (let i = a; i <= b; i++) used.add(i); const mine = live.filter(x => { const i = Math.floor(x.price / step); return i >= a && i <= b }), levs = new Map<number, number>(); for (const x of mine) levs.set(x.lev, (levs.get(x.lev) ?? 0) + x.w);
++    out.push({ side, lo:a * step, hi:(b + 1) * step, w:mine.reduce((s, x) => s + x.w, 0), from:Math.min(...mine.map(x => x.a)), levs, t:[Math.min(...mine.map(x => x.t)), Math.max(...mine.map(x => x.t))] }) }
++  return out;
++}
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/lab/deriv/liqDef.ts w/apps/edge-bff/terminal/src/app/lab/deriv/liqDef.ts
+--- o/apps/edge-bff/terminal/src/app/lab/deriv/liqDef.ts	1970-01-01 00:00:00.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/lab/deriv/liqDef.ts	2027-01-02 12:32:38.518133334 +0000
+@@ -0,0 +1,26 @@
++/* Liquidation Levels (mock-up, EXEC UD1178) */
++import type { DerivApi } from '../../derivHooks';
++import { rowSeconds, startOf, type Contract } from '../../../data/derivatives';
++import { LEVERAGES, levels, zones, type Bar, type Level, type Zone } from './liq';
++import { LiqPaint, type LiqView } from './liqPaint';
++import { finest, moment } from './period';
++const INPUTS = [
++  { key:'view', label:'View', kind:'select', control:'segment', options:['zones', 'profile', 'heatmap'], labels:{ zones:'Zones', profile:'Profile', heatmap:'Heatmap' }, def:'zones', hint:'Zones: the largest on each side. Profile: every price, at the right. Heatmap: what stood at each candle, and where it ended' },
++  { key:'lev', label:'Leverage', kind:'multi', def:['25', '50', '100'], options:() => LEVERAGES.map(l => ({ id:String(l), label:`${l}x` })), all:() => LEVERAGES.map(String), title:'Leverage', hint:'Assumed, with an equal share each: no exchange tells it' },
++  { key:'days', label:'Opened in the last (days)', kind:'int', def:7, min:1, max:30, hint:'Older positions are left out' },
++  { key:'top', label:'Zones on each side', kind:'int', def:3, min:1, max:6, when:(p: any) => (p.view ?? 'zones') === 'zones' },
++];
++export function liqDef(r: any, base: any, api: DerivApi & { bars: () => any }, contract: (tf: string) => Contract) {
++  const source = finest(api.tf, contract), step = rowSeconds(api.tf), starts = api.keys.map(startOf), n = starts.length, days = api.keys.every(k => k.length <= 10);
++  let memo: { key: string; levels: Level[]; zones: Zone[] } | null = null;
++  const compute = (p: any) => { const out: any = { liq:new Array(n).fill(null) }; if (!api.live || !n) return out; const D = Math.max(1, +p.days || 7), from = starts[0] - D * 86400, c = source(Math.max(from, starts[Math.max(0, n - 1500)] - D * 86400)); out._state = c.state; if (c.state !== 'ready') return out;
++    const B = api.bars(), price = B.C[n - 1], levs = (p.lev ?? ['25', '50', '100']).map(Number), key = [c.tf, c.version, D, levs, p.top, price].join();
++    if (memo?.key !== key) { const bars: Bar[] = starts.map((t, i) => ({ t, end:starts[i + 1] ?? t + step, h:B.H[i], l:B.L[i] })), rows = c.between(starts[Math.max(0, n - 1500)] - D * 86400, Infinity).map(x => ({ ...x, end:x.t + rowSeconds(c.tf) })), L = levels(rows as any, bars, levs, D);
++      memo = { key, levels:L, zones:([0, 1] as const).flatMap(s => zones(L, s, n, price, Math.max(1, +p.top || 3))) } }
++    const most = Math.max(1e-12, ...memo.zones.map(z => z.w));
++    const liq: LiqView = { view:p.view ?? 'zones', levels:memo.levels, zones:memo.zones, n, price, most, write:api.price };
++    return Object.assign(out, { _liq:liq, _lv:{ shape:'combo', s:0, e:n - 1, ents:[], zones:[], names:false, show:true, unit:'Candles', costWord:'', candles:(t: number) => t >= 0 && t < n ? [t, t] : null, day:(t: number) => moment(t, !days, false) } }) };
++  return { ...base, job:undefined, inputs:INPUTS, title:(p: any) => `${r.name} (est., ${(p.lev ?? []).join('/')}x, ${p.days}d)`, noteOnly:true, noteAlways:true, noteClass:'dv-note', view:true, endLabels:true, paint:LiqPaint, compute,
++    note:(_i: number, raw: any) => { const v = raw?._liq as LiqView | undefined; if (!v) return raw?._state === 'loading' ? 'Loading' : 'No futures data for this coin'; const near = (s: 0 | 1) => v.zones.filter(z => z.side === s).map(z => (z.lo + z.hi) / 2).sort((a, b) => Math.abs(a - v.price) - Math.abs(b - v.price))[0], say = (s: 0 | 1, name: string, ink: string) => { const q = near(s); return q === undefined ? '' : `<b style="color:${ink}">${name}</b> ${api.price(q)} (${q < v.price ? '−' : '+'}${Math.abs(100 * (q / v.price - 1)).toFixed(1)}%)` };
++      const both = [say(0, 'longs', '#b45309'), say(1, 'shorts', '#34489c')].filter(Boolean); return both.length ? `Nearest zone: ${both.join(' · ')}` : 'No level is left standing' } };
++}
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/lab/deriv/liqPaint.ts w/apps/edge-bff/terminal/src/app/lab/deriv/liqPaint.ts
+--- o/apps/edge-bff/terminal/src/app/lab/deriv/liqPaint.ts	1970-01-01 00:00:00.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/lab/deriv/liqPaint.ts	2027-01-02 12:34:50.774569220 +0000
+@@ -0,0 +1,53 @@
++/* The drawing of Liquidation Levels (mock-up): bands for the largest zones, bars at the right for every price, or a heatmap of what stood at each candle */
++import { LoadersPaint, type Lv, type LvTip } from '../../loadersPaint';
++import { labelFont, measureLabel } from '../../labelText';
++import { niceStep } from '../../../data/loadersView';
++import type { Level, Zone } from './liq';
++export interface LiqView { view: 'zones' | 'profile' | 'heatmap'; levels: Level[]; zones: Zone[]; n: number; price: number; most: number; write: (v: number) => string }
++export const SIDES = [{ name:'Longs', c:'#f0903a', ink:'#b45309' }, { name:'Shorts', c:'#34489c', ink:'#34489c' }] as const;
++const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
++export const sizeWord = (part: number) => part >= .6 ? 'large' : part >= .3 ? 'medium' : 'small';
++export class LiqPaint extends LoadersPaint {
++  private heat: { of: unknown; step: number; grid: Map<number, Float32Array>[]; top: number } | null = null;
++  get liq(): LiqView | null { return this.lv ? this.inst.raw?._liq ?? null : null }
++  get overVolume() { return false }
++  /* the names stand over the candles: on the candles' own series, as every end label does */
++  private onSeries: any = null;
++  attached(p: any) { super.attached(p); this.onSeries = { paneViews:() => [this.views[1]] }; (this.ctx as any).candle.attachPrimitive(this.onSeries) }
++  detached() { try { (this.ctx as any).candle.detachPrimitive(this.onSeries) } catch { /* the chart is being taken down */ } super.detached() }
++  private pc = (p: number, price: number) => { const d = 100 * (p / price - 1); return `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)}%` };
++  protected under(c: CanvasRenderingContext2D, W: number, H: number) {
++    this.hits = []; const v = this.liq; if (!v) return; const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2; c.save();
++    if (v.view === 'zones') for (const z of v.zones) { const a = this.y(z.hi), b = this.y(z.lo), x = ts.logicalToCoordinate(Math.min(z.from, v.n - 1)); if (a === null || b === null || x === null) continue; const part = z.w / v.most, x0 = Math.max(0, x - half), h = Math.max(3, b - a), S = SIDES[z.side];
++      c.fillStyle = rgba(S.c, .12 + .3 * part); c.fillRect(x0, a, W - x0, h); c.fillStyle = rgba(S.ink, .8); c.fillRect(x0, z.side ? a + h - 1 : a, W - x0, 1);
++      this.hits.push({ x:x0, y:a - 2, w:W - x0, h:h + 4, code:null, tip:() => this.zoneTip(z, v, part) }) }
++    if (v.view === 'profile') this.bars(c, v, W);
++    if (v.view === 'heatmap') this.map(c, v, W, H, ts, half);
++    c.restore();
++  }
++  private zoneTip(z: Zone, v: LiqView, part: number): LvTip { const lev = [...z.levs].sort((a, b) => b[1] - a[1])[0][0], day = (t: number) => this.lv!.day(t), S = SIDES[z.side];
++    return { head:S.name, mark:S.c, note:'would be liquidated here (estimate)', rows:[{ k:'Price', v:`${v.write(z.lo)} – ${v.write(z.hi)}` }, { k:'Size, the largest is 100', v:`${Math.round(100 * part)}` }, { k:'From the price now', v:this.pc((z.lo + z.hi) / 2, v.price) }, { k:'Mostly', v:`${lev}x` }, { k:'Came in', v:day(z.t[0]) + (day(z.t[1]) === day(z.t[0]) ? '' : ` – ${day(z.t[1])}`) }] } }
++  private step(v: LiqView, px: number) { const d = v.price * .01, a = this.y(v.price), b = this.y(v.price + d); return a === null || b === null || a === b ? null : niceStep(px * d / Math.abs(a - b)) }
++  private bars(c: CanvasRenderingContext2D, v: LiqView, W: number) {
++    const step = this.step(v, 7); if (!step) return; const sum = [new Map<number, number>(), new Map<number, number>()], levs = new Map<string, Map<number, number>>(); for (const x of v.levels) if (x.b === v.n) { const k = Math.floor(x.price / step); sum[x.side].set(k, (sum[x.side].get(k) ?? 0) + x.w); const id = `${x.side}|${k}`, m = levs.get(id) ?? levs.set(id, new Map()).get(id)!; m.set(x.lev, (m.get(x.lev) ?? 0) + x.w) }
++    const seen = (k: number) => { const y = this.y(k * step); return y !== null && y > -20 && y < 4000 }, top = Math.max(1e-12, ...sum.flatMap(m => [...m].filter(([k]) => seen(k)).map(x => x[1]))), full = Math.min(280, W * .3);
++    sum.forEach((m, side) => { for (const [k, w] of m) { const t = this.y((k + 1) * step), u = this.y(k * step); if (t === null || u === null) continue; const wide = Math.max(1, w / top * full), h = Math.max(1, Math.round(u) - Math.round(t) - 1), S = SIDES[side];
++      c.fillStyle = rgba(S.c, .45 + .45 * w / top); c.fillRect(W - wide, Math.round(t) + .5, wide, h);
++      this.hits.push({ x:W - Math.max(40, wide), y:t, w:Math.max(40, wide), h:h + 1, code:null, tip:() => ({ head:S.name, mark:S.c, note:'would be liquidated here (estimate)', rows:[{ k:'Price', v:`${v.write(k * step)} – ${v.write((k + 1) * step)}` }, { k:'Size, the largest is 100', v:`${Math.round(100 * w / top)}` }, { k:'From the price now', v:this.pc((k + .5) * step, v.price) }, { k:'Mostly', v:`${[...levs.get(`${side}|${k}`)!].sort((a, b) => b[1] - a[1])[0][0]}x` }] }) }) } });
++  }
++  private map(c: CanvasRenderingContext2D, v: LiqView, W: number, H: number, ts: any, half: number) {
++    const step = this.step(v, 5); if (!step) return;
++    if (this.heat?.of !== v || this.heat.step !== step) { const grid = [new Map<number, Float32Array>(), new Map<number, Float32Array>()]; for (const x of v.levels) { const k = Math.floor(x.price / step), m = grid[x.side]; let r = m.get(k); if (!r) m.set(k, r = new Float32Array(v.n)); for (let i = Math.max(0, x.a); i < x.b; i++) r[i] += x.at(i) }
++      const s: number[] = []; for (const m of grid) for (const r of m.values()) for (let i = Math.max(0, v.n - 400); i < v.n; i++) if (r[i] > 0) s.push(r[i]); s.sort((a, b) => a - b); this.heat = { of:v, step, grid, top:s[Math.floor(s.length * .985)] || 1 } }
++    const { grid, top } = this.heat, r = ts.getVisibleLogicalRange(); if (!r) return; const a = Math.max(0, Math.floor(r.from)), b = Math.min(v.n - 1, Math.ceil(r.to));
++    grid.forEach((m, side) => { for (const [k, row] of m) { const t = this.y((k + 1) * step), u = this.y(k * step); if (t === null || u === null || u < 0 || t > H) continue; const y = Math.round(t), h = Math.max(1, Math.round(u) - y);
++      for (let i = a; i <= b; i++) { const q = Math.min(1, row[i] / top); if (q < .13) continue; let j = i; while (j < b && Math.abs(Math.min(1, row[j + 1] / top) - q) < .03) j++; const x0 = ts.logicalToCoordinate(i) - half, x1 = j === v.n - 1 ? W : ts.logicalToCoordinate(j) + half; c.fillStyle = rgba(SIDES[side].c, .05 + .8 * q ** 1.5); c.fillRect(x0, y, x1 - x0, h); i = j } } });
++  }
++  protected over(c: CanvasRenderingContext2D, W: number, H: number) {
++    const v = this.liq; if (!v) return; const list = (v.view === 'zones' ? v.zones : [0, 1].flatMap(s => v.zones.filter(z => z.side === s).slice(0, 1))).map(z => { const S = SIDES[z.side], mid = (z.lo + z.hi) / 2; const y = this.y(mid), up = y !== null && y < 34, down = y !== null && y > H - 12; return { y:y === null ? null : Math.max(34, Math.min(H - 12, y)), rank:z.w, c:S.ink, t:`${up ? '↑ ' : down ? '↓ ' : ''}${W < 420 ? '' : `${S.name} · `}${sizeWord(z.w / v.most)}${W < 420 ? ' ' : ' · '}${this.pc(mid, v.price)}` } }).filter(t => t.y !== null) as { y: number; rank: number; c: string; t: string }[]; if (!list.length) return;
++    c.save(); const font = labelFont(11); c.font = font; c.textBaseline = 'alphabetic'; /* the largest first; one that has no room beside its own zone is left out */ const taken: number[] = [], at = new Array<number | null>(list.length).fill(null); list.map((t, k) => [t, k] as const).sort((a, b) => b[0].rank - a[0].rank).forEach(([t, k]) => { if (taken.every(y => Math.abs(y - t.y) >= 18)) { taken.push(t.y); at[k] = t.y } });
++    list.forEach((t, k) => { const y = at[k]; if (y === null) return; const m = measureLabel(c, font, t.t), w = Math.ceil(m.w + 10), left = Math.round(W - w - 4), top = Math.round(y - 8); c.fillStyle = t.c; c.beginPath(); c.roundRect(left, top, w, 16, 3); c.fill(); c.fillStyle = '#fff'; c.fillText(t.t, left + 5, top + 8 + (m.asc - m.desc) / 2) });
++    c.restore();
++  }
++}
++export type { Lv };
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/lab/deriv/look.ts w/apps/edge-bff/terminal/src/app/lab/deriv/look.ts
+--- o/apps/edge-bff/terminal/src/app/lab/deriv/look.ts	2027-01-02 10:47:46.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/lab/deriv/look.ts	2027-01-02 12:30:38.724678722 +0000
+@@ -27,7 +27,7 @@
+   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
+   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
+   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
+-  dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:TAKER, dv_taker_spot:TAKER,
++  dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_liq_levels:{ '':['liq'] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:TAKER, dv_taker_spot:TAKER,
+   dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
+   dv_exhaustion:{ Score:['buy', 'sell'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] }, dv_breakout:{ Score:['bar'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] },
+ };
+diff -ruN -x registry.json o/apps/edge-bff/terminal/src/app/loadersPaint.ts w/apps/edge-bff/terminal/src/app/loadersPaint.ts
+--- o/apps/edge-bff/terminal/src/app/loadersPaint.ts	2027-01-02 10:47:46.000000000 +0000
++++ w/apps/edge-bff/terminal/src/app/loadersPaint.ts	2027-01-02 12:30:38.722821871 +0000
+@@ -76,7 +76,7 @@
+     return [...all.filter(e => e.side === 'g'), ...all.filter(e => e.side !== 'g' && !inGroup.has(e.id))];
+   }
+ 
+-  private under(c: CanvasRenderingContext2D, W: number, H: number) {
++  protected under(c: CanvasRenderingContext2D, W: number, H: number) {
+     this.hits = []; const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
+     c.save();
+     if (v.shape === 'combo' || v.shape === 'zone') this.zones(c, v, f.x0, f.x1);

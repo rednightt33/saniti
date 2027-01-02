@@ -38,7 +38,7 @@ export const FORMS: Record<Form, [string, string]> = { value: ['Value', 'The fig
 export const spanOf = (c: Pick<Column, 'p'>): number => Math.max(5, Math.floor(+c.p.ref_len || 300));
 
 /** names where a choice changes what the figure is, and short ones */
-const NAME: Record<string, string> = { 'dv_cvd_futures.Cumulative': 'CVD Futures, total', 'dv_cvd_spot.Cumulative': 'CVD Spot, total', 'dv_funding.Paid rate': 'Funding Paid', 'dv_long_short.Long %': 'Long Accounts', 'dv_long_short.Short %': 'Short Accounts, all', 'dv_long_short.Ratio': 'Long/Short Ratio', 'dv_trap.Long ÷ short': 'Long ÷ Short Trap', 'dv_taker_futures.Buyers %': 'Futures Buyers', 'dv_taker_spot.Buyers %': 'Spot Buyers' };
+const NAME: Record<string, string> = { 'dv_cvd_futures.Cumulative': 'CVD Futures, total', 'dv_cvd_spot.Cumulative': 'CVD Spot, total', 'dv_funding.Paid rate': 'Funding Paid', 'dv_long_short.Long %': 'Long Accounts', 'dv_long_short.Short %': 'Short Accounts, all', 'dv_long_short.Ratio': 'Long/Short Ratio', 'dv_trap.Long ÷ short': 'Long ÷ Short Trap', 'dv_taker_futures.Flow share': 'Futures Flow Share', 'dv_taker_spot.Flow share': 'Spot Flow Share' };
 export const nameOf = (c: Pick<Column, 'key' | 'k' | 'p'>) => NAME[`${c.key}.${c.p.show}`] ?? figureOf(c).name;
 
 const LONGS = new Set(['long', 'buy', 'open_l', 'trap_l', 'took_l']);
@@ -85,10 +85,10 @@ export const ago = (n: number) => n ? `now or up to ${n} ${n > 1 ? 'candles' : '
 export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
   const p = c.p, s = twoSided(c) ? c.side : 'high', or = (a: string, b: string) => s === 'high' ? a : s === 'low' ? b : `${a} or ${b}`, [a, b] = levels(c), away = c.key === 'alpha_price_structure_v2';
   /* a figure of two sides is extreme on its own side alone: a low that is still positive is no extreme low, and the words have to say so (the audit of 2026-12-30, A5) */
-  const mid = middleOf(c.key, figureOf(c).k), own = mid === null ? '' : s === 'both' ? `, each on its own side of ${mid}` : `, and ${or('above', 'below')} ${mid}`;
+  const mid = middleOf(c.key, figureOf(c).k), own = mid === null ? '' : s === 'both' ? `, each on its own side of ${mid}` : `, and ${or('above', 'below')} ${mid}`, net = figureOf(c).k === 'imb' ? 'backed by a net ' : '';      // an imbalance is judged by what it comes to in money (cell.ts)
   switch (kindOf(c.key, p)) {
-    case 'percentile': return away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles${own}`;
-    case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`;
+    case 'percentile': return net + (away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles${own}`);
+    case 'deviation': return net + (away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`);
     case 'bands': return `far more than usual: outside its Bollinger Bands (${p.ref_avg} candles, ${p.ref_sd} standard deviations)`;
     case 'flow': return `more than the ${nth(p.big_pct)} percentile of its last ${p.big_len} candles, while the price moved less than ${p.moved}% of the usual`;
     case 'usual': return `${or('above', 'below')} its usual of ${p.days} days by more than ${p.sd} standard deviations`;

@@ -1,7 +1,7 @@
 /* The broker sums between any two days (src/flows.ts, UD987): against the days added up one by one, and what an update writes: nothing in a round of prices, one block for a new day or for the newest day again (broker data that comes
    during the day), the days from a corrected one on, everything where a class changed. What is in use is never written over. Through the service, and against the catalog's own figures: service.test.ts. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { after, test } from 'node:test';
-import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { ready } from '../src/history.ts'; import { KeptFile } from '../src/kept-file.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-')); after(() => fs.rmSync(root, { recursive: true, force: true })); let made = 0; const home = () => path.join(root, `h${made++}`);
 type Row = [t: string, b: string, i: 0 | 1, m: 0 | 1 | 2, bv: number, sv: number]; const CLS = { AK: 'Institutional-heavy', YP: 'Retail-heavy', ZP: 'Institutional-heavy' } as Record<string, string>;
@@ -39,4 +39,20 @@ test('an update that is stopped leaves the sums as they were, and the next one g
   const { dir, P } = await start(), old = Object.assign(new Pub(), { days: [...P.days] }); P.put(2, 1); P.stop = 4; await assert.rejects(P.update(dir), /the bucket is away/); check(dir, old); P.stop = Infinity; assert.equal((await P.update(dir))!.written, 10); check(dir, P);
   const none = home(); P.stop = 3; await assert.rejects(P.update(none)); assert.throws(() => new Flows(none), /no broker sums/); assert.deepEqual(fs.readdirSync(none), []); P.stop = Infinity; await P.update(none); check(none, P); fs.writeFileSync(path.join(none, 'sums.json'), '{"form":'); assert.equal((await P.update(none))!.whole, true); check(none, P);
   await assert.rejects(updateFlows(home(), P.refs, CLS, async function* (ds) { for (const d of ds.slice(1)) yield dayOf(d, []) }), /was asked for/); assert.equal(await updateFlows(home(), [], CLS, () => { throw new Error('nothing to read') }), null);
+});
+
+test('rows that lie together are one piece of the disk (here the rows of the brokers lie in four places), whoever is asked for; and the sums are those of reading them one by one (ERRORS M2082)', async () => {
+  const { dir, P } = await start(30), F = new Flows(dir), G = new Flows(dir), n = P.days.length, lists = [...F.codes().map(c => [sideOf(c, 'D'), sideOf(c, 'F')]), [rowOf('Regular', 'F')], [rowOf('Regular', ALL)], ['ZZ D'] /* a row nobody has */];
+  // one stock traded on every day, one on every third, one not long enough
+  const own = new Map([[1, Uint8Array.from({ length: n }, (_, k) => +(k % 3 === 0))], [2, Uint8Array.from({ length: n }, (_, k) => +(k > n - 4))]]); let pieces = 0; const kept = (F as any).kept, later = kept.later.bind(kept); kept.later = (...x: any[]) => { pieces++; return later(...x) };
+  for (const [d, k] of [[0, 5], [3, 8], [0, 1]]) { const r = F.ending(d, k)!, days = (F as any).plan(r, d, k, own).days.length; pieces = 0; await F.ahead(lists, r, d, k, own); assert.ok(pieces <= 4 * days, `${pieces} pieces for ${days} days, and ${lists.flat().length * days} rows of a day were asked for`); for (const rows of lists) assert.deepEqual(F.over(rows, d, k, own), G.over(rows, d, k, own), `${rows} ${d} ${k}`) }
+  pieces = 0; const many = lists.slice(0, 4).flat(); await ready({ made: null } as any, () => F.every(many, 5, own)); assert.ok(pieces <= 4 * n, `${pieces} pieces for ${n} days`); assert.deepEqual(F.every(many, 5, own).v, G.every(many, 5, own).v); F.close(); G.close();
+});
+test('what was read of a kept file is given back to the system by itself: in the middle of a long reading, and a while after the last piece (ERRORS M2082)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kept-')), file = path.join(dir, 'x.bin'); fs.writeFileSync(file, Buffer.from(Float64Array.from({ length: 100 }, (_, k) => k).buffer));
+  const counted = (quiet: number): [KeptFile, () => number] => { const f = new KeptFile(file, 300, quiet); let given = 0; f.release = function (this: any) { given++; this.took = 0 }; return [f, () => given] }, [f, given] = counted(60_000); const x = new Float64Array(10); f.read(x, 80); assert.deepEqual([...x.slice(0, 2)], [10, 11]); await f.later(x, 160); assert.deepEqual([...x.slice(0, 2)], [20, 21]); assert.equal(given(), 0, 'the next question finds it there');
+  for (let k = 0; k < 5; k++) await f.later(x, k * 80); assert.equal(given(), 1, 'a long reading does not hold all it read'); const [g, rest] = counted(20); g.read(x, 0); for (let k = 0; k < 500 && !rest(); k++) await new Promise(r => setTimeout(r, 10)); assert.equal(rest(), 1, 'and a quiet one gives the rest back'); await new Promise(r => setTimeout(r, 100)); assert.equal(rest(), 1, 'once'); g.close(); await assert.rejects(f.later(new Float64Array(10), 760), /ends early/); assert.throws(() => f.read(new Float64Array(10), 760), /ends early/); f.close();
+  // no reader of the sums or of the prices has a way of its own to the disk
+  for (const name of ['flows.ts', 'prices.ts']) { const src = fs.readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), cls = src.slice(src.search(/export class (Flows|Bars) /)); assert.doesNotMatch(cls, /readSync|fs\.read\b|readAt|openSync/, name); assert.match(cls, /this\.kept\.(read|later)\(/) }
+  fs.rmSync(dir, { recursive: true });
 });

@@ -8,11 +8,15 @@ import assert from 'node:assert/strict';
 import { brokerColumns } from '../../backtest-worker/tests/lookahead/fixture.ts';
 import { flowRows, tradeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
 import '../../edge-bff/terminal/src/calc/edgeIndicators.ts';
-import { ALERT_OUTPUTS, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
+import { ALERT_OUTPUTS, SHARE_ROWS, TRADE_IDS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareBreakout } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
 import { shareExhaustion } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
+import { shareNet } from '../../edge-bff/terminal/src/app/lab/shares/net.ts';
 import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
+import { tradeFigures } from '../../edge-bff/terminal/src/app/lab/shares/tradeFlow.ts';
+import { lineCondition, lineOps } from '../../edge-bff/terminal/src/app/alertModel.ts';
+import { drawingSeries } from '../../edge-bff/shared/alert-geometry.ts';
 import { aggregateRows } from '../../edge-bff/terminal/src/data/timeframe.ts';
 import { checkConditions } from '../src/conditions.ts';
 import { Evaluator } from '../src/loop.ts';
@@ -28,7 +32,7 @@ const C: number[] = [], H: number[] = [], L: number[] = [], V: number[] = [], ro
 for (let i = 0, p = 1000, way = 1; i < N; i++) { if (rnd() < .12) way = -way; const was = p, r = way * .022 * rnd() + (rnd() - .5) * .03; p = Math.max(200, Math.round(p * (1 + r))); C.push(p); H.push(Math.round(Math.max(p, was) * (1 + .008 * rnd()))); L.push(Math.round(Math.min(p, was) * (1 - .008 * rnd()))); V.push(Math.round(1e6 * (1 + 3 * rnd() * rnd())));
   const worth = p * V[i], net = (rnd() < .12 ? -1 : 1) * Math.sign(r || 1) * worth * .5 * rnd() ** 2 * (rnd() < .1 ? 2 : 1); trade.push({ d: days[i], bv: worth / 2 + net / 2, sv: worth / 2 - net / 2, bl: V[i] / 2, sl: V[i] / 2, bf: 10, sf: 10 });
   for (const b of Object.keys(CLS)) for (const inv of ['Foreign', 'Domestic']) { const x = (rnd() - .5 + way * .2) * worth * .2; rows.push({ d: days[i], b, i: inv, m: 'Regular', bv: Math.max(0, x), sv: Math.max(0, -x), bl: Math.max(0, x) / (100 * p), sl: Math.max(0, -x) / (100 * p) }) } }
-const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as any, at = new Map(days.map((d, i) => [d, i]));
+const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers, FL905: shareNet, ...Object.fromEntries(TRADE_IDS.map(id => [id, tradeFigures(id)])) } as any, at = new Map(days.map((d, i) => [d, i]));
 const defaults = (id: string) => Object.fromEntries(SHARE_ROWS.find(r => r.id === id)!.params.map(q => [q.k, q.def]));
 /** what the page draws of all of it */
 const page = (id: string, p: any) => F[id]({ rows: flowRows(rows, N, d => at.get(d) ?? -1), close: C, high: H, low: L, volume: V, trade: tradeFlow(trade, N, d => at.get(d) ?? -1), classification: CLS }, { ...defaults(id), ...p });
@@ -63,7 +67,7 @@ test('what the prices of a share tell: each output rings at the close of every d
 });
 
 test('what reads the brokers and HAKA/HAKI rings for its own day once both files are there (the brokers alone: once theirs is), however late the second is; no day is lost and none rings twice', async () => {
-  const w = new World(), ways: [string, any][] = [['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }], ['FL904', {}], ['FL904', { days: 20, limit: 70, investors: ['Foreign'] }], ['FL904', { days: 30, limit: 75, scope: 'selected', brokers: ['CC', 'AA'] }]], list: [string, string, any, string[]][] = [];
+  const w = new World(), ways: [string, any][] = [...TRADE_IDS.flatMap(id => [{}, { ref: 'sd', ref_sd_len: 20 }, { window: 3, ref: 'pctl', ref_pct: 80 }].map(p => [id, p] as [string, any])), ['FL58', { show: 'net', window: 1, ref: 'sd', ref_sd: 2, ref_sd_len: 100 }], ['FL58', { show: 'share', ref: 'avg' }], ['FL61', { level: 1, window: 2 }], ['FL905', { window: 1, usual_len: 20 }], ['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }], ['FL904', {}], ['FL904', { days: 20, limit: 70, investors: ['Foreign'] }], ['FL904', { days: 30, limit: 75, scope: 'selected', brokers: ['CC', 'AA'] }]], list: [string, string, any, string[]][] = [];
   for (const [id, p] of ways) { const raw = page(id, p); for (const o of ALERT_OUTPUTS[id]) if (o.day && (!o.when || o.when({ ...defaults(id), ...p }))) list.push([id, o.k, p, marked(id, o.k, p, raw)]) }
   w.price = w.broker = w.trades = FROM + 1; w.now = evening(FROM); const tests = list.map(([id, k, p]) => { const kind = ALERT_OUTPUTS[id].find(o => o.k === k)!.kind; return kind === 'event' ? rings(ref(id, k, p)) : above(ref(id, k, p), kind === 'value' ? 0 : .5) });
   w.feed(tests.map((t, i) => alert(i, t, 'bar'))); await w.read(); const got = list.map(() => [] as string[]); let early = 0;
@@ -109,4 +113,31 @@ test('with a second condition: read with the day\'s files, all of it on that day
   for (const back of ['T17:00:00+07:00', 'T21:00:00+07:00']) { const w = new World(); w.price = w.broker = w.trades = hit; w.now = evening(hit - 1); w.feed(both); await w.read(); w.price = w.broker = w.trades = hit + 1; w.now = evening(hit, back); const f = await w.read(); assert.deepEqual(f.map(x => [+x.alert_id.slice(2), x.data_date, !!x.log_only]).sort(), [[1, days[hit], false], [2, days[hit], false], [3, days[hit], false]], back) }
   /* what holds or happens tells no figure */
   const w = new World(); w.price = w.broker = w.trades = hit; w.now = evening(hit - 1); w.feed([both[2], alert(5, above(ref('FL903', 'took_l'), 0), 'bar')]); await w.read(); for (let i = hit; i < hit + 6; i++) { w.price = w.broker = w.trades = i + 1; w.now = evening(i); for (const x of await w.read()) if (+x.alert_id.slice(2) === 3) assert.deepEqual([x.values.value, x.values.target], [null, null]); else assert.ok(x.values.value! > 0) }
+});
+
+/* EXEC-TRADE-FLOW-IND UD641: every basic condition on every figure of a Trade Flow indicator, and a horizontal line in its pane, is taken and read; the limits a setting has are refused by name */
+test('every basic condition on a Trade Flow figure, a line drawn in its pane included, is taken and read (UD641)', async () => {
+  const conds: any[] = [], line = { type: 'horizontal-line', points: [{ time: days[300], price: 1 }], style: {} };
+  for (const id of TRADE_IDS) for (const o of ALERT_OUTPUTS[id]) if (o.kind === 'value' && (!o.when || o.when({ ...defaults(id), show: 'imb' }))) { const source: any = ref(id, o.k);
+    for (const x of lineOps(source, o.unit)) if (!x.off || /percent move/.test(x.off)) conds.push(lineCondition({ source, op: x.op, target: { value: 1 }, upper: { value: 2 }, lower: { value: -2 }, amount: 1, bars: 3 }));
+    conds.push(lineCondition({ source, op: 'crosses', target: ref(id, o.k, { window: 9 }) as any }), { kind: 'drawing', subject: source, op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h' }, geometry: line }) }
+  const w = new World(); w.now = evening(N - 1); w.feed(conds.map((c, i) => ({ alert_id: ID(i), ticker: 'AAAA', timeframe: '1D', trigger: 'bar', state: null, conditions: [c] }))); const r = await w.ev.cycle(); assert.deepEqual([r!.alerts, r!.read, r!.failed], [conds.length, conds.length, 0]); assert.ok(conds.length > 100, String(conds.length));
+  assert.deepEqual(w.sites.alerts('beta').filter(a => a.blind).map(a => a.alert_id), [], 'each has a figure on the newest day');
+  const says = (x: any) => x.ok ? 'ok' : x.error.message, ask = (test: any, timeframe = '1D') => validateBody({ ticker: 'AAAA', timeframe, conditions: [{ kind: 'test', test }] }) as any;
+  const a = ask(above(ref('FL58', 'net'), 0)); assert.deepEqual([a.ok, a.reads_flow, a.reads_bars], [true, true, false]); assert.match(says(ask(above(ref('FL58', 'value_out'), .5))), /no "value_out"/); assert.equal(says(ask(above(ref('FL58', 'value_out', { ref: 'sd' }), .5))), 'ok'); assert.match(says(ask(above(ref('FL58', 'value_above', { ref: 'sd', show: 'value' }), .5))), /no "value_above"/);
+  for (const [p, why] of [[{ show: 'moon' }, /show is one of imb, share, value, net/], [{ window: 251 }, /window is a whole number from 1 to 250/], [{ plot: 'line' }, null], [{ boards: ['Regular'] }, /no setting "boards"/]] as [any, RegExp | null][]) why ? assert.match(says(ask(above(ref('FL58', 'net', p), 0))), why) : assert.equal(says(ask(above(ref('FL58', 'net', p), 0))), 'ok');
+});
+
+/* ERRORS M2073 (the user 2027-01-02, of a line drawn in the Trade Flow pane: "crossing alert = alert akan trigger?"): a line is judged at the height the figure is drawn at, and told as the figure it is */
+test('a line drawn in a pane rings when the drawn figure crosses it, in every view; what was sold below zero, a part of a hundred around its middle', async () => {
+  const views: [string, string, any, [number, number]][] = [['FL58', 'net', { show: 'net' }, [1, 0]], ['FL58', 'imb', { show: 'imb' }, [1, 0]], ['FL58', 'share', { show: 'share' }, [1, 0]], ['FL58', 'sell', { show: 'value' }, [-1, 0]], ['FL59', 'down', {}, [1, 0]], ['FL903', 'took_s', {}, [-1, 0]], ['FL904', 'lost_pct', {}, [1, -50]]], asked: any[] = [], wants: { days: string[]; v: (number | null)[]; line: (number | null)[]; height: number[]; name: string }[] = [];
+  for (const [id, k, p, height] of views) { const o = ALERT_OUTPUTS[id].find(x => x.k === k)!, all = { ...defaults(id), ...p }, v = o.from(page(id, p), all), at = v.map(x => x === null ? null : height[0] * x + height[1]); assert.deepEqual(o.pane ? o.pane(all) : [1, 0], height, `${id} ${k}`);
+    const some = at.slice(FROM).filter((x): x is number => x !== null).sort((a, b) => a - b); for (const y of [some[some.length >> 1], some[some.length >> 2]]) for (const geometry of [{ type: 'horizontal-line', points: [{ time: days[FROM], price: y }], style: {} }, { type: 'trend-line', points: [{ time: days[FROM - 60], price: y }, { time: days[FROM], price: y + (some[Math.floor(some.length * .6)] - y) / 7 }], style: {} }]) { const line = drawingSeries(geometry as any, days)!.value as (number | null)[];
+      for (const op of ['crosses_above', 'crosses_below']) { const want = days.filter((_, i) => { if (i <= FROM + 1) return false; const [a, b, L, M] = [at[i - 1], at[i], line[i - 1], line[i]]; return a !== null && b !== null && Number.isFinite(L) && Number.isFinite(M) && (op === 'crosses_above' ? a <= L! && b > M! : a >= L! && b < M!) });
+        wants.push({ days: want, v, line, height, name: `${id} ${k} ${geometry.type} ${op}` }); asked.push({ ...alert(asked.length, {}, 'bar'), conditions: [{ kind: 'drawing', subject: ref(id, k, p), op, drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h', ...(height[0] === 1 && !height[1] ? {} : { height }) }, geometry }] }) } } }
+  const w = new World(), got = asked.map(() => [] as string[]); w.price = w.broker = w.trades = FROM + 2; w.now = evening(FROM + 1); w.feed(asked); await w.read();
+  for (let i = FROM + 2; i < N; i++) { w.price = w.broker = w.trades = i + 1; w.now = evening(i); for (const f of await w.read()) { const n = +f.alert_id.slice(2), { v, line, height } = wants[n], j = days.indexOf(f.bar_time), near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * (1 + Math.abs(b)); got[n].push(f.bar_time);
+    assert.ok(near(f.values.value as number, v[j]!), 'told as the figure it is'); assert.ok(near(height[0] * (f.values.target as number) + height[1], line[j]!), 'and the line in the same unit') } }
+  wants.forEach((x, n) => assert.deepEqual(got[n], x.days, x.name)); assert.ok(wants.flatMap(x => x.days).length > 1000 && wants.filter(x => !x.days.length).length < 5, String(wants.map(x => x.days.length)));
+  const bad = validateBody({ ticker: 'AAAA', timeframe: '1D', conditions: [{ kind: 'drawing', subject: ref('FL58', 'net'), op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h', height: [0, 50] }, geometry: { type: 'horizontal-line', points: [{ time: days[9], price: 1 }] } }] }) as any; assert.match(bad.error.message, /height is where the figure stands/);
 });

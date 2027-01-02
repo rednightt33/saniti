@@ -25,13 +25,25 @@ def record(closed):
     return {'trades': len(r), 'won': sum(1 for v in r if v > 0), 'average_r': sum(r) / len(r) if r else None, 'profit_factor': won / lost if lost > 0 else None}
 
 
-def trade_out(t, names, why):
+def trade_out(t, names, why, learned={}):
     out = {k: t[k] for k in ('trade_id', 'decision_id', 'ticker', 'side', 'status', 'tested', 'risk_pct', 'hold_hours', 'near_stop_pct', 'near_target_pct', 'enter_at', 'entry', 'quantity', 'risk_usd', 'leverage', 'stop', 'first_stop', 'target', 'price', 'exit', 'ended_by', 'result_usd', 'result_r')}
     out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), enter_until=secs(t['enter_until']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None, why=why.get(t['trade_id']))
     if t['status'] == 'open':
         out['result_usd'] = open_value(t['side'], t['quantity'], t['entry'], t['price'], t['funding_usd'])
         out['result_r'] = out['result_usd'] / t['risk_usd']
+    if t['status'] == 'closed':
+        out['learned'] = learned.get(t['trade_id'])
     return out
+
+
+async def learned_of(c, trader):
+    """{trade: why it ended so and when that was written, by its own AI, the newest of it}. The words are read when the trade is opened (main.py get_entry)"""
+    return {r['trade_id']: {'cause': r['cause'], 'at': secs(r['created_at'])} for r in await rows(c, 'SELECT DISTINCT ON (trade_id) trade_id, cause, created_at FROM ai_trader.note WHERE trader = %s AND trade_id IS NOT NULL ORDER BY trade_id, note_id DESC', trader)}
+
+
+async def lessons(c, trader, trade_id):
+    """what the AI of a trade wrote of it once it had ended, the oldest first: it looks again some days later"""
+    return [{'cause': r['cause'], 'text': r['text'], 'at': secs(r['created_at'])} for r in await rows(c, 'SELECT cause, text, created_at FROM ai_trader.note WHERE trader = %s AND trade_id = %s ORDER BY note_id', trader, trade_id)]
 
 
 def measured(c, v, catalog):
@@ -111,13 +123,44 @@ async def wholes(c, ids):
     return {r['strategy_id']: whole(r['sums'] or {}) for r in await rows(c, "SELECT r.strategy_id, (SELECT jsonb_object_agg(k, v -> 'sums') FROM jsonb_each(r.figures -> 'coins') x(k, v)) AS sums FROM ai_trader.replay r WHERE r.strategy_id = ANY(%s) AND r.figures IS NOT NULL", ids)}
 
 
+def stands(s, met, extreme):
+    """whether a strategy runs, and if not, what keeps it from it (the user 2027-01-02: "harus di-remark bahwa strategi ini di hold oleh AI atau tidak"). `met`: the coins it passes on by EDGE's count; `extreme`: whether it holds the extreme a launch asks for"""
+    if s['status'] != 'active':
+        return 'retired'
+    return 'launched' if s['launched'] else 'stopped' if s['held_by'] == 'owner' else 'held' if met and extreme else 'not_passed'
+
+
+def made(rows):
+    """{n, ended, won, sum_r} of trades, or of signals that were followed as if they had been taken"""
+    ended = [r['result_r'] for r in rows if r['result_r'] is not None]
+    return {'n': len(rows), 'ended': len(ended), 'won': sum(v > 0 for v in ended), 'sum_r': round(sum(ended), 2)}
+
+
+async def two_counts(c, trader, strategies, closed, alive, together, acc, catalog):
+    """{the name of a strategy: how it stands, the trades it made, and what it would have made had it been launched}: the signals its rule gave while it was not, on the coins it passes on (where it passes on none: on all), each followed by
+    EDGE to its stop, target or time (study.py). Of earlier versions only those with the same rule. It counts every signal as taken, whatever else stood open"""
+    newest, by_id, out = {}, {s['strategy_id']: s for s in strategies}, {}
+    for s in strategies:
+        newest.setdefault(s['name'], s)
+    left = await rows(c, "SELECT strategy_id, ticker::text AS ticker, CASE WHEN ended_by IS NOT NULL THEN result_r END AS result_r FROM ai_trader.signal WHERE trader = %s AND answer = 'passed' AND why_not = 'not_launched' AND strategy_id IS NOT NULL", trader)
+    for name, s in newest.items():
+        met = (together.get(s['strategy_id']) or {}).get('met') or []
+        extreme = not acc['must_extreme'] or not catalog or bool(s['entry'] and alarms.extremes(s['entry'], catalog))
+        how = stands(s, met, extreme)
+        same = lambda i: by_id[i]['name'] == name and alarms.same_test(by_id[i]['entry'], s['entry'])      # noqa: E731, B023
+        would = [g for g in left if g['strategy_id'] in by_id and same(g['strategy_id']) and (not met or g['ticker'] in met)]
+        out[name] = {'stands': how, 'held_because': s['held_because'], 'no_extreme': how == 'not_passed' and bool(met) and not extreme, 'actual': made([{'result_r': t['result_r'] if t['status'] == 'closed' else None} for t in (*closed, *alive) if t['strategy_id'] in by_id and by_id[t['strategy_id']]['name'] == name]),
+                     'if_launched': made(would) if how in ('held', 'stopped', 'not_passed') and s['entry'] else None}
+    return out
+
+
 async def of(c, trader, desk, late, catalog=None):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
         return None
     acc, now = acc[0], desk.now()
     eng = (await rows(c, 'SELECT * FROM ai_trader.engine WHERE trader = %s', trader))[0]
-    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, launched_on, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
+    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, launched_on, rules, reason, experiments, entry, hold_hours, held_by, held_because, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
     # what the rule a strategy uses made in its tests, on the coins the strategy runs on: a test tries more coins than that, and its own figures are those of its first rule (ERRORS M1720)
     own = {}
@@ -161,15 +204,16 @@ async def of(c, trader, desk, late, catalog=None):
     behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]          # its candles are there and it is not followed; candles that stop coming: `late`
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     why = await reasons(c, trader, now, catalog, [t['trade_id'] for t in closed[:WHY_SHOWN]])
-    live = [trade_out(t, names, why) for t in alive]
+    live, learned = [trade_out(t, names, why) for t in alive], await learned_of(c, trader)
     # the newest version of each, and beside them the ones a trade went in by: a strategy changes, and the rules of today are not those the trade was opened with
     newest, went_in = {}, {t['strategy_id'] for t in (*alive, *closed[:CLOSED])}
     for s in strategies:
         newest.setdefault(s['name'], s['strategy_id'])
     together = await wholes(c, [s['strategy_id'] for s in strategies if s['status'] == 'active' and s['strategy_id'] in newest.values()])
-    # as it goes in now: the coins it is held back on are not among them, and one that is left with none goes in nowhere
+    # as it goes in now: the coins it is held back on are not among them; none left: an empty list, it is launched all the same
     on = {s['strategy_id']: alarms.goes_on(s, desk.held_back.get(s['strategy_id']), desk.coins) for s in strategies}
-    as_read = lambda s: {'launched': s['launched'] and on[s['strategy_id']] != [], 'launched_on': on[s['strategy_id']] or None, **{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
+    counts = await two_counts(c, trader, strategies, closed, alive, together, acc, catalog)
+    as_read = lambda s: {**(counts[s['name']] if s['strategy_id'] in newest.values() else {}), 'launched_on': on[s['strategy_id']], **{k: s[k] for k in ('name', 'version', 'status', 'launched', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'unopened': shut and {k: secs(v) for k, v in shut.items()}, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
@@ -186,7 +230,7 @@ async def of(c, trader, desk, late, catalog=None):
         # when the account began, and BTC's price at that moment (its first row is written then, under the hour it is in): the points are of 90 days
         'began': next(([secs(acc['created_at']), p['btc']] for p in await rows(c, 'SELECT btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
-        'open': live, 'closed': [trade_out(t, names, why) for t in closed[:CLOSED]],
+        'open': live, 'closed': [trade_out(t, names, why, learned) for t in closed[:CLOSED]],
         'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'by_edge': bool(d.get('by_edge')), 'trade': d['became'], 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,

@@ -7,9 +7,10 @@
    Each check is held against what was written for this question alone, never against what the answer above brings along. */
 import { slipOf, unset, type Cat, type Said } from './chat.ts';
 import { buyersIn, codesIn } from './gives.ts';
-import { inDigits, manyIn } from './said-in.ts';
+import { inDigits, lengthIn, manyIn } from './said-in.ts';
+import { DAY } from './keys.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
-import { lengthOf, settingsIn, sumsOf } from './sums.ts';
+import { LONG, isTime, lengthOf, settingsIn, sumsOf } from './sums.ts';
 import { nearestOf } from './exact.ts';
 
 /** what a check is told as where nothing asks for it again: `w`, the words of the question it is about */
@@ -41,13 +42,20 @@ export function inUnits(q: string, a0: Ask, cat: Cat, language: 'id' | 'en'): As
 
 type Figure = { i?: unknown; set?: string[] | null; broker?: string | null };
 /** the choice of an indicator that reads one broker by its code */
-const oneOf = (cat: Cat, x: Figure | null | undefined): { k: string; l: string; t: string } | null => { const i = cat.indicators.find(y => y.id === String(x?.i ?? '').trim()); for (const p of i?.p ?? []) { const o = p.o.find((o: any) => o.b); if (o) return { k: p.k, l: p.l, t: o.t } } return null };
+const oneOf = (cat: Cat, x: Figure | null | undefined): { k: string; l: string; t: string } | null => { const i = cat.indicators.find(y => y.id === String(x?.i ?? '').trim()); for (const p of i?.p ?? []) { const o = p.sum ? undefined : p.o.find((o: any) => o.b); if (o) return { k: p.k, l: p.l, t: o.t } } return null };
 const FEW = /^\s*(?:who|group)\s*=\s*(?:foreign|domestic)/i, CLIENTS = /^\s*clients\s*=\s*(?:foreign|domestic)/i;
 /** "Broker ZP-F" with "clients=Foreign" and no broker: whose clients they are said, and the broker left out. The question names one and only one, so it is that one */
 export function brokered(said: Said, q: string, S: Screener, cat: Cat): Said {
   const codes = codesIn(q, S), t = said.table, all: (Figure | null | undefined)[] = [...(said.conditions ?? []), said.rank, ...(t?.figures ?? []), ...(said.columns ?? []), said.measure?.figure, ...(said.like?.figures ?? [])]; if (codes.length !== 1 || all.some(x => x?.broker)) return said; let n = 0;
   const of = <T extends Figure | null | undefined>(x: T): T => { const o = oneOf(cat, x), set = x?.set ?? []; if (!x || !o || !Array.isArray(set)) return x; const who = set.find(y => [o.k, o.l].some(k => String(y).split('=')[0].trim().toLowerCase() === k.toLowerCase())), one = who !== undefined && String(who).split('=')[1]?.trim().toLowerCase() === o.t.toLowerCase(); if (!one && !(set.some(y => CLIENTS.test(String(y))) && (who === undefined || FEW.test(String(who))))) return x; n++; return { ...x, broker: codes[0], set: set.filter(y => y !== who) } };
   const out = { ...said, conditions: said.conditions?.map(of), ...(said.rank ? { rank: of(said.rank) } : {}), ...(t ? { table: { ...t, figures: t.figures?.map(of) } } : {}), ...(said.columns ? { columns: said.columns.map(of) } : {}), ...(said.measure?.figure ? { measure: { ...said.measure, figure: of(said.measure.figure) } } : {}), ...(said.like?.figures ? { like: { ...said.like, figures: said.like.figures.map(of) } } : {}) } as Said; return n ? out : said;
+}
+/** What brokers did is known by the day, so a week of it is 5 days and a month 20: "KZ beli on weekly basis" came as weekly candles, or as "window=1 week", and was refused (ERRORS M1976). A length of its own stands; on weekly candles "within 2" is two weeks */
+export function byDays(said: Said, S: Screener, cat: Cat): Said {
+  let n = 0; const of = <T extends any>(x0: T): T => { const x = x0 as any, i = x && typeof x === 'object' ? cat.indicators.find(y => y.id === String(x.i ?? '').trim()) as any : null, time = i?.p.find((q: any) => isTime(q)) ?? i?.p.find((q: any) => q.o.length > 1 && q.o.every((o: any) => lengthIn(o.t) !== null)); if (!time || !S.ofBrokers({ i: i.id })) return x0; const set: unknown[] = Array.isArray(x.set) ? x.set : [], at = set.findIndex(y => [time.k, time.l].some((k: string) => String(y).split('=')[0].trim().toLowerCase() === k.toLowerCase())), word = at < 0 ? null : String(set[at]).split('=').slice(1).join('=').replace(/\*|\{[^}]*\}/g, '').trim(), long = x.tf in LONG ? { weekly: 5, monthly: 20 }[x.tf as 'weekly'] : null;
+    const near = (d: number | null) => d === null ? -1 : time.o.findIndex((o: any) => { const y = lengthIn(o.t); return y !== null && Math.abs(y - d) <= 0.05 * d }), known = word !== null && time.o.some((o: any) => o.t.toLowerCase() === word.toLowerCase()), own = word === null ? null : lengthIn(word), to = long !== null && (own === null || own <= 1) ? near(long) : !known && word !== null && /week|minggu|pekan|month|bulan|year|tahun/i.test(word) ? near(own) : -1; if (to < 0 && long === null) return x0;
+    n++; return { ...x, ...(long !== null ? { tf: DAY, ...(Number.isInteger(x.within) ? { within: x.within * long } : {}) } : {}), ...(to >= 0 ? { set: [...set.filter((_, k) => k !== at), `${time.k}=${time.o[to].t}`] } : {}) } };
+  const t = said.table, out = { ...said, conditions: said.conditions?.map(of), ...(said.rank ? { rank: of(said.rank) } : {}), ...(t ? { table: { ...t, figures: t.figures?.map(of) } } : {}), ...(said.columns ? { columns: said.columns.map(of) } : {}), ...(said.measure?.figure ? { measure: { ...said.measure, figure: of(said.measure.figure) } } : {}) } as Said; return n ? out : said;
 }
 /** A broker the question names as one ("broker ZP", "ZP-F"), and no part of the answer holds */
 export function lostBroker(q: string, held: unknown, S: Screener): Refused | null {

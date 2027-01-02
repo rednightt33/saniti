@@ -2,11 +2,11 @@
    column beside it. A column the table shows by itself is ticked and can be taken away. */
 import { rankSearch, searchCache } from '../../shared/indicator-search.ts';
 import type { ColTold, Figure, Own } from '../../shared/screen-columns.ts';
-import type { Col } from './api.ts';
+import type { Adds, Col } from './api.ts';
 import { esc, svg } from './view.ts';
 
 type Pick = { own: Own } | Figure;
-export interface ColMenu { groups: { g: string; xs: { t: string; w?: string; c: Pick }[] }[]; more: { n: string; s: string; y: string[]; sub: string; c: Pick }[] }
+export interface ColMenu { groups: { g: string; xs: { t: string; w?: string; c: Pick }[] }[]; more: { n: string; s: string; y: string[]; sub: string; c: Pick }[]; /** what the "+" beside the chips offers (add.ts) */ adds?: Adds }
 /** the most columns there are ticks for, as the service takes them (screen.ts MAX_FIGURES) */
 export const MOST = 12;
 const keyOf = (c: Pick | Col): string => 'own' in c ? c.own : JSON.stringify([c.i, c.f, c.p, c.br || '', c.tf ?? 'daily', c.sh ?? 0, c.dates ?? null]);

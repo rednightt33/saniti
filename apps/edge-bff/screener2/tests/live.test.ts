@@ -17,6 +17,9 @@ describe('what is sent', () => {
     expect(wire({ ...ask, conds: [cond({ g: 'g1' })], uni: { ...ask.uni, not: { idx: ['LQ45'] } } })).toMatchObject({ conds: [{ g: 'g1' }], uni: { not: { idx: ['LQ45'] } } });
     // every other field of a condition goes with it, one that is added later too: left out in silence, the answer would be to another question (ERRORS M1517)
     const all = { ...cond({ g: 'g1', past: 'sd', avg: { k: 'all', n: '' } }), later: 1 } as Cond; expect(Object.keys(all).filter(k => !(k in wire({ ...ask, conds: [all] }).conds[0]))).toEqual(['on', 'td']);
+    // and every part of the screen itself: its columns were left out from the day there were any, so none ever came back (ERRORS M2038)
+    const whole = { ...ask, shape: 'x', cols: [{ i: 'I13', f: 'n1', p: { period: 2 } }], later: 1 } as Ask; expect(Object.keys(whole).filter(k => !(k in wire(whole)))).toEqual([]);
+    reply = () => Response.json({ rows: [], cols: [] }); await (await mod()).api.screen(whole); expect(JSON.parse(sent.at(-1)!.init.body).cols).toEqual([{ i: 'I13', f: 'n1', p: { period: 2 } }]);
   });
   it('writes a time in WIB, and nothing for one it cannot read', async () => { const { wib } = await mod(); expect(wib('2026-12-24T00:42:21Z')).toBe('24 Dec, 07:42 WIB'); expect(wib('')).toBe('') });
 });

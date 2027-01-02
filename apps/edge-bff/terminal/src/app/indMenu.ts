@@ -72,7 +72,8 @@ export function menuItems(indReg: any[], flowReg: { families: string[]; indicato
   if (have.has('V')) out.splice(vol < 0 ? out.length : vol, 0, { id:'VOL', name:'Volume', group:'Volume', kind:'Base', place:'Panel', unit:'shares',
     tip:'Batang volume transaksi harian di bagian bawah chart harga.' });
   const noFlow = !have.has('flow');
-  for (const f of flowReg.families) for (const r of flowReg.indicators.filter(x => x.family === f))
+  /* a family the list does not name comes after the others: an entry under one was left out of the window and its search without a word (ERRORS M1979) */
+  for (const f of new Set([...flowReg.families, ...flowReg.indicators.map(x => x.family as string)])) for (const r of flowReg.indicators.filter(x => x.family === f))
     if (!MENU_HIDDEN.has(r.id) && (noFlow || fits(needsOf({ flow:true, single:oneSecurity(r) }), have))) out.push({ ...(noFlow ? { na:NO_FLOW } : {}), id:r.id, name:r.name, group:f, kind:'Flow', place:flowPlace(r.place), unit:r.unit || '', tip:r.tip || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r) });
   return out;
 }
@@ -131,7 +132,7 @@ function visibleAll(items: MenuItem[], group: string, query: string, favs: Set<s
     option label, a list of every option "All", a token default its plain words */
 export function defaultsText(id: string, indReg: any[], flowReg: { indicators: any[] }): string {
   const tech = indReg.find(r => r.id === id);
-  if (tech) return readParams(tech.key, tech.params || []).filter((q: any) => q.type !== 'fixed').map((q: any) => `${q.label} ${Array.isArray(q.def) ? q.def.join(', ') : q.def}`).join(' · ');
+  if (tech) return readParams(tech.key, tech.params || []).filter((q: any) => q.type !== 'fixed' && !q.drawn).map((q: any) => `${q.label} ${Array.isArray(q.def) ? q.def.join(', ') : q.def}`).join(' · ');
   const flow = flowReg.indicators.find(r => r.id === id);
   if (!flow) return '';
   return (flow.params || []).filter((q: any) => q.kind !== 'fixed' && q.default !== undefined && q.default !== '' && q.default !== '-').map((q: any) => {

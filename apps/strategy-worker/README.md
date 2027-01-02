@@ -43,6 +43,24 @@ Each step is `scripts/strategy/ai_strategy.sh '<params>' <log>` from the reposit
 Other coins or another name: ADD again with the version that stands there. The AI's newer version: `{"mode": "REMOVE", "setup": "ai_354"}` (open trades keep their stop and target), then ADD. What stands there: `{"mode": "LIST"}`.
 The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and shut (`strategy_added.WINDOW`) until its phase comes (FUTURE_PLAN.md).
 
+**A strategy from a file** (UD1170, the user 2027-01-01, with ten of their own research for HYPE): `scripts/strategy/rules/rp_<number>.json` holds `setup` (`rp_` and the number), `trader` and `name` (whose, and what the research calls it), `version`, `title` (18 letters at most), `remark` (what the page writes beside it, 60 at most), `hold_hours`, `coins` and
+`entry`, a rule as `apps/asset-indicator-worker/src/alarm.ts` reads it (`side`, `timeframe`, `conditions`, `setup`, `stop_atr`, `target_atr`, `risk_pct`, `one_at_a_time`: `strategy`, one trade of it a coin, or `coin`, one of all its trader's); `hold_hours` from 1 to 720. No key stands twice in one place. What may stand on the table and with what risk is the user's to say.
+1. Write the file; `cd apps/asset-indicator-worker && node ... --test tests/setups.test.ts` reads every one of them, and where the research hands in candles and trades, `verification/strategy_monitor/rp/match.ts` has to find the same trades. A rule that needs what the engine does not have is a change of the engine, deployed before the rows: edge-bff takes no row whose
+   rule uses a field the running engine does not name (`fields` of `POST /v1/setups`; the row says it cannot be judged).
+2. `scripts/strategy/ai_strategy.sh '{"mode": "SHOW_OWN", "files": ["rp_1"]}' <log>`: what EDGE counts of it on its coins. Show the user its figures as in step 2 above.
+3. `{"mode": "ADD_OWN", "files": ["rp_1"]}`: counted again and put on the table. A number stands for one rule for good: a rule that changes takes the next free number and its next `version`, after `{"mode": "REMOVE", "setup": "rp_1"}`. Its title, remark and coins may change under the same number.
+4. Look at the page, and record it as above.
+
+**What stands beside a strategy** (UD1177): its one sentence is `apps/edge-bff/catalog/strategy_about.json` (a strategy of an AI trader under `ai:<its AI's name for it>`, so a new version keeps it); its tab Thesis is `catalog/strategy_thesis.json`, for the user's own research alone, and stands where a text is. The ways out are never written there: the page makes them from the rule.
+Its tab Stats needs its trades on past candles in `edge_bff.strategy_past`, one row for each strategy, version and coin: ADD and ADD_OWN write it themselves. `{"mode": "PAST", "dry": true}` counts every strategy on the table and prints it beside the figures the table shows; without `dry` it is written (`"setups": ["rp_1"]` for some). The asset-indicator-worker has to tell how a trade ended
+(`ends`, below the version of UD1177 it does not and the job says so). Merah is of the other engine: `scripts/past.ts` counts it on a file of KuCoin candles, and `scripts/strategy/ai_strategy.sh '{"mode": "PAST_FILE", "files": ["merah"]}' <log> <folder>` writes `<folder>/merah.json`.
+
+**A stop or a target a person moved** (UD1179): `POST /api/strategy/v1/levels` `{id, stop, target}` of an open paper trade. The engines know nothing of it: edge-bff asks the same trade once under each pair of levels it has had, each from the candle it holds from (`strategy.py` `legs_of`, `asks_of`, `answer_of`), and once more as the rule alone has it (`r<number>`).
+`edge_bff.strategy_trades` keeps the levels of the rule; `strategy_moves` holds what they were moved to; `strategy_rule_trades` holds the rule's own trade wherever the two part. A new check of whether Paper takes a signal (`Keeper.skip`, `Keeper.passed`) reads its trades from `world` (`REAL` or `RULED`) and never from the table itself, or Original is not what it says any more:
+`tests/test_strategy_moves.py` `test_original_is_paper_as_if_nobody_had_moved_anything` walks the same market twice and fails.
+
+An edge-bff from before UD1170 is put back only when no `rp_` trade runs (`edge_bff.strategy_trades`, status entering or open): it knows `ai_` alone as added, and nobody would watch the stop of the others.
+
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 
 ## Routes

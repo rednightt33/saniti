@@ -24,8 +24,8 @@ import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 import { inBox, onPane } from './pickBox';
 import { typingIn } from '../ui/typing';
-import { onPhone } from './phoneMode';
-import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
+import { onPhone, phoneHooks } from './phoneMode';
+import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager, tapNear } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
     sits on the candle that holds its date. Points after the last session (drawn into the future) keep their time. */
@@ -437,6 +437,7 @@ function manager(chart: any, series: any, opts: any): any {
   // what is chosen on several surfaces is one choice (drawChoice.ts); before grabOnPress, which chooses the drawing pressed
   choiceOnPress(container, managers, () => [dm, ...[...paneHosts.values()].map(h => h.m)]);
   grabOnPress(() => dm, container);
+  tapNear(container, managers, () => [dm, ...[...paneHosts.values()].map(h => h.m)], onPhone);
   /* EXEC-REFINE-23DEC D13: a box drawn with Ctrl or Cmd held (shared/smooth-nav.ts) selects the drawings in it, on every pane
      and Flow chart it covers; a box without any clears the selection. Hidden drawings and those of another timeframe's list
      are the library's `shown`, the same rule its own pointer follows */
@@ -492,11 +493,18 @@ function manager(chart: any, series: any, opts: any): any {
   separator();
   const magnet = button('Magnet', svg('<path d="M9 7v7a5 5 0 0 0 10 0V7"/><path d="M9 7h3.5v7a1.5 1.5 0 0 0 3 0V7H19"/>'), () => { prefs.magnet = !prefs.magnet; store.set('ml.draw.magnet', prefs.magnet ? '1' : '0'); syncMagnet() });
   separator();
-  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), async () => {
+  const removeAsked = async () => {
     const c = chosenOf(managers());
     if(!await okToRemove(c.length ? c.map(x => x.id) : allIds())) return;   // EXEC-TERMINAL-ALERTS A6: a drawing an alert reads
     removeChosen(managers());
-  });
+  };
+  const rm = button('Remove drawings', svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>'), removeAsked);
+  /* on a phone the tools stand hidden: app/phone.ts offers the removal of what is chosen, on every surface, by its tool's own name */
+  phoneHooks.drawings = {
+    chosen: () => chosenOf(managers()).map(c => [...LINES, ...groups.flatMap(g => g.items), ...TOOLBAR.map(t => ({ id:t.kind, label:t.label }))].find(t => t.id === c.d.kind)?.label ?? 'Drawing'),
+    remove: () => { if(chosenOf(managers()).length) void removeAsked() },
+    on: () => { const m = chosenOf(managers())[0]?.m; return m && [...hosts].find(h => h.m === m)?.el || container }
+  };
   /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "toggle ... taruh di bawah trash ... pop-up yang kita tambahkan tadi bisa di-hide",
      "Q1 - A"): hides or shows the filters on every indicator row (names and values stay); kept, and part of a layout */
   if(ctx.M.mode === 'live') {
@@ -531,6 +539,7 @@ function manager(chart: any, series: any, opts: any): any {
     const n = chosenOf(managers()).length, sel = n > 0, any = managers().some(m => m.drawings().length > 0);
     rm.disabled = !sel && !any;
     rm.dataset.label = sel ? n > 1 ? `Remove ${n} selected drawings` : 'Remove selected drawing' : 'Remove all drawings'; rm.setAttribute('aria-label', rm.dataset.label);
+    phoneHooks.chose?.();
   }
   const fitBar = () => { bar.style.bottom = chart.timeScale().height() + 'px' };
   new ResizeObserver(fitBar).observe(container); fitBar();
@@ -740,7 +749,7 @@ function manager(chart: any, series: any, opts: any): any {
     const onUp = () => { if(fpressed){ fpressed = false; fqueue() } };
     window.addEventListener('pointerup', onUp);
     dragFinish(fdm, fEl);
-    choiceOnPress(fEl, managers, () => [fdm]); grabOnPress(() => fdm, fEl);
+    choiceOnPress(fEl, managers, () => [fdm]); grabOnPress(() => fdm, fEl); tapNear(fEl, managers, () => [fdm], onPhone);
     fdm.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
     fdm.on('selection', syncRemove);
     /* the Text tool's editor, as on the price chart */
@@ -1010,7 +1019,10 @@ function manager(chart: any, series: any, opts: any): any {
   const paneHosts = new Map<string, PaneHost>();
   const forgotten = new Map<string, string>();              // removed panes' drawings, for an Undo of the removal
   const paneKey = (inst: any) => `pane.${SYMBOL}.${inst.pid}`;
-  const seriesOf = (inst: any) => inst.series || inst.parts?.find((pt: any) => pt.series)?.series || inst.lines?.find((l: any) => l.series)?.series || null;
+  /** the series a pane's drawings stand on: the first that has data. A series without any turns no click into a price, so a pane whose first line is off (Share · Volume of the sellers alone) took no drawing (ERRORS M2074) */
+  const seriesIn = (inst: any): any[] => [inst.series, ...(inst.parts ?? []).map((pt: any) => pt.series), ...(inst.lines ?? []).map((l: any) => l.series)].filter(Boolean);
+  const stands = (s: any): boolean => { try { return s.coordinateToPrice(0) !== null } catch { return false } };
+  const seriesOf = (inst: any) => { const all = seriesIn(inst); return all.find(stands) ?? all[0] ?? null };
   const paneHostAt = (y: number) => [...paneHosts.values()].find(h => { const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect(); return r && y >= r.top && y <= r.bottom }) || null;
   /* one step of the undo history names the pane by its key: a step taken before a rebind (new series) or a removal still
      finds the pane's current manager, or saves to the account when the pane is gone */
@@ -1077,8 +1089,9 @@ function manager(chart: any, series: any, opts: any): any {
     },
     /* the indicator drew itself again on new series (a plot type or a line set changed): the manager moves with its drawings */
     rebind(inst: any) {
-      const host: any = inst?.pid && paneHosts.get(paneKey(inst)), series = seriesOf(inst);
-      if(!host || !series || host.series === series) return;
+      const host: any = inst?.pid && paneHosts.get(paneKey(inst)); if(!host) return;
+      const all = seriesIn(inst), other = all.find(stands); if(all.includes(host.series) && (stands(host.series) || !other)) return;
+      const series = other ?? all[0]; if(!series || host.series === series) return;
       const json = host.m.exportJSON(), armed = host.m.tool();
       try { host.m.destroy() } catch(_) { /* its series is already gone */ }
       host.series = series; host.m = paneManager(host, series); host.m.importJSON(json);

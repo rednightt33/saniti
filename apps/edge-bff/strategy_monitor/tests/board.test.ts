@@ -9,7 +9,7 @@ import { late, standing } from '../src/board/ctx.ts';
 import { frameOf, needsOf } from '../src/board/frame.ts';
 import { banded, seriesOf, standOf, timesOut } from '../../terminal/src/app/lab/board/cell.ts';
 import { measure } from '../../terminal/src/app/lab/deriv/formulas.ts';
-import { alsoColumn, chipOf, type Column, column, figureOf, FIRST, formOf, formsOf, inksOf, limitText, ownOf, placeOf, ruleOf, sentence, setParam } from '../src/board/model.ts';
+import { nameOf, alsoColumn, chipOf, type Column, column, figureOf, FIRST, formOf, formsOf, inksOf, limitText, ownOf, placeOf, ruleOf, sentence, setParam } from '../src/board/model.ts';
 import type { Frame, Want } from '../src/board/protocol.ts';
 import { Sheet } from '../src/board/sheet.ts';
 
@@ -44,7 +44,7 @@ describe('a column', () => {
   });
   it('says it where a figure of two sides is extreme on its own side alone, whatever the indicator (the audit of 2026-12-30, A5)', () => {
     expect(plain(column('dv_funding', 'rate', '1h'))).toMatch(/ is above the 95th or below the 5th percentile of its last 300 candles, each on its own side of 0\.$/); expect(plain({ ...column('dv_trap', 'share', '15m', { show: 'Long %' }), side: 'low' })).toMatch(/below the 5th percentile of its last 300 candles, and below 50%\.$/);
-    expect(plain({ ...column('dv_strength', 'fut', '1h'), side: 'high' })).toMatch(/, and above 0\.$/); expect(plain(column('dv_taker_futures', 'share', '1h', { show: 'Buyers %', ref: 'Standard deviation' }))).toMatch(/standard deviations, each on its own side of 50%\.$/); for (const c of [column('dv_liquidations', 'long', '1h'), column('dv_open_interest', 'oi', '1h', { show: 'Value' }), column('ema', 'away', '1h'), column('rsi', 'rsi', '1h')]) expect(plain(c)).not.toMatch(/own side|, and (above|below)/);
+    expect(plain({ ...column('dv_strength', 'fut', '1h'), side: 'high' })).toMatch(/, and above 0\.$/); expect(plain(column('dv_taker_futures', 'share', '1h', { show: 'Flow share', ref: 'Standard deviation' }))).toMatch(/standard deviations, each on its own side of 50%\.$/); expect(plain(column('dv_taker_futures', 'imb', '1h', { show: 'Imbalance' }))).toMatch(/ is backed by a net above the 95th or below the 5th percentile of its last 100 candles\.$/); expect([['Imbalance', 'imb'], ['Flow share', 'share'], ['Value (USDT)', 'buy'], ['Net (USDT)', 'net']].map(([show, k]) => [column('dv_taker_spot', k, '1h', { show }).k, nameOf(column('dv_taker_spot', k, '1h', { show }))])).toEqual([['imb', 'Spot Imbalance'], ['share', 'Spot Flow Share'], ['buy', 'Spot bought'], ['net', 'Spot Net']]); for (const c of [column('dv_liquidations', 'long', '1h'), column('dv_open_interest', 'oi', '1h', { show: 'Value' }), column('ema', 'away', '1h'), column('rsi', 'rsi', '1h')]) expect(plain(c)).not.toMatch(/own side|, and (above|below)/);
   });
   it('gives its colours over with what it shows, also those of a ticker of its own, but not a colour chosen by hand', () => {
     const c = column('alpha_price_structure_v2', 'away', '1h'); c.own.A = ownOf(c); c.own.B = { ...ownOf(c), up: 'a' }; expect(inksOf(c)).toEqual({ up: 'g', down: 'r' }); setParam(c, 'show', 'Support'); expect([c.up, c.down, c.own.A.up, c.own.A.down, c.own.B.up]).toEqual(['r', 'g', 'r', 'g', 'a']);

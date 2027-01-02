@@ -8,11 +8,12 @@
    exchange is not here, and its sector and indices are today's. The limits on value a day and price are read on each day as it was. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { everyBar, holdsOn, reader, type Bound, type OnDays } from './calc.ts';
-import { alone, boundTo, isPrice, pause, priceInput } from './history.ts';
+import { alone, boundTo, isPrice, pause, priceInput, ready } from './history.ts';
 import { INDEX } from './prices.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { ended, heldFor, locked as shutIn, nextOpen, touched, type Ended } from '../../edge-bff/shared/after-rule.ts';
+import { keepOrder, onTheDay, turnsOf } from '../../edge-bff/shared/in-order.ts';
 import { holds, partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
 import { Refused, scaleOf, type Ask, type Cond, type Screener } from './screen.ts';
 
@@ -29,7 +30,7 @@ const short = (x: number) => Number(x.toPrecision(5)), mean = (xs: readonly numb
 function check(S: Screener, c: Cond, k: number): void {
   const no = (f: string, m: string): never => { throw new Refused(`conds[${k}].${f}`, m) };
   if (c.tf !== DAY) no('tf', `Over the years a condition is read on the day's candles. Send tf "${DAY}".`); if (c.avg || c.ref || c.place || c.past || ranks(c)) no('op', 'Over the years a condition is a number, a line or a signal of the stock itself: no average, no place among stocks, no other stock and no ranking.');
-  if (c.after !== undefined) no('after', 'One after the other is not told over the years. Ask for the conditions on the same day, or each with a time of its own (within).'); if (c.dates || c.with?.c.dates) no('dates', 'Two days are one stretch, not a condition of every day. Take the figure with its own length.');
+  if (c.dates || c.with?.c.dates) no('dates', 'Two days are one stretch, not a condition of every day. Take the figure with its own length.');
   for (const x of [c, ...(c.with ? [c.with.c] : [])]) if (!S.summed(x) && !isPrice(S.keyOf(x))) no('i', S.kindsOver(`${S.ind(x.i).n}${Object.keys(x.p).length ? ' with these settings' : ''}`));
 }
 type Series = (i: number) => number;
@@ -45,7 +46,7 @@ export function heldIn(o: Over): { held: number[]; least: number; target: number
 /** one test at a time, whoever asks: each is a second or two of one core and some 25 MB (UD999, the user 2026-12-28) */
 export const afterwards = (S: Screener, a: Ask, o: Over = {}): Promise<After> => alone(() => test(S, a, o), true);
 async function test(S: Screener, a1: Ask, o: Over): Promise<After> {
-  const a0: Ask = { ...a1, conds: a1.conds.map(c => S.inARow(c)).map(c => S.asChange(c.with ? { ...c, with: { ...c.with, c: S.asChange(c.with.c) } } : c)) };
+  const own = a1.conds.map(c => S.inARow(c)).map(c => S.asChange(c.with ? { ...c, with: { ...c.with, c: S.asChange(c.with.c) } } : c)), order = turnsOf(own), a0: Ask = { ...a1, conds: own }, read1 = order?.conds ?? own /* each on its own day, where one comes after another (shared/in-order.ts) */;
   const B = S.bars!, D = B.days, no = (f: string, m: string): never => { throw new Refused(f, m) };
   if (!a0.conds.length) no('conds', 'After what: send at least one condition.'); a0.conds.forEach((c, k) => check(S, c, k)); if (Object.keys(a0.uni.radar).length) no('uni.radar', 'The Radar is kept for its last 20 result days, not for years. Leave it out.');
   const { held, least, target, stop, most } = heldIn(o);
@@ -54,19 +55,19 @@ async function test(S: Screener, a1: Ask, o: Over): Promise<After> {
   const lo0 = o.from ? B.dayAt(o.from) + +(D[B.dayAt(o.from)] !== o.from) : 0, hi = o.to ? B.dayAt(o.to) : D.length - 1; if (hi < lo0) no('from', `There is no trading day in that time: prices run from ${D[0]} to ${D.at(-1)}.`);
   // what is read of every bar: series of prices, and sums of net buying by the broker days
   const flat = a.conds.flatMap(c => c.with ? [c, c.with.c] : [c]), priced = flat.filter(c => !S.summed(c)), bound = new Map<string, Bound>(boundTo([...new Set(priced.map(c => S.keyOf(c)))], B, D.length - 1).map(b => [b.def.key, b])), rest = pause(), lost = priced.find(c => !bound.has(S.keyOf(c))); if (lost) no('conds', `${S.ind(lost.i).n} cannot be worked out over the years.`);
-  const idOf = (c: Cond) => JSON.stringify([c.i, c.f, c.p, c.br]), sums = new Map<string, ReturnType<Screener['sumsByDay']>>(); for (const c of flat) if (S.summed(c) && !sums.has(idOf(c))) { sums.set(idOf(c), S.sumsByDay(c)); await rest() }
+  const idOf = (c: Cond) => JSON.stringify([c.i, c.f, c.p, c.br]), sums = new Map<string, ReturnType<Screener['sumsByDay']>>(); for (const c of flat) if (S.summed(c) && !sums.has(idOf(c))) { sums.set(idOf(c), await ready(S, () => S.sumsByDay(c))); await rest() }
   // what is compared is of the same days: a sum of net buying is known from a day on, and neither a signal nor "any day" is of the years before it. On that first day it is not known whether it held already
   const sumsFrom = Math.max(-1, ...[...sums.values()].map(m => B.dayAt(m.first))), lo = Math.max(lo0, sumsFrom + 1); if (hi < lo) no(o.to ? 'to' : 'conds', `Net buying is known from ${D[sumsFrom]} here, for the broker data starts on ${S.flows!.first}. Take a later time, or a shorter window.`);
   const spread = held.map(() => [0, 0, 0, 0]), reached = held.map(() => [] as number[]), ways: Ended[] = [];
   const at = new Map(D.map((d, k) => [d, k])), io = B.column(INDEX, 'o'), ic = B.column(INDEX, 'c'), rets = held.map(() => [] as number[]), idx = held.map(() => [] as number[]), any = held.map(() => [0, 0, 0]), byYear = new Map<string, { r: number[]; x: number[] }>(), main = held.includes(5) ? held.indexOf(5) : 0, seenDays = new Set<number>(), seenStocks = new Set<number>(), newest: { t: string; k: number; ret: (number | null)[] }[] = []; let signals = 0, locked = 0, first = Infinity, of = 0; const tore = { n: 0, stocks: new Set<string>() };
-  const look = lookOf(S, flat);
+  const gap = (order?.turns ?? []).reduce((n, x) => n + (x?.span ?? 0), 0) /* before a stretch so long it is not known what came first */, look = lookOf(S, flat) + gap;
   for (let s = 0; s < S.n; s++) { if (!inside[s]) continue; await rest(); const x = S.stock(s), b = B.bars(x.ticker), N = b.dates.length; if (N < 2) continue; of++;
     const px = b.bars as unknown as Record<'O' | 'H' | 'L' | 'C' | 'V', (number | null)[]>, { C, V } = px, days = b.dates.map(d => at.get(d)!), torn = S.breaks(s).map(d => at.get(d) ?? B.dayAt(d)), whole = (i: number, h: number) => !torn.some(k => k > days[i] && k <= days[i + h]), r = reader(priceInput(b), () => undefined), shares = x.cap && x.last ? x.cap / x.last : null, val = new Float64Array(N); { let q = 0; for (let i = 0; i < N; i++) { q += C[i]! * (V[i] ?? 0); if (i >= 20) q -= C[i - 20]! * (V[i - 20] ?? 0); val[i] = i >= 19 ? q / 20 : NaN } }
     const series = (c: Cond): Series => { const m = S.summed(c) ? sums.get(idOf(c)) : undefined; if (m) return i => m.of(s, b.dates[i]); const e = everyBar(bound.get(S.keyOf(c))!, r.t, r.full).num!; return i => { const y = e[i]; return typeof y === 'number' ? Math.fround(y) : NaN } };
-    const met = a.conds.map(c => onBars(S, c, N, series, () => everyBar(bound.get(S.keyOf(c))!, r.t, r.full))), parts = partsOf(a.conds), need = a.logic === 'all' ? parts.length : a.logic === 'any' ? 1 : a.need, all = (i: number) => { let n = 0; for (const p of parts) n += +holds(a.logic, p.map(j => !!met[j][i])); return n >= need };
+    const met = read1.map(c => onBars(S, c, N, series, () => everyBar(bound.get(S.keyOf(c))!, r.t, r.full))), parts = onTheDay(partsOf(a.conds), order ? keepOrder(met, met.map(() => 0), met.map(() => N - 1), order.turns) : new Set()), need = a.logic === 'all' ? parts.length : a.logic === 'any' ? 1 : a.need, all = (i: number) => { let n = 0; for (const p of parts) n += +holds(a.logic, p.map(j => !!met[j][i])); return n >= need };
     const may = (i: number) => days[i] >= lo && days[i] <= hi && (uni.adv === null || (val[i] || 0) >= uni.adv * 1e9) && (uni.price === null || C[i]! >= uni.price) && (uni.cap[0] === null && uni.cap[1] === null || shares !== null && C[i]! * shares >= (uni.cap[0] ?? 0) * 1e12 && C[i]! * shares < (uni.cap[1] ?? Infinity) * 1e12);
     // a long average is known from a bar on: whether it held before that bar is not known, so that bar is no signal
-    const known = Math.max(0, ...a.conds.map(c => { const f = S.ind(c.i).f.find(x => x.k === c.f)!.kind; if (f === 'signal') return reachOf(bound.get(S.keyOf(c))!.def); if (f === 'line') { const side = everyBar(bound.get(S.keyOf(c))!, r.t, r.full).side!; for (let i = 0; i < N; i++) if (side(i)) return i; return N } const xs = [series(c), ...(c.with ? [series(c.with.c)] : [])]; for (let i = 0; i < N; i++) if (xs.every(x => !Number.isNaN(x(i)))) return i; return N }));
+    const known = gap + Math.max(0, ...a.conds.map(c => { const f = S.ind(c.i).f.find(x => x.k === c.f)!.kind; if (f === 'signal') return reachOf(bound.get(S.keyOf(c))!.def); if (f === 'line') { const side = everyBar(bound.get(S.keyOf(c))!, r.t, r.full).side!; for (let i = 0; i < N; i++) if (side(i)) return i; return N } const xs = [series(c), ...(c.with ? [series(c.with.c)] : [])]; for (let i = 0; i < N; i++) if (xs.every(x => !Number.isNaN(x(i)))) return i; return N }));
     let was = N ? all(0) : false; for (let i = 0; i < N; i++) { const now = i ? all(i) : was, fresh = i > known && now && !was; was = now; if (i <= known || !may(i)) continue; /* a day on which it could not be known is neither a signal nor "any day", nor the day the test starts (M1610) */ const buy = nextOpen(px, i, N); if (fresh && shutIn(px, i, N)) locked++; if (first > days[i]) first = days[i];
       const ret = held.map((h, q) => { if (!buy || i + h >= N || torn.length && !whole(i, h)) return null; const y = heldFor(px, i, buy, h); any[q][0]++; any[q][1] += y; any[q][2] += +(y > 0); return y }); if (!fresh || i + 1 < N && !buy) continue; if (torn.some(k => k <= days[i] && k > days[Math.max(0, i - look)])) { tore.n++; tore.stocks.add(x.ticker); continue }
       signals++; o.every?.(x.ticker, b.dates[i], ret); seenDays.add(days[i]); seenStocks.add(s); newest.push({ t: x.ticker, k: days[i], ret: ret.map(y => y === null ? null : short(y)) }); if (newest.length > 4000) { newest.sort((p, q) => q.k - p.k); newest.length = NEWEST }

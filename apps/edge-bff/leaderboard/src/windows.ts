@@ -8,6 +8,7 @@
    their own pick, so the page does not change (as the Broker P&L windows, the user's A and A). Check C1207: a redraw of the
    window keeps the focus on the control that had it (D05's mechanism), and the focus never rests outside the open window
    (D04, E03, F05: the Tab cycle took its first and last control only while the focus was inside). */
+import { phoneStrip } from '../../shared/phone-strip.ts';
 import { INFO_BTN, infoHtml } from './info.ts';
 import { S, type Who } from './state.ts';
 import { chosenLabel, chosenTitle } from './dialogs.ts';
@@ -38,7 +39,7 @@ const tabbables = (fw: HTMLElement) => [...fw.querySelectorAll<HTMLElement>('but
    first control, and Tab from the page body (where a removed control leaves the focus) enters the window; a picker opened
    from the window is its own dialog (the shared window keeps Tab inside itself once the focus is in it) */
 let guarded = false;
-const INSIDE = '.xw, .pk, .bpk';
+const INSIDE = '.xw, .pk, .bpk, .ps';
 function guard() {
   if (guarded) return; guarded = true;
   const inside = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.(INSIDE);
@@ -60,7 +61,7 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   if (win) win.close();
   const p = P.PANELS[id];
   // Escape stays with a picker opened from the window and with a search that holds a query (it clears it)
-  const w = openExpandWindow({ title: p.title(), cls: `fw fw-${id}`, width: 1400, height: 860, from: from ?? (document.activeElement as HTMLElement | null),
+  const w = openExpandWindow({ controls: phoneStrip, title: p.title(), cls: `fw fw-${id}`, width: 1400, height: 860, from: from ?? (document.activeElement as HTMLElement | null),
     keepEsc: '.pk, .bpk, input[type="search"]:not(:placeholder-shown)', closeLabel: W.close, onClose: () => { if (win === w) closed() }, onResize: () => drawWin(true) });
   win = w;
   S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: S.sel, range: null, wsec: sec ?? null, day: null, big: false });

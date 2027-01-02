@@ -15,6 +15,7 @@ from app.config import EngineSettings
 from app.engine import main as M, state
 from app.engine.caller import Caller
 from app.pool import pool
+from app.replayed import line_of
 from app.worker import Unavailable
 from fake_worker import CATALOG
 
@@ -1499,6 +1500,27 @@ def test_paused_calls_nobody_and_the_stop_still_works(stand):
     assert 'passed at the open' in stand.look()[0]
 
 
+def test_an_ai_that_rests_asks_nothing_of_the_services(stand):
+    """the user 2027-01-01, of five of the ten: its ideas stay as they are, launched ones too, and nothing is judged or counted for them until it goes on"""
+    armed(stand, hold=9)
+    stand.m.said = {A: GOOD, B: GOOD}
+    stand.step(100, 100, 100, 100)
+    assert stand.trader in stand.do(stand.e.alarms)
+    stand.set(paused=True)
+    assert stand.trader not in stand.do(stand.e.alarms) and not [a for a in stand.e.desk.checked if int(a) in {r['alarm_id'] for r in stand.rows('SELECT alarm_id FROM ai_trader.alarm WHERE trader = %s', stand.trader)}]
+    assert replayed(stand) == 0 and stand.m.asked == [], 'no count of the day either'
+    stand.step(100, 106, 100, 106)
+    assert signals(stand) == [] and stand.rows("SELECT status, launched FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader) == [{'status': 'active', 'launched': True}]
+    stand.step(106, 106, 106, 106)
+    stand.set(paused=False)
+    stand.step(106, 106, 106, 106)
+    assert {g['answer'] for g in signals(stand)} <= {'passed'} and not stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader), 'true since it rested: no new signal'
+    assert stand.do(stand.e.replay.once) == 1, 'counted as soon as it goes on'
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    assert signals(stand)[-1]['answer'] == 'taken'
+
+
 def test_two_engines_do_not_work_at_once(database, stand):
     async def run():
         one, two = stand.e, M.Engine(stand.s, worker=stand.m, caller=stand.e.caller, clock=stand.m.clock)
@@ -1951,12 +1973,49 @@ def test_the_page_is_told_what_all_coins_of_a_strategy_make_together(stand):
     assert set(got.values()) == {None} and s['needs'].startswith('an average above 0 after costs, with at least 80%'), 'none is counted yet'
     keep([40, 12, 40, 60, 30], [40, -14, 40, 30, 60], T0)
     _, got = told()
-    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean', 'factor'], 'lacks': ['the expectancy is not above 0', 'the profit factor is 1.00, not 1.3'], 'met': [A]} and 40 < got['push']['above'] < 50
+    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean'], 'lacks': ['the expectancy is not above 0'], 'met': [A]} and 40 < got['push']['above'] < 50
     keep([40, 12, 40, 60, 30], [40, 14, 40, 60, 30], T0 + 9)
     _, got = told()
     assert got['push']['short'] == got['push']['lacks'] == [] and got['push']['met'] == [A, B], 'counted again: read again'
     keep([2, 1, 1, 3, 1], None, T0 + 10)
     assert told()[1]['push']['lacks'] == ['2 trades, too few for an interval (5 at least)'] and told()[1]['push']['coins'] == 1
+
+
+def test_the_page_is_told_who_holds_a_strategy_and_what_it_would_have_made(stand):
+    """the user 2027-01-02: "AI menahan, tapi harus ada 2 hitungan. Assume bahwa strategi itu memang indeed di launch, berapa returnnya. Kemudian harus di-remark bahwa strategi ini di hold oleh AI atau tidak" """
+    armed(stand, hold=9, launched=False)
+    of = lambda what: stand.sql(f"UPDATE ai_trader.strategy SET {what} WHERE trader = %s AND name = 'push'", stand.trader)          # noqa: E731
+    n = stand.rows("SELECT strategy_id FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)[0]['strategy_id']
+    stand.sql('INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures) VALUES (%s, now(), now(), %s)', n, Jsonb({'coins': {A: {'sums': [40, 14, 40, 60, 30]}, B: {'sums': [40, -14, 40, 30, 60]}}}))
+    for ticker, why, r in ((A, 'not_launched', 2.), (A, 'not_launched', -1.), (A, 'not_launched', None), (A, 'not_new', 5.), (B, 'not_launched', -1.)):
+        stand.sql("""INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not, answered_at, entry, exit, ended_at, ended_by, result_r)
+            VALUES (%s, %s, %s, 'long', '5m', now(), 1, 2, 9, 'passed', %s, now(), 100, %s, %s, %s, %s)""", stand.trader, n, ticker, why, *((101, datetime.fromtimestamp(T0, timezone.utc), 'target', r) if r is not None else (None,) * 4))
+    def told():
+        with stand.page() as page:
+            s = page('/v1/state')[1]
+        x = next(x for t in s['traders'] if t['trader'] == stand.trader for x in t['strategies'] if x['name'] == 'push')
+        return x['stands'], x['held_because'], x['no_extreme'], x['if_launched'], x['actual']
+    stand.sql('UPDATE ai_trader.account SET must_extreme = false WHERE trader = %s', stand.trader)
+    of("held_by = 'ai', held_because = 'Mungkin kebetulan: p 0,31.'")
+    none = {'n': 0, 'ended': 0, 'won': 0, 'sum_r': 0}
+    assert told() == ('held', 'Mungkin kebetulan: p 0,31.', False, {'n': 3, 'ended': 2, 'won': 1, 'sum_r': 1.}, none), 'the signals EDGE passed for it alone, on the coin it passes on'
+    both = {'test': None, 'at': {}, 'all': None, 'since': None, 'coins': {k: {'sums': x, 'all': None, 'since': None} for k, x in ((A, [40, 14, 40, 60, 30]), (B, [40, -14, 40, 30, 60]))}}
+    stand.sql('UPDATE ai_trader.replay SET figures = %s WHERE strategy_id = %s', Jsonb(both), n)
+    with stand.page() as page:
+        window = page(f'/v1/replay?trader={stand.trader}&name=push&version=1')[1]['aside']
+    assert [(x['ticker'], x['ended_by'], x['r']) for x in window] == [(A, None, None), (A, 'target', -1), (A, 'target', 2)], 'its window lists the very signals of the count, the newest first'
+    of("held_by = 'owner', held_because = 'Stopped by you.'")
+    assert told()[0] == 'stopped' and told()[3]['n'] == 3
+    of('held_by = NULL, held_because = NULL')
+    assert told()[:2] == ('held', None), 'one from before the reason was asked for'
+    stand.sql('UPDATE ai_trader.account SET must_extreme = true WHERE trader = %s', stand.trader)
+    assert told()[0] == 'not_passed' and told()[2] is True, 'it passes and holds no extreme, which a launch asks for'
+    stand.sql('UPDATE ai_trader.replay SET figures = %s WHERE strategy_id = %s', Jsonb({'coins': {A: {'sums': [40, -14, 40, 30, 60]}, B: {'sums': [40, -14, 40, 30, 60]}}}), n)
+    assert told() == ('not_passed', None, False, {'n': 4, 'ended': 3, 'won': 1, 'sum_r': 0.}, none), 'it passes on no coin: every coin of it is counted'
+    of('launched = true')
+    assert told()[0] == 'launched' and told()[3] is None
+    of("launched = false, status = 'retired'")
+    assert told()[0] == 'retired' and told()[3] is None
 
 
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
@@ -2028,12 +2087,20 @@ def test_a_signal_is_photographed_and_followed_to_its_end_whatever_the_ai_did(st
     look()
     assert not asked, 'the last figures of its close are waited for'
     stand.step(104, 108, 104, 107)
+    stand.set(paused=True)
+    look()
+    assert not asked and signals(stand)[0]['figures'] is None, 'nothing is done for an AI that rests'
+    stand.set(paused=False)
     look()
     [g] = signals(stand)
     assert asked == [(A, at, ('5m', '15m', '1h', '4h'))] and g['figures']['frames']['1h']['rsi.rsi'] == {'v': 71.5, 'pct': 96.0} and 'btc' not in g['figures'], 'BTC is its own neighbour'
     assert (g['stop_distance'], g['target_distance'], g['ended_by']) == (4, 6, None), 'laid by the ATR of its own candles'
     for _ in range(12):
         stand.step(107, 107.5, 106.5, 107)
+    stand.set(paused=True)
+    look()
+    assert signals(stand) == [g], 'nor is what it had begun followed (the user 2027-01-01: "Hentikan juga 40 sinyal lama itu")'
+    stand.set(paused=False)                                 # it goes on from where it stood
     look()
     [g] = signals(stand)
     assert g['ended_by'] == 'time' and g['entry'] == 107 and g['ended_at'].timestamp() == at + 3900 and -.1 < g['result_r'] < 0 and g['best_r'] > 0, 'its strategy holds one hour, from the candle a trade goes in at: 5 minutes after the close'
@@ -2292,7 +2359,7 @@ def test_a_count_that_fails_says_why_is_tried_again_and_keeps_what_was_counted(s
     replayed(stand)
     with stand.page() as page:
         got = page(f'/v1/replay?trader={stand.trader}&name=other&version=1')[1]
-    assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None}
+    assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None, 'aside': []}
 
 
 def in_r(won, lost, r=2.):
@@ -2359,6 +2426,59 @@ def test_a_launched_coin_that_no_longer_meets_the_least_figures_is_held_back_unt
     assert replayed(stand) == 1 and stand.e.desk.held_back == {} and shown() == (True, [A, B]) and comes_true()[A] == ('taken', None)
 
 
+@pytest.mark.parametrize('now', [in_r(4, 0), in_r(0, 0)], ids=['four trades are left', 'none is left'])
+def test_a_count_that_read_less_of_the_past_holds_no_coin_back_and_the_one_before_stands(stand, now):
+    """2 Jan 2027: the files of 15 minutes lost July to September as the year turned, and three strategies that won were held back for "too few trades" (57 trades the evening before, 28 that morning, the same rule)"""
+    armed(stand)
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.sql('UPDATE ai_trader.strategy SET launched_on = %s WHERE trader = %s AND launched', [A, B], stand.trader)
+    stand.m.said = {A: GOOD, B: GOOD}
+    assert replayed(stand) == 1
+    good, began = counted(stand)['push1'], GOOD['since']
+    for since in (began + 92 * D, None):                    # a quarter is gone; or what the rule reads is nowhere in it
+        stand.m.now += D
+        stand.m.said = {A: {**now, 'since': since}, B: GOOD}
+        assert replayed(stand) == 1 and stand.e.desk.held_back == {}
+        r = counted(stand)['push1']
+        less = r['figures'].pop('less')
+        assert r['figures'] == good['figures'] and r['counted_at'] == good['counted_at'] and r['tried_at'] > good['tried_at'] and r['wrong'] is None
+        assert less == f"BTC {'nowhere' if since is None else 'from 2026-12-15'}, before from 2026-09-14", less
+        assert 'this one stands, and no coin is held back for it' in line_of({**r, 'figures': {**r['figures'], 'less': less}}, ())
+    stand.m.now += 3700
+    assert replayed(stand) == 0, 'the files come once a day: it is not read again every hour'
+    # a past of a fixed length moves on with the days, and one of more is a count like any other
+    for moved in (4 * D, -400 * D):
+        stand.m.now += D
+        stand.m.said = {A: {**GOOD, 'since': began + moved}, B: GOOD}
+        assert replayed(stand) == 1
+        r = counted(stand)['push1']
+        assert 'less' not in r['figures'] and r['figures']['coins'][A]['since'] == began + moved
+    # what stays shorter is taken as it is when as many days went by as it lost, and is judged then
+    stand.m.said = {A: {**now, 'since': began + 20 * D}, B: GOOD}
+    stand.m.now += D
+    assert replayed(stand) == 1 and stand.e.desk.held_back == {} and 'less' in counted(stand)['push1']['figures']
+    stand.m.now += 420 * D
+    assert replayed(stand) == 1 and [list(x) for x in stand.e.desk.held_back.values()] == [[A]]
+
+
+def test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before(stand):
+    """the round of the day takes half an hour: until its next count was kept, a coin that was held back went in again once its AI had changed the risk"""
+    armed(stand, hold=9)
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.m.said = {A: in_r(1, 0), B: GOOD}
+    assert replayed(stand) == 1
+
+    def saved(**change):
+        """as the gateway saves the next version, with its alarm -> how its next signal is answered"""
+        stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry, launched) SELECT trader, name, version + 1, status, rules, reason, hold_hours, entry || %s, true FROM ai_trader.strategy WHERE trader = %s AND name = 'push' ORDER BY version DESC LIMIT 1", Jsonb(change), stand.trader)
+        stand.sql("UPDATE ai_trader.alarm SET strategy_id = (SELECT max(strategy_id) FROM ai_trader.strategy WHERE trader = %s AND name = 'push') WHERE trader = %s AND name = 'push'", stand.trader, stand.trader)
+        stand.step(100, 100, 100, 100)
+        stand.step(100, 106, 100, 106)
+        return signals(stand)[-1]['answer'], signals(stand)[-1]['why_not']
+    assert saved(risk_pct=1) == ('passed', 'not_launched') and signals(stand)[-1]['strategy_id'] not in stand.e.desk.held_back
+    assert saved(stop_atr=1.5) == ('taken', None), 'another rule was judged by its own count when it was launched'
+
+
 def test_a_strategy_held_back_on_every_coin_goes_in_nowhere_and_one_whose_owner_asks_for_nothing_goes_on(stand):
     armed(stand, hold=9)                                    # launched on every coin of its rule
     for bar in ((100, 100, 100, 100), (100, 106, 100, 106), (106, 106, 106, 106), (106, 107, 106, 107)):
@@ -2369,7 +2489,7 @@ def test_a_strategy_held_back_on_every_coin_goes_in_nowhere_and_one_whose_owner_
     assert replayed(stand) == 1
     with stand.page() as page:
         s = next(s for t in page('/v1/state')[1]['traders'] if t['trader'] == stand.trader for s in t['strategies'])
-    assert (s['launched'], s['launched_on']) == (False, None)
+    assert (s['launched'], s['launched_on']) == (True, []), 'launched all the same, and on no coin now: the page says so'
     # a new process reads them before it goes in for anything, also while another still holds the lock; what is open goes on
     assert stand.e.desk.held_back == {}
 
@@ -2842,7 +2962,30 @@ def test_the_page_is_told_what_the_very_way_a_trade_went_in_made_before(stand):
     # one from before entries were counted says that nothing is known of it
     stand.sql('UPDATE ai_trader.decision SET point_id = NULL WHERE trader = %s', stand.trader)
     with stand.page() as page:
-        assert page(f'/v1/entry?trader={stand.trader}&trade={k}')[1] == {'how': None}
+        assert page(f'/v1/entry?trader={stand.trader}&trade={k}')[1] == {'how': None, 'lessons': []}
+
+
+def test_the_page_is_told_what_an_ai_learned_of_a_trade_that_ended(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    k = stand.trade['trade_id']
+    with stand.page() as page:
+        now, read = (lambda: page('/v1/state')[1]['traders'][0]), (lambda: page(f'/v1/entry?trader={stand.trader}&trade={k}')[1]['lessons'])
+        assert 'learned' not in now()['open'][0] and read() == []
+    stand.step()
+    stand.step(99, 99, 94, 94)
+    with stand.page() as page:
+        assert [(x['trade_id'], x['learned']) for x in now()['closed']] == [(k, None)], 'it ended, and nothing is written of it yet'
+        write = lambda who, cause, text: stand.sql("INSERT INTO ai_trader.note (trader, kind, text, trade_id, cause) VALUES (%s, 'lesson', %s, %s, %s)", who, text, k, cause)  # noqa: E731
+        write(stand.trader, 'direction', 'Arahnya salah, kata yang pertama.')
+        # another AI may write of it as well: it is not what its own AI learned
+        write('claude-99', 'luck', 'Kata AI yang lain.')
+        first = now()['closed'][0]['learned']
+        write(stand.trader, 'market', 'Dilihat lagi: seluruh pasar yang bergerak.')
+        x = now()['closed'][0]['learned']
+        assert first['cause'] == 'direction' and x['cause'] == 'market' and x['at'] >= first['at'] > 0
+        assert [(q['cause'], q['text']) for q in read()] == [('direction', 'Arahnya salah, kata yang pertama.'), ('market', 'Dilihat lagi: seluruh pasar yang bergerak.')] and read()[1]['at'] == x['at']
+        assert 'text' not in x, 'the list does not carry the words'
 
 
 def test_a_trade_edge_opened_shows_the_count_of_its_rule(stand):

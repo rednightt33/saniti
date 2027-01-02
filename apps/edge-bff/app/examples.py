@@ -642,11 +642,14 @@ class Screener2Latest:
     """The new Screener's opening view (the user 2026-12-27, EXEC-LIVE-PARITY stage 2): the ready-made screen `example` of
     screener2/src/public.json on the newest table of the service screener-table (app/screener2.py): the list of indicators cut to
     what that screen reads, the dates of the data, and its answer, the first rows the page shows (ROWS) with the number of all.
-    Asked again at most every SECONDS; made again only for another table or another list. One for every reader: no account is named."""
+    Asked again at most every SECONDS, and not at all while the service has said that its table is of the newest publication (`published`
+    reads when that one was finished, without asking the service): a service nobody asks may sleep (EXEC UD1183). Made again only for another
+    table or another list. One for every reader: no account is named."""
     ROWS, SECONDS = 25, 60
 
-    def __init__(self, screener2, not_ready):
-        self.screener2, self.not_ready = screener2, not_ready
+    def __init__(self, screener2, not_ready, published=None):
+        self.screener2, self.not_ready, self.published = screener2, not_ready, published
+        self.of = None                                    # the publication the service said it has
         self.made = None                                  # ((table, list), the example made of them)
         self.asked = 0.0
         self.lock = asyncio.Lock()
@@ -660,6 +663,8 @@ class Screener2Latest:
             raise Refused(self.not_ready())
         async with self.lock:
             if self.made is not None and time.monotonic() - self.asked < self.SECONDS:
+                return self.made[1]
+            if self.made is not None and self.of is not None and self.published and await self.published() == self.of:
                 return self.made[1]
             try:
                 meta = await s.data(LIST, 'GET', '/v1/meta?liquid=0')
@@ -675,7 +680,7 @@ class Screener2Latest:
                         bodies[name] = (sha, body)
                         files[name] = {'sha256': sha, 'bytes': len(body), 'rows': len(answer['rows']), 'as_of': meta.get('price')}
                     self.made = (key, {'index': {'as_of': meta.get('price'), 'files': files}, 'bodies': bodies})
-                self.asked = time.monotonic()
+                self.asked, self.of = time.monotonic(), meta.get('published')
             except Screener2Error as e:
                 # the service is starting or does not answer: the last example stays, else there is none yet
                 if self.made is None:
@@ -687,8 +692,8 @@ class Screener2Latest:
 class Examples:
     """The example of every tab of TABS (module docstring)."""
 
-    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None, screener2=None):
-        self.screener2 = screener2
+    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None, screener2=None, published=None):
+        self.screener2, self.published = screener2, published          # published: when the newest publication was finished (main.py)
         self.store, self.overview, self.watchlist, self.clock = store, overview, watchlist, clock
         self.sector = sector                              # EXEC-SECTOR-ANALYSIS: Sector Analysis's page relay
         self.sources = {}                                 # {tab: its source}, by tab_routes
@@ -755,7 +760,7 @@ class Examples:
                   'watchlist': lambda: WatchlistLatest(self.watchlist, self.overview, not_ready),
                   'sector': lambda: SectorLatest(self.sector, not_ready)}
         assert set(latest) == LATEST, 'a LATEST tab needs its source here'
-        service = {'screener2': lambda: Screener2Latest(self.screener2, not_ready)}
+        service = {'screener2': lambda: Screener2Latest(self.screener2, not_ready, self.published)}
         assert set(service) == SERVICE, 'a SERVICE tab needs its source here'
         source = self.sources[tab] = {**latest, **service}[tab]() if tab in LATEST | SERVICE else Stored(self.store, tab, self.clock)
 

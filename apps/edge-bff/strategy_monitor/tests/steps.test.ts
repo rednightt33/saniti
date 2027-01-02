@@ -9,6 +9,30 @@ const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim
 const A = (n: number, ind: string, o: Partial<CondRow> = {}) => cond(n, ind, { active: true, turn: !o.met, ...o });
 
 describe('what a row waits for', () => {
+  it('a trigger that has passed has to come anew, whatever else holds (UD1170)', () => {
+    const gone = (o: Partial<CondRow> = {}) => ({ holds: true, passed: true as const, near: .5, now: '72.2 ✓', ...o }), R = row([cond(1, 'RSI', met()), cond(2, 'Candle', gone({ turn: true })), A(3, 'UO', { met: true })]);
+    expect(text(waiting(R))).toBe('Trigger passed waits for a new one'); expect(text(list(R))).toMatch(/Candle rule.*Passed/); expect(text(card(R, R.conditions[1]))).toMatch(/It came at an earlier candle\. The setup signals when it comes anew$/); expect(text(card(R, R.conditions[2]))).toMatch(/Active now/);
+    const all = row([A(1, 'Keltner', gone()), A(2, 'RSI', { met: true })], { order: 'together' }); expect(text(waiting(all))).toBe('Trigger passed waits for a new one'); expect(text(waiting({ ...all, signal: true }))).toBe('All met');
+  });
+  it('a trigger that has passed after giving its signal says so (ERRORS M2024)', () => {
+    const R = row([A(1, 'Keltner', { holds: true, passed: true as const, near: .5 }), A(2, 'RSI', { met: true })], { order: 'together', given: true }); expect(text(waiting(R))).toBe('Signal already given waits for a new trigger');
+    expect(text(card(R, R.conditions[0]))).toMatch(/It gave the signal\. The next one comes when it comes anew$/);
+  });
+  it('all of it on the candle that runs is no signal given (ERRORS M2051)', () => {
+    const all = [A(1, 'Keltner', { met: true }), A(2, 'RSI', { met: true })], w = (o: Partial<Row>) => text(waiting(row(all, { order: 'together', tf: '1h', ...o }))); expect([w({ given: false }), w({ given: true }), w({})]).toEqual(['All on this candle if it closes so, 1h', 'All active Signal already given', 'All active Signal already given']);
+  });
+  it('events that may lie some candles apart are not said to be on one candle (ERRORS M2054)', () => {
+    const words = 'On one candle, in the last 6', c = (n: number, ind: string, o = {}) => cond(n, ind, { turn: true, grp: words, step: 1, ...o }); expect(text(waiting(row([c(1, 'SMA'), c(2, 'SMA', { span: 7 }), c(3, 'LIQ', { span: 7 })])))).toBe('2 within 7 candles SMA, LIQ');
+    expect(text(waiting(row([c(1, 'SMA'), c(2, 'RSI')])))).toBe('2 on one candle SMA, RSI'); expect(text(waiting(row([c(1, 'SMA'), c(2, 'SMA', { span: 2 })])))).toMatch(/^SMA under −50, now 36/);
+  });
+  it('what has to begin on the candle of the signal stands under words of its own (ERRORS M2055)', () => {
+    const R = row([A(1, 'KC', { begins: true, met: true }), A(2, 'RSI', { begins: true }), A(3, 'STO', { met: true })], { order: 'together' }), l = text(list(R)); expect(l).toMatch(/^Begin together on the candle of the signal .*KC.*RSI.* Active at the signal .*STO/); expect(text(card(R, R.conditions[0]))).toMatch(/Holds now\. The signal is the candle on which these begin to hold together$/); expect(text(card(R, R.conditions[2]))).toMatch(/It must still be active at the signal$/);
+  });
+  it('two steps with the same words over them are two, in the bar and in the list (ERRORS M2022)', () => {
+    const words = 'On one candle, in the last 12', two = [cond(1, 'SMA', { ...met(), grp: words, step: 2 }), cond(2, 'LIQ', { ...met(), grp: words, step: 1 }), cond(3, 'Candle', { turn: true })], one = two.map(c => c.step ? { ...c, step: 1 } : c);
+    const groups = (h: string) => (h.match(/class="grp/g) ?? []).length; expect([groups(bar(row(two))), groups(bar(row(one)))]).toEqual([2, 1]); expect([text(list(row(two))).split('n one candle, in the last 12').length - 1, text(list(row(one))).split('n one candle, in the last 12').length - 1]).toEqual([2, 1]);
+  });
+  it('two conditions of one indicator are named once', () => { expect(text(waiting(row([A(1, 'Volatile'), A(2, 'Volatile')], { order: 'together' })))).toBe('2 not active Volatile') });
   it('the trigger in turn first, with what else is missing', () => { const T = [cond(1, 'Volatile', met()), cond(2, 'Stochastic', { turn: true })]; expect(text(waiting(row(T)))).toBe('Stochastic under −50, now 36'); expect(text(waiting(row([...T, A(3, 'Funding')])))).toBe('Stochastic Funding not active'); expect(text(waiting(row([...T, A(3, 'Funding'), A(4, 'EMA 50')])))).toBe('Stochastic 2 not active') });
   it('every trigger met: the active condition that is missing, of several the nearest first', () => { const T = [cond(1, 'Volatile', met())]; expect(text(waiting(row([...T, A(2, 'Funding', { ev: 'under 0%', val: '0.03% away' })])))).toBe('Funding under 0%, 0.03% away'); expect(text(waiting(row([...T, A(2, 'Divergence', { near: .1 }), A(3, 'Price Action', { near: .8 }), A(4, 'Funding', { near: .4 })])))).toBe('3 not active Price Action and 2 more') });
   it('a signal, and conditions that hold together after theirs', () => { expect(text(waiting(row([cond(1, 'X', met())], { signal: true })))).toBe('All met'); expect(text(waiting(row([cond(1, 'X', { met: true, turn: true })], { order: 'together' })))).toBe('All active Signal already given') });

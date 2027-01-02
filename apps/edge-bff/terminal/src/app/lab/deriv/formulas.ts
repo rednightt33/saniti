@@ -7,6 +7,7 @@
    standard deviations around their mean, or their percentiles. */
 import { BREAKOUT, BREAK_ON, BREAK_OUTS, breakout } from './breakout';
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
+import { MONEY, moneySize, moneyTone, netTone, viewOf } from '../../../data/flowViews';
 import { entries } from './entries';
 import { exhaustion, EXHAUSTION, EXHAUSTION_OUTS } from './exhaustion';
 import { heldOn, type Held } from './held';
@@ -82,7 +83,7 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
 /** each figure is drawn as bars or as a line, whatever it is (the user 2026-12-27: "Untuk semua indikator dibikin 2 opsi deh, bisa di-display as line atau sebagai bar
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
 export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
-  trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
+  trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', imb_l:'imb', net_l:'net', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
 /** UD1121 (the user 2026-12-31: "Kalau dia di luar band, warnanya jangan orange, tapi warnanya seperti liquidated USDT nih, which is lebih pekat"): what is beyond the line that is drawn is full, the rest
     pale. `lit`: 1 beyond the line of a figure with one measure (above an average; outside a band or two percentiles, on either side), 0 within and before there is a line. `paint`: the same with the
     side of zero, as `barTone`: 0 up, 1 up and beyond, 2 down, 3 down and beyond. A small purchase below the band is beyond it too, and is said to be unusually weak. The sizes on two sides have a mark each */
@@ -216,20 +217,28 @@ add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
   return { in_l:E.long.line, in_s:E.short.line, in_b:E.spot.line };
 });
 
+/* levels of price, not a figure per candle: counted from the contract's rows and the candles by liqLevelsDef.ts */
+add('dv_liq_levels', {}, [], () => ({}));
 /* the same over the chart's own candles from the first one; the chart counts from a chosen candle (inventoryDef.ts) */
 for (const key of ['dv_inventory', 'dv_inventory_price']) add(key, {}, ['inv_oi', 'inv_l', 'inv_s', 'inv_b'], (D, _p, n) => {
   const [xl, xs, yl, ys] = [D.xl, D.xs, D.yl, D.ys].map(v => of(v, n)), I = inventory(Array.from({ length:n }, (_, t) => ({ t, c:D.c[t], oi:D.oi[t], xl:xl[t], xs:xs[t], yl:yl[t], ys:ys[t], s:D.s[t], su:D.su[t] })), 0, n, true, 1); return { inv_oi:I.oi, inv_l:I.longs, inv_s:I.shorts, inv_b:I.spot };
 });
 
-/* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */
+/* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): in the four views of data/flowViews.ts (EXEC UD1172). Imbalance and Net are read against the normal range of the net, the other two
+   as before. A reader that names no view gets the buyers' part against its 95th percentile, as before (the AI traders and the coin's chat, whose words say so); the Terminal opens with what registry.json says */
 const buyers = (V: Col | undefined, U: Col, n: number): Col => each(n, i => { const v = V?.[i] ?? null, u = U[i]; return v === null || v <= 0 || u === null ? null : 50 + 50 * u / v });
 for (const [key, v, u] of [['dv_taker_futures', 'fv', 'fu'], ['dv_taker_spot', 'sv', 'su']] as const)
-  add(key, { show:'Buyers %', plot:'Histogram', roll:1, ...PCT, ref_len:100 }, ['share', 'buy', 'sell', 'tone', 'big_b', 'big_s', 'pct', 'st', 'up', 'lo'], (D, p, n) => {
-    const total = (x: Col | undefined) => rolled(x ?? empty(n), rolling(p), noTrade(D, key === 'dv_taker_spot')), V = total(D[v]), U = total(D[u]), pct = buyers(V, U, n), m = measure(pct, p), { st } = m, side = (sign: number): Col => each(n, i => pct[i] === null ? null : (V[i]! + sign * U[i]!) / 2);
-    /* the buyers' part has one line on either side; bought and sold in USDT are two sizes, each with its own */
-    const from50 = (v: Col): Col => v.map(x => x === null ? null : x - 50), share = from50(pct), buy = side(1), sell = side(-1), far = (s: number): Col => pct.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === s ? 1 : 0), out = { share, buy, sell:under(sell), tone:barTone(share, st, p.ref === 'Off'), pct, st };
-    if (p.show !== 'Value (USDT)') return { ...out, big_b:far(1), big_s:far(-1), up:from50(m.up), lo:from50(m.lo) };
-    const { up, lo, far_a, far_b } = sided(buy, sell, p); return { ...out, big_b:far_a, big_s:far_b, up, lo };
+  add(key, { show:'Flow share', plot:'Histogram', roll:1, ...PCT, ref_len:100, ...MONEY }, ['imb', 'share', 'buy', 'sell', 'net', 'net_v', 'tone', 'big_b', 'big_s', 'pct', 'st', 'up', 'lo', 'money', 'size', 'mtone', 'ntone', 'dot', 'score'], (D, p, n) => {
+    const total = (x: Col | undefined) => rolled(x ?? empty(n), rolling(p), noTrade(D, key === 'dv_taker_spot')), V = total(D[v]), U = total(D[u]), pct = buyers(V, U, n), view = viewOf(p.show), known = (c: Col): Col => each(n, i => pct[i] === null ? null : c[i]!);
+    const net = known(U), money = known(V), ofNet = view === 'imb' || view === 'net', m = measure(ofNet ? net : pct, p), { st } = m, side = (sign: number): Col => each(n, i => pct[i] === null ? null : (V[i]! + sign * U[i]!) / 2), off = p.ref === 'Off';
+    /* the buyers' part has one line on either side; bought and sold in USDT are two sizes, each with its own; the net has its normal range */
+    const from50 = (v: Col): Col => v.map(x => x === null ? null : x - 50), share = from50(pct), imb = share.map(x => x === null ? null : 2 * x), buy = side(1), sell = side(-1), far = (s: number): Col => pct.map((x, i) => x === null ? null : off || st[i] === s ? 1 : 0);
+    const size = moneySize(money, +(p.money_pct as number), +(p.money_len as number)), out = { imb, share, buy, sell:under(sell), net, net_v:net, money, size, mtone:moneyTone(imb, size), tone:barTone(share, st, off), pct, st, dot:empty(n), ntone:empty(n), score:empty(n) };
+    if (view === 'value') { const { up, lo, far_a, far_b } = sided(buy, sell, p); return { ...out, big_b:far_a, big_s:far_b, up, lo } }
+    if (!ofNet) return { ...out, big_b:far(1), big_s:far(-1), up:from50(m.up), lo:from50(m.lo) };
+    /* outside: beyond a band or a percentile on either side; past an average on the bar's own side of zero, as the buyers' part */
+    const dot = net.map((x, i) => x === null || off || m.up[i] === null ? null : p.ref === 'Average' ? +(st[i] === (x >= 0 ? 1 : -1)) : +(st[i] !== 0));
+    return { ...out, big_b:far(1), big_s:far(-1), up:m.up, lo:m.lo, score:m.score, dot, ntone:netTone(net, dot, off) };
   });
 /* futures and spot in one pane, each named ("mesti di-specify nih. Pasarnya itu apa?"): how lopsided each is against its own usual (the mean distance from 50 % of the candles
    before, 100 at first), futures nearest to zero, spot on top of it, or on the other side of zero when it disagrees */

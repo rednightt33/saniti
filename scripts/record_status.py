@@ -35,6 +35,7 @@ CHANGELOG = ROOT / 'RAILWAY_CHANGELOG.md'
 # service's test job (the record of 2026-11-22, "Terminal drag, round 2 on the beta", names a later docs commit there).
 SITE_SERVICE = {'beta': re.compile(r'`edge-bff`'), 'live': re.compile(r'`edge-bff-live`')}
 NOT_A_DEPLOY = re.compile(r'^- \*\*CI\b')
+SKIPPED = re.compile(r'`edge-bff(?:-live)?` (?:is |was )?SKIPPED')      # the service did not build: the bullet's commits are not its
 NOT_DEPLOYED = re.compile(r'not deployed|fixed on (?:the )?branch|on (?:the )?branch\b|built on the branch', re.I)
 ON_BETA = re.compile(r'on the beta', re.I)
 ON_LIVE = re.compile(r'on the (?:beta and the )?live site|live since|promoted', re.I)
@@ -151,12 +152,13 @@ def bullets(part):
 
 def newest_deploy_entry(site, text=None):
     """(title, [commits]) of the newest RAILWAY_CHANGELOG.md entry (## heading) with a bullet that names the site's
-    service and a git commit: the git commits of those bullets. (None, []) when there is none."""
+    service and a git commit: the git commits of those bullets, those that say it was SKIPPED left out (ERRORS M2035).
+    (None, []) when there is none."""
     text = CHANGELOG.read_text(encoding='utf-8') if text is None else text
     for part in re.split(r'(?m)^(?=## )', text):
         if not part.startswith('## '):
             continue
-        named = [b for b in bullets(part) if SITE_SERVICE[site].search(b) and not NOT_A_DEPLOY.match(b)]
+        named = [b for b in bullets(part) if SITE_SERVICE[site].search(SKIPPED.sub('', b)) and not NOT_A_DEPLOY.match(b)]
         commits = [c for c in dict.fromkeys(c for b in named for c in COMMIT.findall(b)) if known(c)]
         if commits:
             return part.split('\n', 1)[0][3:], commits

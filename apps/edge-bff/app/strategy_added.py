@@ -1,4 +1,5 @@
-"""The strategies of the AI traders the owner put on the Setups table (EXEC-STRATEGY-ENGINE UD1120, the user 2026-12-31; migration 20261231_150). A row of edge_bff.strategy_added is one version of a strategy as it was when it was chosen:
+"""The strategies the owner put on the Setups table beside the engine's own (EXEC-STRATEGY-ENGINE): those of the AI traders (ai_; UD1120, the user 2026-12-31; migration 20261231_150) and those of the owner's own research (rp_, from a file of
+scripts/strategy/rules; UD1170, the user 2027-01-01; migration 20270101_120). A row of edge_bff.strategy_added is one version of a strategy as it was when it was chosen:
 its entry rule, the coins it is watched on, and what EDGE counted of it there. What its AI writes later does not change it, and its own account is not touched.
 
 Who judges them is the asset-indicator-worker (INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY; its src/setups.ts), with the judge the AI traders' rules have; `Rules.exchange` asks it as app/strategy.py asks the strategy-worker, and the answer
@@ -11,6 +12,7 @@ Routes (the tab strategy_monitor; writes with the CSRF header):
   DELETE /api/strategy/v1/added         ?setup=: takes it off; its open trades keep their stop and target"""
 import json
 import logging
+import re
 import time
 
 import httpx
@@ -30,15 +32,28 @@ TITLE_MOST, COINS_MOST = 18, 20
 MOST_ROWS = 60                                  # a row a coin of each strategy: what the engine holds of them is of a memory every coin and every AI trader shares (apps/asset-indicator-worker/src/setups.ts, the same number)
 ENTERS_AFTER = 300                              # seconds after a close: the first candle a trade may go in at opens 5 minutes later, as in the count of its past
 COUNT_SECONDS, KEEP_COUNTED = 150, 24 * 3600
-COLUMNS = 'setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures, removed_at'
+COLUMNS = 'setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures, removed_at, remark'
+ADDED, OWN, REMARK_MOST = ('ai_', 'rp_'), 'rp_', 60
+# the fields of a condition an engine reads that does not say which it knows (before UD1170). It passes over any other, and the rule would go on as another one
+FIELDS_BEFORE = {'indicator', 'output', 'compare', 'op', 'level', 'timeframe', 'ticker', 'over', 'than', 'within', 'times', 'or'}
+# what the entry of a strategy from a file holds, and the least and the most risk of a trade (app/strategy.py LIMITS, the same)
+# and the longest a trade is held, in hours (apps/ai-gateway/app/alarms.py, the same)
+MOST_HOURS = 720
+ENTRY, TIMEFRAMES, RISK = {'side', 'timeframe', 'match', 'conditions', 'setup', 'stop_atr', 'target_atr', 'risk_pct', 'one_at_a_time'}, ('5m', '15m', '1h', '4h', '1D'), (0.1, 10)
 
 
 def is_added(setup):
-    return setup.startswith('ai_')
+    return setup.startswith(ADDED)
+
+
+def fields_of(rule):
+    """every field the conditions of a rule use, those of its setup and of `or` among them"""
+    found = {k for c in rule.get('conditions') or [] for x in (c, *(c.get('or') or [])) for k in x}
+    return found | fields_of(rule['setup']) if rule.get('setup') else found
 
 
 def too_many(others):
-    return invalid('coins', f'Setups holds at most {MOST_ROWS} rows of the AI traders\' strategies, one a coin. {others} others stand on it now: choose fewer coins, or remove a strategy first.')
+    return invalid('coins', f'Setups holds at most {MOST_ROWS} rows of added strategies, one a coin. {others} others stand on it now: choose fewer coins, or remove a strategy first.')
 
 
 def title_of(name):
@@ -79,9 +94,9 @@ class AddedStore:
             others = c.execute('SELECT coalesce(sum(cardinality(coins)), 0) AS n FROM edge_bff.strategy_added WHERE removed_at IS NULL AND setup <> %s', (rule['setup'],)).fetchone()['n']
             if others + len(coins) > MOST_ROWS:
                 raise too_many(others)
-            return c.execute(f"""INSERT INTO edge_bff.strategy_added(setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (setup) DO UPDATE SET title = excluded.title, coins = excluded.coins, figures = excluded.figures, changed_at = now(), removed_at = NULL RETURNING {COLUMNS}""",
-                             (rule['setup'], rule['trader'], rule['name'], rule['version'], title, rule['entry']['side'], rule['entry']['timeframe'], rule['hold_hours'], Jsonb(rule['entry']), coins, Jsonb(figures))).fetchone()
+            return c.execute(f"""INSERT INTO edge_bff.strategy_added(setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures, remark) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (setup) DO UPDATE SET title = excluded.title, coins = excluded.coins, figures = excluded.figures, remark = excluded.remark, changed_at = now(), removed_at = NULL RETURNING {COLUMNS}""",
+                             (rule['setup'], rule['trader'], rule['name'], rule['version'], title, rule['entry']['side'], rule['entry']['timeframe'], rule['hold_hours'], Jsonb(rule['entry']), coins, Jsonb(figures), rule.get('remark'))).fetchone()
 
     def remove(self, setup):
         with self.store.connect() as c:
@@ -99,11 +114,12 @@ def paper_of(entry):
 
 
 def setup_of(row):
-    """a stored strategy as one of the engine's setups (app/strategy.py). `risks`: the coins its AI puts another risk on, in percent beside that of `paper`"""
+    """a stored strategy as one of the engine's setups (app/strategy.py). `risks`: the coins its AI puts another risk on, in percent beside that of `paper`. `outs`: what ends a trade of it"""
     coins, paper = [] if row['removed_at'] else list(row['coins']), paper_of(row['entry'])
     risks = {t: v for t, v in (row['entry'].get('risks') or {}).items() if t in coins and v and v != paper['risk_pct']}
-    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': paper, 'risks': risks, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
-            'ai': {'trader': row['trader'], 'key': row['name'], 'version': row['version']}, 'figures': {t: {'since': f['since'], 'all': f['all']} for t, f in row['figures'].items() if t in coins}}
+    outs = {'timeframe': row['entry']['timeframe'], 'stop_atr': row['entry']['stop_atr'], 'target_atr': row['entry']['target_atr'], 'hours': row['hold_hours']}
+    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'outs': outs, 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': paper, 'risks': risks, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
+            **({'own': {'version': row['version'], 'remark': row['remark']}} if row['setup'].startswith(OWN) else {'ai': {'trader': row['trader'], 'key': row['name'], 'version': row['version']}}), 'figures': {t: {'since': f['since'], 'all': f['all']} for t, f in row['figures'].items() if t in coins}}
 
 
 class Rules:
@@ -111,6 +127,7 @@ class Rules:
 
     def __init__(self, settings, store, transport=None, clock=time.time):
         self.url, self.key, self.transport, self.store, self.clock = settings.indicator_worker_url, settings.indicator_worker_key, transport, AddedStore(store), clock
+        self.fields = None                          # of a condition, those the engine judged at the last exchange; None: it was not asked yet
         self.coins, self.counted = [], {}           # the coins it reads; {(setup, ticker): (when, figures)} of counts made for a window
 
     @property
@@ -126,6 +143,10 @@ class Rules:
         with httpx.Client(transport=self.transport, timeout=timeout) as h:
             return h.post(self.url + path, json=body, headers={KEY_HEADER: self.key})
 
+    def unfit(self, rows, known):
+        """the rows whose rule an engine with these fields would judge as another one: that of an older version, put back or not renewed yet"""
+        return {(t, q['setup']) for q in rows if not q['removed_at'] and not fields_of(q['entry']) <= known for t in q['coins']}
+
     def exchange(self, since, trades):
         """the answer of the engine for every strategy on the table, in the shape of the strategy-worker's"""
         rows = self.store.watched()
@@ -135,12 +156,16 @@ class Rules:
         self.coins = got['coins']
         for k, why in got['errors'].items():
             logger.warning(json.dumps({'event': 'strategy_rule_unread', 'row': k, 'why': str(why)[:200]}))
-        return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': got['rows'], 'signals': got['signals'], 'trades': got['trades'], 'unread': {tuple(k.split('|')) for k in got['errors']}}
+        self.fields = set(got.get('fields') or FIELDS_BEFORE)
+        if unfit := self.unfit(rows, self.fields):
+            logger.warning(json.dumps({'event': 'strategy_engine_too_old', 'rows': sorted('|'.join(k) for k in unfit)[:40]}))
+        fit = lambda x: (x['ticker'], x['setup']) not in unfit      # noqa: E731
+        return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': [*filter(fit, got['rows'])], 'signals': [*filter(fit, got['signals'])], 'trades': got['trades'], 'unread': {tuple(k.split('|')) for k in got['errors']} | unfit}
 
-    def candles(self, path, ticker, setup, to, trade):
-        """its answer to a chart: the candles of a coin, or the panes of a setup on it"""
+    def candles(self, path, ticker, setup, to, signal):
+        """its answer to a chart: the candles of a coin, or the panes of a setup on it; `signal`: of a trade, the close its signal came at"""
         row = self.store.one(setup) if setup else None
-        return self.post('/v1/setups' + path, {'ticker': ticker, 'to': to, **({'rule': rule_of({**row, 'removed_at': None}), 'trade': trade} if row else {})})
+        return self.post('/v1/setups' + path, {'ticker': ticker, 'to': to, **({'rule': rule_of({**row, 'removed_at': None}), 'trade': signal is not None, **({'signal': signal} if signal is not None else {})} if row else {})})
 
     # -- the window that adds one --
 
@@ -162,6 +187,36 @@ class Rules:
                 figures.setdefault(ticker, f)
         return now, new, rule, figures
 
+    def own(self, rule):
+        """the strategy of a file, as it stands there. Refused where it is not whole, or where its number stands for another rule already: a stored signal belongs to the rule that gave it"""
+        kinds = {'setup': str, 'trader': str, 'name': str, 'version': int, 'title': str, 'hold_hours': (int, float), 'entry': dict, 'coins': list, 'remark': str}
+        if set(rule) != set(kinds) or any(not isinstance(rule[k], t) or isinstance(rule[k], bool) for k, t in kinds.items()) or not re.fullmatch(OWN + '[0-9]{1,12}', rule['setup']) or not 1 <= len(rule['remark']) <= REMARK_MOST or rule['version'] < 1:
+            raise invalid('rule', f'The file of a strategy has {", ".join(kinds)}: setup is {OWN} and a number, remark 1 to {REMARK_MOST} letters.')
+        e, number = rule['entry'], lambda v, low, high: not isinstance(v, bool) and isinstance(v, (int, float)) and low <= v <= high      # noqa: E731
+        wrong = [f'{k} is nothing an entry has' for k in sorted(set(e) - ENTRY)] + [f'{k} {words}' for k, fits, words in (
+            ('side', e.get('side') in ('long', 'short'), 'is long or short'), ('timeframe', e.get('timeframe') in TIMEFRAMES, f'is one of {", ".join(TIMEFRAMES)}'), ('one_at_a_time', e.get('one_at_a_time') in ('strategy', 'coin'), 'is strategy or coin'),
+            ('risk_pct', number(e.get('risk_pct'), *RISK), f'is from {RISK[0]} to {RISK[1]}'), ('stop_atr', number(e.get('stop_atr'), .01, 100), 'is a number above 0'), ('target_atr', number(e.get('target_atr'), .01, 100), 'is a number above 0'), ('hold_hours', number(rule['hold_hours'], 1, MOST_HOURS), f'is from 1 to {MOST_HOURS}')) if not fits]
+        if wrong:
+            raise invalid('entry', f'The entry of {rule["setup"]}: {"; ".join(wrong)}.')
+        had = self.store.one(rule['setup'])
+        if had and any(had[k] != rule[k] for k in ('trader', 'name', 'version', 'entry', 'hold_hours')):
+            raise invalid('setup', f'{rule["setup"]} is another rule already. A rule that changes takes a new number and the next version; take the old one off the table first.')
+        return rule
+
+    def counted_on(self, rule, ticker):
+        """what the rule made on a coin on every candle EDGE has"""
+        try:
+            r = self.post('/v1/replay', {'ticker': ticker, 'timeframe': rule['entry']['timeframe'], 'cost_pct': COST_PCT, 'least_reward': LEAST_REWARD, 'grid': {'stops': [1], 'times': [1.2]}, 'rules': [{'id': '1', 'entry': {'one_at_a_time': 'coin', **rule['entry']}, 'hours': rule['hold_hours']}]}, COUNT_SECONDS)
+            r.raise_for_status()
+            got, = r.json()['rules']
+        except (httpx.HTTPError, ValueError, KeyError) as e:
+            raise LayoutError(503, {'code': 'NOT_COUNTED', 'message': f'{ticker.split(":")[1]} could not be counted right now. Try again in a minute.'}) from e
+        if 'error' in got:
+            raise LayoutError(503, {'code': 'NOT_COUNTED', 'message': f'{ticker.split(":")[1]} could not be counted: {got["error"][:200]}'})
+        net = [v for _, v in got['trades']]
+        all_, s = count(net), sums([g[-1] for g in got['grid'] if g[-1] is not None], net)
+        return {'since': got['since'], 'all': all_, 'sums': s, 'tier': tier(all_, s)}
+
     def offer(self, trader, name, settings):
         now, new, rule, figures = self.current(trader, name)
         e, mine = rule['entry'], (settings['setups'].get(rule['setup']) if settings else None) or {'mode': 'paper', **paper_of(rule['entry'])}
@@ -175,35 +230,42 @@ class Rules:
         if ticker not in figures:
             if self.coins and ticker not in self.coins:
                 raise LayoutError(404, {'code': 'NOT_FOUND', 'message': 'EDGE does not read this coin.'})
-            try:
-                r = self.post('/v1/replay', {'ticker': ticker, 'timeframe': rule['entry']['timeframe'], 'cost_pct': COST_PCT, 'least_reward': LEAST_REWARD, 'grid': {'stops': [1], 'times': [1.2]}, 'rules': [{'id': '1', 'entry': {'one_at_a_time': 'coin', **rule['entry']}, 'hours': rule['hold_hours']}]}, COUNT_SECONDS)
-                r.raise_for_status()
-                got, = r.json()['rules']
-            except (httpx.HTTPError, ValueError, KeyError) as e:
-                raise LayoutError(503, {'code': 'NOT_COUNTED', 'message': f'{ticker.split(":")[1]} could not be counted right now. Try again in a minute.'}) from e
-            if 'error' in got:
-                raise LayoutError(503, {'code': 'NOT_COUNTED', 'message': f'{ticker.split(":")[1]} could not be counted: {got["error"][:200]}'})
-            net = [v for _, v in got['trades']]
-            all_, s = count(net), sums([g[-1] for g in got['grid'] if g[-1] is not None], net)
-            figures[ticker] = {'since': got['since'], 'all': all_, 'sums': s, 'tier': tier(all_, s)}
+            figures[ticker] = self.counted_on(rule, ticker)
             self.counted[rule['setup'], ticker] = (self.clock(), figures[ticker])
         return {'ticker': ticker, **{k: figures[ticker][k] for k in ('since', 'all', 'tier')}}
+
+    def formed(self, coins, title):
+        if not isinstance(coins, list) or not 1 <= len(coins) <= COINS_MOST or not all(isinstance(c, str) for c in coins) or len(set(coins)) != len(coins):
+            raise invalid('coins', f'Choose 1 to {COINS_MOST} coins.')
+        title = ' '.join(title.split()) if isinstance(title, str) else ''
+        if not 1 <= len(title) <= TITLE_MOST:
+            raise invalid('title', f'Give it a name of 1 to {TITLE_MOST} letters.')
+        return coins, title
 
     def add(self, value):
         """(the strategy as it stands on the table now, its paper settings) of what the window sent"""
         trader, name, coins, title, mode = (value.get(k) for k in ('trader', 'name', 'coins', 'title', 'mode'))
         if not isinstance(trader, str) or not isinstance(name, str):
             raise invalid('name', 'trader and name say which strategy.')
-        if not isinstance(coins, list) or not 1 <= len(coins) <= COINS_MOST or not all(isinstance(c, str) for c in coins) or len(set(coins)) != len(coins):
-            raise invalid('coins', f'Choose 1 to {COINS_MOST} coins.')
-        title = ' '.join(title.split()) if isinstance(title, str) else ''
-        if not 1 <= len(title) <= TITLE_MOST:
-            raise invalid('title', f'Give it a name of 1 to {TITLE_MOST} letters.')
+        coins, title = self.formed(coins, title)
         if mode not in ('paper', 'signals'):
             raise invalid('mode', 'mode is paper or signals.')
         _, _, rule, figures = self.current(trader, name)
         if value.get('version') != rule['version']:
             raise LayoutError(409, {'code': 'REVISION_CONFLICT', 'message': 'This strategy has another version now. Open the window again to see it, then add it.'})
+        return self.fits(rule, coins, title, figures)
+
+    def add_own(self, rule):
+        """the same of a strategy from a file: each of its coins is counted anew, for the figures are of the rule as the file has it"""
+        coins, title = self.formed(self.own(rule)['coins'], rule['title'])
+        if self.fields is None:
+            self.exchange(int(self.clock()), [])
+        if strange := fields_of(rule['entry']) - self.fields:
+            raise LayoutError(503, {'code': 'ENGINE_TOO_OLD', 'message': f'The engine that runs knows no {", ".join(sorted(strange))} of a condition and would count another rule than {rule["setup"]}. If it is a slip, correct it in the file; if it is a field of a newer engine, deploy that asset-indicator-worker first.'})
+        return self.fits(rule, coins, title, {c: self.counted_on(rule, c) for c in coins})
+
+    def fits(self, rule, coins, title, figures):
+        """whether the table can hold it and the engine follow it"""
         if rule['entry'].get('enter') or rule['entry'].get('stop_at') or rule['entry'].get('target_at'):
             raise invalid('name', 'It goes in by a waiting order, or its stop or target follows a line. Setups cannot follow that yet.')
         for c in coins:

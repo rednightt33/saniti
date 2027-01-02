@@ -127,6 +127,7 @@ class Desk:
         self.coins = ()                                     # every coin the indicator service reads or is about to (main.py prices)
         self.newest = {}                                    # {coin: when its newest 5-minute candle closed}
         self.held_back = {}                                 # {strategy: {coin: what it lacks}}: launched coins that no longer meet the least figures by EDGE's newest count (replay.py lays it here)
+        self.held_rules = {}                                # {(its AI, its name): the same with the rule it was counted for}: a version saved since goes by it (`held_on`)
         self.shifted = {}                                   # {coin that is held: what became very unusual at its newest 15-minute close} (main.py shifted)
         self.failed = set()                                 # what does not work now: (trader, part of a look), ('trade', its id)
         self.study, self.sub_agents = Study(self), ()       # sub_agents: those whose task has them divide their research, for the page
@@ -136,10 +137,13 @@ class Desk:
         return at(self.clock())
 
     async def alarms(self, trader):
-        """its alarms in force, each with `after`: the close from which on it has not been judged. A close before this process began may have passed while nobody looked"""
+        """its alarms in force, each with `after`: the close from which on it has not been judged. A close before this process began may have passed while nobody looked.
+        None of an AI that rests: nobody is called for it and it goes in nowhere, so nothing is judged for it (the user 2027-01-01: "Disable worker atas permintaan mereka untuk dibangunkan"). When it goes on, what came true meanwhile is no new signal (`signals`, not_new)"""
         async with self.pool.connection() as c:
             async def ask(statement, args):
                 return await (await c.execute(statement, args)).fetchall()
+            if (await self.one(c, 'SELECT paused FROM ai_trader.account WHERE trader = %s', trader) or {}).get('paused'):
+                return []
             mine = await alarms.standing(ask, trader)
             if mine and trader not in self.off_since:
                 r = await self.one(c, 'SELECT coalesce(judged_at, ticked_at) AS at FROM ai_trader.engine WHERE trader = %s', trader)
@@ -560,7 +564,7 @@ class Desk:
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
             # the gate: only what came true at this very close, and only while EDGE can still go in when its tests do
             kept_out = 'not_new' if x['was'] else None if in_time(self.now(), closed) else 'edge_late'
-            on = s['launched'] and (s['launched_on'] is None or t in s['launched_on']) and t not in self.held_back.get(s['strategy_id'], ())
+            on = s['launched'] and (s['launched_on'] is None or t in s['launched_on']) and t not in self.held_on(s)
             held = not kept_out and on and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
             if kept_out or not room or not on or held:
                 await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", (kept_out or ('no_room' if not room else 'held' if held else 'not_launched'), self.now(), signal))
@@ -575,6 +579,11 @@ class Desk:
                 VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *(None if k in there else far[k] for k in ('stop', 'target')), e.get('near_stop_pct'), e.get('near_target_pct'),
                                 f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC = {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.{"".join(f" The {k} stands at {alarms.named({**lines[k], 'raw': True}, catalog)}, {price(at[k])}." for k in there)}'[:4000]))['decision_id']
             await c.execute("UPDATE ai_trader.signal SET answer = 'taken', decision_id = %s, answered_at = %s WHERE signal_id = %s", (n, self.now(), signal))
+
+    def held_on(self, s):
+        """the coins a strategy is held back on. A version saved since the counts were read is held as the one before while its rule is the same: for minutes each saving gave back what was held"""
+        h = self.held_rules.get((s['trader'], s['name']))
+        return h['short'] if h and alarms.same_test(h['entry'], s['entry']) and h['hold_hours'] == s['hold_hours'] else ()
 
     async def holds(self, c, trader, ticker, name):
         """whether a trade of its strategy `name` (None: any of it) is open on a coin, or about to be: decided, and carried out at the next look. An order that waits for its price is none yet"""

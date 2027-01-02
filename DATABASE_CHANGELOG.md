@@ -1,5 +1,55 @@
 # Database changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: where a person moved a paper trade's stop and target to, and what its rule alone makes of it (the service that uses it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "pasang, once beres jalankan prompt terlampir", to "Boleh saya pasang v17 ke beta, yaitu membuat dua tabel baru di database lalu mengganti versi halaman beta?".
+- **`20270102_150_edge_bff_strategy_moves.sql`** (sha256 `ddada998…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (15:07 UTC), then applied (15:08 UTC), read back. New and empty: `edge_bff.strategy_moves` (each pair of levels and the 5-minute candle it holds from) and `edge_bff.strategy_rule_trades` (the rule's own trade of a signal where Paper parted from it); `edge_bff_runtime` reads, adds and changes, and deletes nothing (refused in the rehearsal). No row of another table changed.
+- Two starts of the rehearsal before it ended without a database address: the agent's own first start was still cleaning up when the second began (ERRORS M1501 among one's own jobs). Nothing was run in them.
+- **Rollback:** at the end of the file's head; no older service reads the tables, the live site's included.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made on past candles, trade by trade (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Deploy, after deployed identify succession criterai and jalankan 2 prompt terlampir", to "Boleh saya pasang Stats, Thesis, dan perbaikan hitungan ini ke beta?", which named the new table.
+- **`20270102_140_edge_bff_strategy_past.sql`** (sha256 `f7642c47…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (11:53 UTC), then applied (11:54 UTC), read back. New: `edge_bff.strategy_past`, a row for each strategy, version and coin with its trades on past candles; `edge_bff_runtime` may read it and no more (an INSERT as that role was refused in the rehearsal).
+- **Rollback:** at the end of the file's head; no older service reads the table, the live site's included.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2027-01-02 — EXEC-AI-TRADER: a test in R, and who holds a strategy that passes (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** the plan approved on its screen ("/plan ok gas").
+- **`20270102_100_ai_trader_tests_in_r.sql`** (sha256 `12af9408…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back, then applied (20:31 UTC, 1 January). `ai_trader.experiment_coin` has three columns more that may be empty: the average in R, the lower end of its 90% interval, and the average in R of going in without the signal. The 29,648 rows of before keep their percent and are not judged again.
+- **`20270102_110_ai_trader_held.sql`** (sha256 `1558b866…`), the same way (20:39 UTC). `ai_trader.strategy` has `held_by` (`ai` or `owner`) and `held_because`, both empty where nobody said; neither may stand on a launched one. The four strategies the owner stopped on 31 December are marked as theirs (read back: four rows).
+- **Rollback:** at the end of each file; the services of before run on both.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?".
+- **`20270101_120_edge_bff_strategy_own.sql`** (sha256 `175a60c4…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (17:23 UTC), then applied (17:24 UTC), read back. `edge_bff.strategy_added.setup` also takes `rp_` and a number; a new column `remark`. The five rows of the AI traders as they were.
+- **Ten rows**, `rp_1` to `rp_10`, by `scripts/strategy/ai_strategy.sh` `ADD_OWN` from `scripts/strategy/rules` (17:29:54 to 17:31:10 UTC), each counted by the engine of the beta first. All on HYPE, version 1, 1% risk, one trade of each at a time. Trades counted: 20, 33, 41, 20, 29, 27, 46, 67, 25 and 20 (EXEC.md UD1170 has the rest). Read back: 15 rows stand, no trade of an `rp_` strategy, the settings as they were.
+- **Rollback:** `{"mode": "REMOVE", "setup": "rp_1"}` for each (its open trade goes on); the migration's own way back stands in its first lines.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2027-01-01 — EXEC-AI-TRADER: the theme of Claude 9 without "jangan terburu-buru membuka posisi"
+
+- **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one); the sentence was named in the question.
+- **`20270101_110_ai_trader_claude_9_theme.sql`** (sha256 `592f8c1a…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (09:57 UTC). One new row of `ai_trader.theme`, the other words as they were.
+- **Rollback:** the theme before as a new row, or on the page. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
+## 2027-01-01 — EXEC-AI-TRADER: claude-1, 5, 6, 7 and 10 rest
+
+- **The user's go:** "saya berencana untuk menghentikan subagent, kecuali claude 8 2 9 3", then "Ok, jalankan semuanya, strategi di Setups biarkan saja", to the plan of five steps.
+- **`20270101_100_ai_trader_five_rest.sql`** (sha256 `f033dbbc…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (07:10 UTC). Rows only: five accounts `paused`, and a close in the owner's name for each of their positions (trades 25, 28 and 32). Their 124 strategies in use, 46 of them launched, their tests, signals and notes are untouched.
+- **Rollback:** Continue on the page; a closed position stays closed.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
+## 2027-01-01 — EXEC-AI-TRADER: every stored decision judged again without a profit factor (ERRORS M1984)
+
+- **The user's go:** "C" (RAILWAY_CHANGELOG.md, the same day).
+- **`verification/ai_trader/judged/again.py`** on orc-test-runner, DRYRUN, then APPLY, the same numbers both times. 06:26 UTC, `ai_trader.experiment_coin.verdict`, 27,841 results: 128 unclear to supported, none the other way; now 3,251 supported; no test as a whole moved. 06:28 UTC, `ai_trader.replay.figures -> 'short'` of 219 counts: 112 told anew, the coins that lack something 653 to 630. No migration.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE: the figures of two strategies on the Setups table, and three reasons more for a signal that is not taken (the services that read them: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** "Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas." (2026-12-31).

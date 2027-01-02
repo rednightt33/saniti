@@ -336,8 +336,9 @@ class ScreenerWorker:
     def connection(self):
         # EXEC-U4-WORKERS: the worker may sleep when idle; the first call wakes it (app/wake.py). ERRORS M1122: its kept
         # connections are closed after a quiet minute, so a deploy of edge-bff no longer wakes it (the screener-worker
-        # only, the user 2026-12-25: "Screener worker saja"; not the pattern-worker, which shares this class)
-        idle = wake.IDLE_CLOSE_S if self.service == 'screener-worker' else None
+        # only, the user 2026-12-25: "Screener worker saja"; not the pattern-worker, which shares this class), and the new
+        # Screener's engine since it may sleep too (EXEC UD1183)
+        idle = wake.IDLE_CLOSE_S if self.service in ('screener-worker', 'screener-table') else None
         return httpx.AsyncClient(base_url=self.url, timeout=CONTROL_TIMEOUT,
                                  follow_redirects=False, trust_env=False,
                                  transport=wake.async_transport(self.service, idle_close_s=idle))

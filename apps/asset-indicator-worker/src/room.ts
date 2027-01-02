@@ -9,7 +9,7 @@ import { DAY, HOUR, slice, STEP, TF_S, TIMEFRAMES, WINDOW_DAYS, windowOf } from 
 import type { Bars } from './bars.ts';
 import { itemOf, ITEMS, MARKS } from './catalog.ts';
 import type { Item, Mark } from './catalog.ts';
-import { all, alongside, judge, ofContract, others, placeOf, PRICE as CLOSE, priceOf, reach, rings } from './alarm.ts';
+import { all, alongside, judge, ofContract, others, placeOf, PRICE as CLOSE, priceOf, reach, rings, windowOfIts } from './alarm.ts';
 import type { Alarm, Past, Seen, Track } from './alarm.ts';
 import { compute, computing, yearBarsOf } from './compute.ts';
 import type { Input, Values } from './compute.ts';
@@ -51,6 +51,11 @@ export function contractRead(c: Coin | undefined, figures: readonly string[]): n
   let last: number | null = null; for (const f of c?.rows.get('5m')?.files ?? []) { const of = new Map(f.cols), t = of.get('t'), v = need.map(k => of.get(k)); if (t && v.every(x => x)) for (let i = t.length - 1; i >= 0; i--) if (v.every(x => !Number.isNaN(x![i]))) { last = Math.max(last ?? 0, t[i]); break } }
   return last;
 }
+/** of the 5 minutes from `from` to `to` the first that lacks one of `figures`, which the candle of the contract made of them then lacks too; null: none does, or they are not held one by one any more */
+export function contractHole(c: Coin | undefined, figures: readonly string[], from: number, to: number): number | null {
+  const at = [...new Set(figures.flatMap(k => COUNTED.has(k) ? ['f', 'oi'] : FED.has(k) ? [k] : []))].map(k => (COLUMNS as readonly string[]).indexOf(k) + 1), l = c?.live?.rows ?? []; if (!at.length || !l.length || l[0][0] > from) return null;
+  const rows = new Map(l.map(r => [r[0], r])); for (let t = from; t < to; t += STEP) { const r = rows.get(t); if (!r || at.some(k => typeof r[k] !== 'number')) return t } return null;
+}
 /** how long a candle is waited for that closes with another: a coin nobody traded has none */
 export const WAIT_S = 120;
 /** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1928, M1918) */
@@ -63,7 +68,7 @@ export interface Rehearsal { days: number; calls: number; per_day: number | null
 const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
-export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; next: Running | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
+export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; next: Running | null; lost: Running[]; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
@@ -138,7 +143,7 @@ export class Room {
         }
       }
       if (price !== was?.price || contract !== was?.contract || j.gap !== was?.gap) this.figures = {};
-      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, next: j.next, price, contract, contractAt });
+      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, next: j.next, lost: j.lost, price, contract, contractAt });
     }
   }
   private contractOn(c: Coin, tf: string, bars: Bars, whole: number[], live: Contract5m): { rows: Rows; figures: Figures; at: number | null } {
@@ -188,13 +193,13 @@ export class Room {
       const rule = JSON.stringify([a.timeframe, a.match, a.conditions, a.setup]), far = reach(a) + CLOSES, gone = this.coins.size ? others(a).find(t => !this.coins.has(t)) : undefined; if (gone) return { id: a.id, coins: [], error: `${gone} is not read any more.` };
       return { id: a.id, coins: (a.tickers ?? [...this.coins.keys()]).flatMap(ticker => {
         const f = this.coins.get(ticker)?.frames.get(a.timeframe); if (!f?.bars.t.length || f.gap) return []; const s = TF_S[a.timeframe], b = f.bars, n = b.t.length - 1, of = all(a).map(c => this.source(a, c, ticker, b, far)); if (of.some(q => q === null)) return [];
-        let held = this.judged.get(rule + ticker); if (!held) this.judged.set(rule + ticker, held = new Map()); const { at: now_ } = judge(a, of as Track[]), at = (j: number): Seen => { let x = held!.get(j); if (!x) held!.set(j, x = now_(j)); return x }, close = (j: number) => b.t[j] + s;
+        let held = this.judged.get(rule + ticker); if (!held) this.judged.set(rule + ticker, held = new Map()); const { at: now_, opened } = judge(a, of as Track[]), at = (j: number): Seen => { let x = held!.get(j); if (!x) held!.set(j, x = now_(j)); return x }, close = (j: number) => b.t[j] + s;
         const some = Array.from({ length: Math.min(CLOSES, n + 1) }, (_, k) => n - k).reverse().filter(j => of.every(q => q!.there(close(j), now))), top = some.at(-1) ?? -1;
-        return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: at(j - 1).met })) }].filter(x => x.closes.length);
+        return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: opened ? opened(j - 1) !== false : at(j - 1).met })) }].filter(x => x.closes.length);
       }) };
   }
-  /** what a condition reads for a coin now; `there`: whether its candle closed by a moment has come. A coin that did not trade has none: after WAIT_S the one before it stands, but never an older one, nor for a contract, whose every
-      candle comes. null: the candles are not there, or have a hole */
+  /** what a condition reads for a coin now; `there`: whether its candle closed by a moment has come. A coin that did not trade has none: after WAIT_S the one before it stands, but never an older one, nor where five minutes of it were traded
+      in that candle, so that it has to come (ERRORS M2060), nor for a contract, whose every candle comes. null: the candles are not there, or have a hole */
   private source(a: Alarm, c: Alarm['conditions'][number], coin: string, b: Bars, far: number): Track & { there: (T: number, now: number) => boolean } | null {
     const { ticker, tf } = placeOf(a, c, coin), q = this.coins.get(ticker), f = q?.frames.get(tf); if (!q || !f?.bars.t.length || f.gap) return null;
     const s = TF_S[tf], t = f.bars.t, step = TF_S[a.timeframe], own = ofContract(c) || !!c.than && !c.than.ticker && ofContract(c.than), end = own ? f.contractAt === null ? -1 : t.lastIndexOf(f.contractAt - s) : t.length - 1; if (end < 0) return null;
@@ -203,14 +208,15 @@ export class Room {
     const last = (x: Item) => x.source === 'contract' ? f.contractAt === null ? -1 : t.lastIndexOf(f.contractAt - s) : t.length - 1;
     const raw = (indicator: string, output: string | null, k: number): number | null => { if (k < 0 || k > end) return null; if (indicator === CLOSE) return priceOf(bars, output, k); const x = itemOf(indicator)!, v = this.tail(q, f, x, output!, far), y = v[v.length - 1 - (last(x) - k)]; return typeof y === 'number' && Number.isFinite(y) ? y : null };
     const point = (k: number): Point | null => {
-      if (k < 0 || k > end || !it) return null; const back = last(it) - k; if (back <= CLOSES) return list?.[CLOSES - back] ?? null;
-      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return ownPointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, it.window);
+      if (k < 0 || k > end || !it) return null; const back = last(it) - k; if (back <= CLOSES && c.window === undefined) return list?.[CLOSES - back] ?? null;
+      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return ownPointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, windowOfIts(c));
     };
     const spot = (i: number): number => { if (i < 0) return -1; if (bars === b) return Math.min(i, end); const T = b.t[i] + step; let k = end; while (k >= 0 && t[k] + s > T) k--; return k };
+    const traded = (a: number, z: number) => { const m = q.frames.get('5m')?.bars.t ?? []; let k = m.length - 1; while (k >= 0 && m[k] >= z) k--; return k >= 0 && m[k] >= a };
     // the other coin that a figure beside it is of: read like a condition of its own, and waited for like one
     const o = c.than?.ticker, other = o === undefined ? undefined : this.source(a, { ...c, indicator: c.than!.indicator, output: c.than!.output, ticker: o, over: undefined, than: undefined }, coin, b, far); if (other === null) return null;
     const theirs = o === undefined ? [] : this.coins.get(o)!.frames.get(tf)!.bars.t, than = other && alongside(k => k < 0 ? -1 : theirs.lastIndexOf(t[k]), other.raw);
-    return { spot, raw, than, point, there: (T, now) => { const got = t[end] + s, due = Math.floor(T / s) * s; return (got >= due || !own && now >= T + WAIT_S && got >= due - s) && (!other || other.there(T, now)) } };
+    return { spot, raw, than, point, there: (T, now) => { const got = t[end] + s, due = Math.floor(T / s) * s; return (got >= due || !own && now >= T + WAIT_S && got >= due - s && !traded(due - s, due)) && (!other || other.there(T, now)) } };
   }
   /** the last values of an output, kept with the sheet it is from: computed for the question the first time, and from then on beside every new sheet */
   private tail(c: Coin, f: Frame, x: Item, output: string, far: number): Col {

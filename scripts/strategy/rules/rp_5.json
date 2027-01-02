@@ -1,0 +1,70 @@
+{
+ "setup": "rp_5",
+ "trader": "riset-pribadi",
+ "name": "rsi_bangkit",
+ "version": 1,
+ "title": "RP RSI Bangkit",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 168,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "dv_liquidations",
+     "output": "short",
+     "compare": "percentile",
+     "op": "above",
+     "level": 95,
+     "or": [
+      {
+       "indicator": "dv_liquidations",
+       "output": "long",
+       "compare": "percentile",
+       "op": "below",
+       "level": 5
+      }
+     ]
+    }
+   ],
+   "within": 2,
+   "setup": {
+    "conditions": [
+     {
+      "indicator": "alpha_sma_band",
+      "output": "below_lower",
+      "compare": "value",
+      "op": "above",
+      "level": 0.5
+     }
+    ],
+    "within": 2
+   }
+  },
+  "conditions": [
+   {
+    "indicator": "rsi",
+    "output": "rsi",
+    "compare": "value",
+    "op": "crosses_above",
+    "level": 40
+   },
+   {
+    "indicator": "alpha_smi_mtf",
+    "output": "smi1_out",
+    "compare": "value",
+    "op": "above",
+    "level": 0.5
+   }
+  ],
+  "stop_atr": 2,
+  "target_atr": 2.4,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

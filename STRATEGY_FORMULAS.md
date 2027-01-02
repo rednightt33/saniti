@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=da330eea327814c18f7eef1b57a8490d, asset-indicator-worker/src/setups.ts=ba77b56a465806ee7c8762f3f367f046, app/strategy_added.py+counted.py=6dcfbdf7bc1c56e7e87d18cbec5ee64c -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts+sure.ts=ae20e0efa4aa683015fb59926e7616e6 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -89,18 +89,28 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
 - **Paling banyak 6 trade terbuka** sekaligus sejak 31 Desember 2026 (keputusan user; sebelumnya 3). Dengan 15 baris strategi AI, batas 3 akan melewatkan 16 sampai 29% sinyal dalam 12 bulan terakhir, batas 6 hanya 3 sampai 5%.
 - **Leverage ("1.1x")** sebuah trade adalah ukuran dibagi saldo saat trade itu dibuka. Mengubah saldo sesudahnya tidak mengubah angka trade lama.
 - **Result** = perubahan harga dikurangi biaya 0,2% (0,1% saat beli, 0,1% saat jual). **In R** = result dibagi jarak stop (untuk strategi AI: jarak stop ditambah biaya 0,2%, lihat bagian 9). **Contoh:** beli 100, stop 99, target 106 tersentuh: 6% − 0,2% = +5,8%, atau +5,8R, atau $66 untuk ukuran $1.143.
-- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, sakelar "Trade" barisnya mati (atau strateginya disetel "Signals only" di Trading settings; itu hal yang sama), arah strateginya dijeda, strategi itu masih punya trade di koin yang sama, AI pembuatnya hanya mau satu trade per koin dan strategi lainnya sudah masuk di koin itu, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
-  sudah mencapai batas. Jarak stop diperiksa lagi di harga belinya; kalau di situ lebih dari 2%, trade juga tidak diambil. Strategi yang dicabut sebelum sempat dibeli ditulis "setup taken off". Sinyal yang candle-nya dikoreksi sebelum entry sampai sinyalnya hilang ditulis "taken back" dan tidak dibeli. Koin yang tidak ditransaksikan siapa pun selama satu candle strateginya sesudah sinyal (10 menit untuk Merah) ditulis "no price" dan tidak dibeli lagi, sama seperti hitungan masa lalunya. Itu hanya ditulis kalau mesinnya memang terus membaca koin itu; kalau candle-nya sendiri berhenti datang, alasannya "no price of its entry could be read". **Setiap alasan tersimpan, terlihat lewat "Show skipped", dan dikirim ke Telegram** (keputusan user 2026-12-31).
+- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, sakelar "Trade" barisnya mati (atau strateginya disetel "Signals only" di Trading settings; itu hal yang sama), arah strateginya dijeda, strategi itu masih punya trade di koin yang sama saat candle sinyalnya tutup (juga kalau trade itu berakhir sebelum sinyalnya sempat dibaca), AI pembuatnya hanya mau satu trade per koin dan strategi lainnya sudah masuk di koin itu, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
+  sudah mencapai batas. Batas rugi harian diperiksa lagi saat entry: kalau beberapa trade kena stop di antara sinyal dan entry sampai batasnya tercapai, trade baru tidak dibuka. Jarak stop diperiksa lagi di harga belinya; kalau di situ lebih dari 2%, trade juga tidak diambil. Strategi yang dicabut sebelum sempat dibeli ditulis "setup taken off". Sinyal yang candle-nya dikoreksi sebelum entry sampai sinyalnya hilang ditulis "taken back" dan tidak dibeli. Koin yang tidak ditransaksikan siapa pun selama satu candle strateginya sesudah sinyal (10 menit untuk Merah) ditulis "no price" dan tidak dibeli lagi, sama seperti hitungan masa lalunya. Itu hanya ditulis kalau mesinnya memang terus membaca koin itu; kalau candle-nya sendiri berhenti datang, alasannya "no price of its entry could be read". **Setiap alasan tersimpan, terlihat lewat "Show skipped", dan dikirim ke Telegram** (keputusan user 2026-12-31).
   Satu strategi AI hanya memegang satu trade di satu koin, juga kalau versinya sudah berganti.
 - **Sakelar.** Kolom "Trade" mematikan satu baris; "Pause trades" di kanan atas mematikan semua strategi long, semua strategi short, atau keduanya. Selama mati, sinyalnya tetap dihitung, disimpan dan dikirim ke Telegram, tetapi tidak ada trade yang dibuka, dan sinyal yang terlewat tidak dibeli belakangan: yang diambil adalah sinyal berikutnya sesudah
   dinyalakan lagi. Trade yang sudah terbuka tetap memakai stop, target dan batas waktunya. Kalau sakelarnya dimatikan sesudah sinyal tetapi sebelum entry-nya terbaca (untuk strategi AI bisa 5 menit), trade-nya tidak dibuka dan alasannya diberitahukan. Kalau sebuah strategi dipantau di beberapa koin, sakelarnya berlaku untuk koin di baris itu saja.
 - **If all stops hit** menjumlah risk semua trade yang terbuka: rugi yang biasa terjadi saat stop kena, bukan jarak ke garis stop (Merah 1,75 x jarak stop karena menunggu candle 1 jam ditutup; strategi AI jarak stop ditambah biaya 0,2%). Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
 - **Belum dihitung:** biaya pendanaan (funding) dan selisih harga saat order terisi.
 
+**Stop dan target yang digeser user** (UD1179, 2 Januari 2027). Di tab Trades, label *Stop loss* dan *Take profit* di kanan chart bisa digeser atau diklik untuk mengetik harga. Baru berlaku sesudah Save.
+
+- **Mulai berlaku** di candle 5 menit berikutnya, tidak pernah untuk harga sebelum itu. **Contoh:** disimpan pukul 10.07, berlaku mulai candle 10.10. Kalau stop lama tersentuh pukul 10.08, trade-nya tetap berakhir di stop lama.
+- **Yang ditolak:** stop atau target yang sudah dilewati harga sekarang, dan stop di luar stop darurat (Merah), karena stop darurat tidak ikut bergeser. Level yang tidak diubah tidak diperiksa.
+- **Cara stop kena tetap sama:** strategi AI dan RP saat harga menyentuhnya, Merah saat candle 1 jam ditutup melewatinya.
+- **Risk** sesudah digeser = rugi di stop yang baru, dengan ukuran yang sama. **Contoh:** beli 100, stop 99, risk $20; stop digeser ke 97: risk $60. Stop di atas harga beli: $0.
+- **In R** tetap dibagi jarak stop menurut aturannya, supaya satu trade yang digeser masih bisa dibandingkan dengan yang lain.
+- **"adjusted"** tertulis di sebuah trade hanya selama stop atau targetnya berbeda dari aturannya. Dikembalikan (*Back to the rule*) berarti labelnya hilang, dan trade itu tidak dihitung sebagai digeser. Satu pengecualian: kalau selagi digeser menurut aturannya trade itu sudah berakhir, ia tetap disebut adjusted, karena Original sudah selesai dan trade ini belum.
+- **Catatan trade menyimpan stop dan target menurut aturan.** Geserannya disimpan terpisah (`edge_bff.strategy_moves`), jadi yang asli tidak pernah tertimpa.
+
 ## 7. Against the backtest
 
 Baris atas adalah trade Paper sejak mesin menyala; baris abu-abu adalah hasil di `HYPEUSDT_STRATEGIES.md` 8.1 (2025 dan 2026, KuCoin, tanpa stop darurat). Win rate = persen trade yang untung; expectancy = rata-rata hasil per trade dalam R; profit factor = total untung dibagi
-total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya lebih rendah daripada backtest karena setelannya dipilih di data yang sama.
+total rugi. Trade yang stop atau targetnya digeser user dihitung di sini menurut aturannya (sisi Original di bagian 10), karena di backtest tidak ada yang digeser. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya lebih rendah daripada backtest karena setelannya dipilih di data yang sama.
 
 ## 8. Kalau data berubah atau mesin berhenti
 
@@ -133,7 +143,7 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 
 | | Merah | Strategi AI |
 |---|---|---|
-| Candle | 5 menit dan 1 jam | 1 jam atau 4 jam, menurut strateginya |
+| Candle | 5 menit dan 1 jam | 15 menit, 1 jam atau 4 jam, menurut strateginya |
 | Arah | long | long atau short |
 | Beli atau jual | harga buka candle 5 menit berikutnya | harga buka candle 5 menit pertama yang mulai **5 menit sesudah** candle sinyalnya tutup |
 | Stop | menunggu candle 1 jam tutup, ditambah stop darurat | langsung berlaku begitu harga menyentuhnya; tidak perlu stop darurat |
@@ -148,23 +158,47 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 
 **Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: minta strateginya dikeluarkan, lalu ditambahkan lagi.
 
-**Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6".
-Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar. Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada.
+**Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6". Langkah yang hanya punya satu kondisi berjudul "In the last 6 candles". Kalau ada dua langkah berurutan, keduanya digambar terpisah, sebab yang kedua harus terjadi di candle sesudah yang pertama.
+Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar. Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada, berapa lama pun terlambatnya. Mesin tidak pernah memakai candle yang lebih lama sebagai gantinya. **Contoh:** jam 12:00 UTC candle BTC 4 jam belum datang; "RP Saat BTC Kuat"
+belum dinilai untuk jam itu. Kalau sesudah 10 menit belum juga datang, barisnya ditulis tidak bisa dinilai, beserta candle mana yang ditunggu.
 
 **How near dan Score** dihitung dengan cara yang sama seperti bagian 3 dan 4: dibandingkan dengan 30 hari terakhir koin itu sendiri. Di antara dua penutupan candle, baris menunjukkan keadaan seandainya candle yang sedang berjalan tutup di harga sekarang. Syarat yang saat ini benar tetapi candle-nya belum tutup diberi tanda ✓ di
-sebelah angkanya dan bernilai 99%, bukan 100%: ia masih bisa batal.
+sebelah angkanya dan bernilai 99%, bukan 100%: ia masih bisa batal. Kalau semua syarat benar di candle yang masih berjalan, tertulis **"All on this candle, if it closes so"**: sinyal baru keluar kalau candle itu tutup seperti itu. **"Signal already given"** hanya ditulis kalau sinyalnya memang sudah keluar di penutupan sebelumnya.
+
+**Cara membaca Now dan Needs.** Syarat "naik lewat" atau "turun lewat" yang angkanya sudah di sisi seberang ditulis **"down through 60"**: RSI 58 sudah di bawah 60, tetapi harus turun *melewati* 60 lagi. Peringkat yang nyaris masuk ditulis dengan satu desimal ("top 5.2%", butuh "top 5%"), dan yang tepat di batas ditulis "just outside". Syarat "dalam 7 candle terakhir"
+menulis berapa candle yang lalu ia benar; "this candle" hanya untuk candle yang sedang berjalan. Di kolom Waiting, kejadian yang boleh terpisah beberapa candle ditulis "3 within 7 candles". Di chart, angka tiap langkah berdiri di candle saat syaratnya benar. Chart sebuah trade selalu menggambar pilihan yang dulu memberi sinyal, misalnya likuidasi long, juga kalau sekarang likuidasi short yang lebih dekat.
 
 **Angka masa lalu** ("On past candles") dihitung EDGE sendiri di data koin itu, sesudah biaya 0,1% per sisi, bukan angka yang dilaporkan AI. Dihitung seperti Paper: satu trade per koin pada satu waktu, jadi sinyal yang datang saat trade sebelumnya masih terbuka tidak ikut dihitung.
-("Pantulan funding" baru dihitung begitu sejak 31 Desember 2026; sebelumnya angkanya memuat trade yang tumpang tindih.) Trade sejak 1 November 2026 diikuti per candle 5 menit, persis seperti Paper. Yang lebih lama masuk di harga buka candle berikutnya dari strateginya, yaitu harga saat sinyalnya tutup, dan diikuti per candle 1 jam atau 4 jam:
+("Pantulan funding" baru dihitung begitu sejak 31 Desember 2026; sebelumnya angkanya memuat trade yang tumpang tindih.) Trade sejak 1 November 2026 diikuti per candle 5 menit, persis seperti Paper. Yang lebih lama masuk di harga buka candle berikutnya dari strateginya, yaitu harga saat sinyalnya tutup, dan diikuti per candle strateginya (15 menit, 1 jam atau 4 jam):
 selisih harga masuknya biasanya sekitar 0,2%.
 
 - **Trades, Won, Avg win, Avg loss**: jumlah trade, persen yang untung, rata-rata untung dan rata-rata rugi dalam persen harga.
 - **Win / loss**: rata-rata untung dibagi rata-rata rugi. **Contoh:** untung rata-rata 10,2%, rugi rata-rata 3,1%: 10,2 / 3,1 = 3,3x.
 - **A trade** (expectancy): rata-rata hasil satu trade. **95% range**: kisaran yang masuk akal untuk rata-rata itu dari jumlah trade yang ada (rentang kepercayaan 95%, memakai distribusi t). Butuh paling sedikit 5 trade.
 - **Profit factor**: total untung dibagi total rugi.
-- **Passes**: *Strong* = seluruh 95% range di atas 0. *Enough* = aturan 20/80 dari user: rata-ratanya di atas 0, paling sedikit 80% dari rentang 90%-nya di atas 0, dan profit factor paling sedikit 1,3. *No* = tidak memenuhi. *Too few* = kurang dari 5 trade, tidak bisa dinilai dan tidak bisa dipilih.
+- **Passes**: *Strong* = seluruh 95% range di atas 0. *Enough* = aturan 20/80 dari user: rata-ratanya di atas 0, dan paling sedikit 80% dari rentang 90%-nya di atas 0 (tanpa syarat profit factor sejak 2027-01-01). *No* = tidak memenuhi. *Too few* = kurang dari 5 trade, tidak bisa dinilai dan tidak bisa dipilih.
 
 Angka ini dari masa lalu yang juga dilihat AI saat menyusun strateginya, jadi hasil ke depan biasanya lebih rendah. Angkanya disimpan saat strategi ditambahkan dan tidak berubah sendiri; hasil sejak itu terlihat di tab Trades, "Against the backtest".
+
+### Strategi dari riset pribadi (RP)
+
+Sejak 2027-01-01 (UD1170; user: "ini akanmenjadi strategi yang akan di tambahkan di bagian setups") Setups juga memuat strategi dari riset user sendiri, sepuluh yang pertama untuk HYPE. Aturannya tersimpan di `scripts/strategy/rules`, satu berkas per strategi. Mesin, cara menghitung masa lalu, stop, target, dan Paper-nya sama
+dengan strategi AI di atas. Bedanya: di kartunya tertulis "Private research, version 1" tanpa logo AI, di sampingnya keterangan seperti "Unproven, judged from 1 Jan 2027", risk awalnya 1%, dan tiap strategi memegang satu trade sendiri di HYPE, jadi beberapa bisa terbuka bersamaan (batas 6 trade tetap berlaku). Pilihan "Private research" di
+daftar strategi menampilkan semuanya.
+
+**Pemicu dan penyaring.** Sebagian aturan ini membedakan dua hal. *Pemicu* adalah kejadiannya; *penyaring* hanya harus benar di candle yang sama. Sinyal keluar di candle saat pemicunya **mulai** benar, kalau saat itu semua penyaringnya benar. Kalau penyaringnya baru benar belakangan, tidak ada sinyal. **Contoh** (angka contoh): "RP Panik Sesaat"
+butuh harga di bawah pita bawah Keltner, RSI di bawah 40, dan likuidasi besar sebagai pemicu, lalu EDGE Stochastic di bawah −60 sebagai penyaring. Jam 10:00 ketiga pemicu benar tetapi Stochastic masih −55: tidak ada sinyal. Jam 11:00 Stochastic turun ke −62 dan pemicunya masih benar: tetap tidak ada sinyal, karena pemicunya sudah lewat. Tabel
+menulis **"Trigger passed, waits for a new one"**, di daftar syaratnya tertulis "Passed", dan kedekatannya dihitung 50%, sebab pemicunya harus berhenti dulu lalu mulai lagi. Kalau pemicu itu tadi sudah memberi sinyal, tabel menulis **"Signal already given, waits for a new trigger"**. Kalau sebuah strategi punya pemicu tanpa langkah sebelumnya, pemicunya berdiri di bawah judul "Begin together on the candle of the signal", dan penyaringnya di bawah "Active at the signal".
+
+**Angka yang hilang.** Kalau angka sebuah syarat tidak ada di satu candle, tidak ada yang tahu apakah aturannya sudah benar sejak candle itu. Candle sesudahnya karena itu tidak memberi sinyal: lebih baik tidak masuk daripada masuk satu candle terlambat. Ini berlaku untuk semua strategi tambahan di Setups. Di tabel angkanya ditulis "no reading" sejak
+5 menit sesudah candle tutup, bukan angka candle sebelumnya, dan sesudah 15 menit Telegram menulis "Futures figures stopped" dengan nama strateginya. Likuidasi satu jam hanya dihitung kalau kedua belas potongan 5 menitnya ada; kalau satu hilang, jam itu dianggap tidak diketahui.
+
+**Candle 5 menit yang hilang dari data terbitan** tetapi pernah tercatat langsung tetap dipakai untuk stop dan target trade yang terbuka.
+
+**Dibandingkan dengan 300 candle.** "In its lowest 50% of the last 300 candles" berarti angka sekarang termasuk separuh terendah dari 300 candle terakhir. Syarat yang tidak menyebut jumlahnya memakai bawaan indikatornya, biasanya 100 candle.
+
+**Angka, bukan ya atau tidak.** Syarat seperti "SMI 1h overbought or oversold" aslinya hanya berbunyi ya atau tidak. Halaman menampilkan angka di baliknya, misalnya Now −32 dan Needs under −40, supaya kedekatannya bisa diukur. Kalau sebuah syarat punya beberapa pilihan (misalnya likuidasi short **atau** long), yang ditampilkan adalah pilihan
+yang paling dekat. Sinyalnya sendiri tetap dihitung dari aturan aslinya.
 
 **Kalau mesinnya diam.** Merah dan strategi AI dinilai dua mesin yang berbeda. Kalau salah satu tidak menjawab, baris-barisnya tetap berdiri dengan angka terakhir, halaman menulis "Waiting", dan mesin yang lain jalan terus. Trade yang sedang terbuka ditutup sesudah mesinnya kembali, pada harga dan jam saat stop atau targetnya
 sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa satu pun transaksi; itu tidak dihitung sebagai mesin berhenti selama sumbernya masih mengirim data koin itu.
@@ -180,7 +214,52 @@ Selama itu strategi tersebut tidak memberi sinyal, sedangkan trade yang terbuka 
 
 Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan targetnya mengikuti garis di chart, belum bisa ditaruh di Setups. Alat penambahnya menolak dengan alasannya.
 
-## 10. Nilai yang berlaku sekarang
+## 10. Tab Stats, Thesis dan Pine
+
+Di kartu chart sebuah strategi ada tab **Chart**, **Thesis**, **Stats** dan **Pine** (UD1177, 2 Januari 2027), di tab Setups untuk strategi yang dipilih dan di tab Trades untuk strategi dari trade yang dipilih. Di Trades, kolom harga Thesis adalah harga trade itu sendiri menurut aturannya; kalau Anda menggesernya, itu ditulis di bawahnya. Di bawah nama strateginya ada satu kalimat tentang strategi itu.
+
+**Stats: satu deret trade.** *Past* adalah trade di candle masa lalu sampai saat Paper mulai memegang strategi itu; *Paper* adalah trade Paper sesudahnya; *All* keduanya bersambung. Trade yang sedang terbuka tepat saat Paper mulai tidak masuk ke mana pun, supaya tidak dihitung dua kali.
+Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Paper bertambah sendiri setiap kali sebuah trade selesai. Trade yang masih berjalan tidak masuk hitungan; hasilnya sementara ditulis terpisah.
+
+| Angka | Cara dihitung |
+|---|---|
+| **Trades, Won** | jumlah trade yang selesai, dan persen yang hasilnya di atas nol sesudah biaya |
+| **Avg win, Avg loss** | rata-rata hasil trade yang untung, dan yang rugi, dalam persen |
+| **Expectancy** | rata-rata hasil semua trade (sampai 2 Januari 2027 bernama "A trade"). **Contoh:** +3%, −2%, −4%, +1% = −0,5% per trade |
+| **Profit factor** | total untung dibagi total rugi. Contoh tadi: 4 / 6 = 0,67 |
+| **Deepest fall** | penurunan terdalam garis saldo dari puncaknya |
+| **Losing streak** | kalah berturut-turut yang terpanjang |
+| **Garis saldo** | seluruh saldo dipakai di tiap trade tanpa leverage dan hasilnya diputar. Trade yang masuk saat trade lain masih terbuka tidak mengubah garis. Cara yang sama dipakai `HYPEUSDT_STRATEGIES.md` 8.1 (Merah A: $100 menjadi $194,02, di sini +94,0%) |
+| **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
+| **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
+| **Confidence** | seberapa bisa dipercaya angka-angka itu; lihat di bawah |
+
+**Confidence: seberapa yakin** (UD1179, mockup v19: "confidence CI, profit factor, dan lain-lain", "CI % profit and loss dan CI expectancy"). Trade yang ada ditarik ulang secara acak 2.000 kali, tiap kali sebanyak jumlah trade-nya, dan tiap trade boleh terambil lebih dari sekali. Kurvanya menunjukkan seberapa sering tiap nilai keluar. Trade yang sama selalu memberi kurva yang sama.
+
+- **Rentang 95%** = nilai yang sebenarnya ada di dalamnya sekitar 95 dari 100 kali. Untuk **Expectancy** rumusnya sama dengan rentang 95% strategi AI di halaman ini: rata-rata ± t × simpangan baku / akar jumlah trade. **Contoh:** rata-rata +1,77% dari 31 trade dengan simpangan baku 3,9% = +0,34% sampai +3,21%.
+- **Avg win, Avg loss, Won, Profit factor, Deepest fall** memakai hasil tarikan acak, dipotong di kedua ujung. Kalau trade-nya sedikit, potongannya dibuat lebih tipis daripada 2,5% supaya rentangnya cukup lebar: diukur dengan trade buatan, cara biasa hanya benar 88 sampai 92 kali dari 100 pada 10 trade, dan cara ini 93 sampai 97 kali.
+- **Chance of profit** = persen tarikan yang rata-ratanya di atas nol.
+- **Trades needed** = berapa trade sampai rentang Expectancy tidak lagi menyentuh nol, kalau hasilnya terus seperti sekarang. Strip kalau rata-ratanya rugi.
+- **Kalimat di kanan atas** mengikuti rentang Expectancy: seluruhnya di atas nol = "Makes money even at its low end"; menyentuh nol = "may still be luck".
+- **Deepest fall** bisa lebih kecil daripada rentangnya: urutan trade yang sebenarnya kebetulan mujur. Rentangnya menunjukkan penurunan yang wajar dari trade yang sama dengan urutan lain.
+- **Yang tidak dihitung:** di bawah 10 trade tidak ada kurva; Avg win atau Avg loss dari kurang dari 5 trade ditulis "only 3 won"; kalau semua trade untung atau semua rugi, halaman mengatakannya.
+- **Batasnya:** rentang ini hanya menghitung kebetulan, bukan perubahan pasar. Strategi dipilih karena hasil Past-nya bagus, jadi Past cenderung terlalu bagus; Paper lebih jujur.
+
+**Original dan Adjusted** (UD1179: "ada 2 stats, original dan adjusted"). Keduanya hanya berbeda di trade Paper; Past selalu sama.
+
+- **Original** = Paper seandainya tidak ada stop atau target yang digeser. Trade yang digeser tetap diikuti di sampingnya dengan stop dan target aslinya sampai selesai, juga kalau di Paper sudah berakhir.
+- **Adjusted** = yang benar-benar terjadi. Saldo Paper memakai yang ini.
+- **Sinyal berikutnya ikut dihitung.** Stop yang dilebarkan bisa membuat trade bertahan lebih lama, sehingga Paper melewatkan sinyal berikutnya; menurut aturannya sinyal itu diambil, jadi ia ada di Original. Sebaliknya, stop yang dirapatkan bisa membuat Paper sempat mengambil sinyal yang menurut aturannya dilewati; trade itu hanya ada di Adjusted. Batas jumlah trade dan batas rugi harian juga dihitung sendiri-sendiri.
+- **Kalimat di atas tabel:** berapa trade yang berakhir di level yang digeser atau berakhir lain daripada menurut aturannya karena sempat digeser, lalu return Adjusted dikurangi return Original di bagian Paper. **Contoh:** Adjusted +9,9%, Original +9,2%: "+0.7% against the rule". *not over in both yet* = trade yang baru selesai di salah satu sisi, jadi selisihnya masih bisa berubah.
+
+Angka Past bisa sedikit berbeda dari angka di kartu kiri, karena angka di kartu itu dihitung saat strateginya ditaruh di tabel, sedangkan Past dihitung sekali lagi dengan data yang sejak itu bertambah.
+
+**Thesis** hanya ada di strategi riset pribadi (RP). *Why it should work*, *It fails when* dan *Why it goes in* ditulis tangan (`apps/edge-bff/catalog/strategy_thesis.json`). *When it gets out* dibuat dari aturannya sendiri: target dan stop dalam kelipatan "usual hourly move" (ATR 14 di timeframe strateginya), dan batas waktunya. **Contoh:** masuk di 72,14, ATR 0,93, target 3 kali:
+72,14 + 2,80 = 74,94. Kolom harganya memakai trade yang sedang terbuka, di stop dan target menurut aturannya walaupun user menggesernya; kalau tidak ada, di mana ketiganya seandainya masuk sekarang. *How often* = persen trade (Past dan Paper) yang berakhir di jalan keluar itu, dengan rata-rata hasilnya.
+
+**Pine** masih kosong untuk semua strategi sampai user memvalidasi strateginya.
+
+## 11. Nilai yang berlaku sekarang
 
 <!-- strategy-live:start -->
 
@@ -226,8 +305,9 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `da330eea327814c18f7eef1b57a8490d` |
-| `asset-indicator-worker/src/setups.ts` | `ba77b56a465806ee7c8762f3f367f046` |
-| `app/strategy_added.py+counted.py` | `6dcfbdf7bc1c56e7e87d18cbec5ee64c` |
+| `app/strategy.py` | `fa02bdc53fb0fd0f52cd3e9f7b238f1d` |
+| `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
+| `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
+| `strategy_monitor/src/report.ts+sure.ts` | `ae20e0efa4aa683015fb59926e7616e6` |
 
 <!-- strategy-live:end -->

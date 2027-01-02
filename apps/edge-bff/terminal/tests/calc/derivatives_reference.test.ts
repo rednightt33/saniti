@@ -23,7 +23,7 @@ const def = (key: string, inputs: any[] = []) => derivHooks.def!(own.find(r => r
 
 describe('the reference line', () => {
   it('is offered by every futures indicator it fits, with the same choices and any number', () => {
-    const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout']);       // one is a distance in standard deviations itself, the others count a period
+    const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout', 'dv_liq_levels']);       // one is a distance in standard deviations itself, the others count a period
     for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation', ...(/^dv_(absorption|bubbles)$/.test(r.key) ? ['Bollinger Bands'] : [])]); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
       if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(r.key === 'dv_absorption' ? ['up', 'lo', 'mid'] : ['up', 'lo']) }
   });
@@ -31,7 +31,7 @@ describe('the reference line', () => {
   it('a bar is full beyond the drawn line and pale within it, in its own colour, in every futures indicator: no orange, no switch', () => {
     const TOTAL: Record<string, string> = { up_f:'up_s', up_s:'up_s', dn_f:'dn_s', dn_s:'dn_s', open_l:'open_l', open_s:'open_l', close_l:'close_l', close_s:'close_l' }, wrong: any[] = [], full: Record<string, Set<string>> = {}; let seen = 0, lit = 0;
     for (const reg of own.filter(x => x.params.some((q: any) => q.k === 'ref') && x.key !== 'dv_bubbles')) { const q = def(reg.key, reg.params.map((x: any) => ({ key:x.k, def:x.def }))); expect(q.inputs.some((x: any) => /color|contrast/i.test(`${x.key} ${x.label}`)), reg.id).toBe(false); expect(reg.info).not.toMatch(/oranye di luar|Contrast/);
-      for (const R of REFS) for (const show of reg.params.find((x: any) => x.k === 'show')?.opts ?? [undefined]) for (const plot of ['Histogram', 'Line']) for (const of of reg.key === 'dv_ls_top' ? ['All accounts', 'Top traders'] : [undefined]) {
+      for (const R of REFS) for (const show of (reg.params.find((x: any) => x.k === 'show')?.opts ?? [undefined]).filter((x: any) => x !== 'Imbalance') /* its colour is the money (tests/calc/flow_views.test.ts) */) for (const plot of ['Histogram', 'Line']) for (const of of reg.key === 'dv_ls_top' ? ['All accounts', 'Top traders'] : [undefined]) {
         const pa = { ...DEFAULTS[reg.key], ...(show ? { show } : {}), ...(of ? { ref_of:of } : {}), plot, ...R }, old = { ...pa, ref_color:true }, o = run(reg.key, pa), outs = q.outsOf(pa); expect(q.outsOf(old), 'a chart saved with the switch on').toEqual(outs); expect(JSON.stringify(outs)).not.toContain('ffa500');
         if (plot === 'Line') { expect(outs.filter((x: any) => x.palette), `${reg.id}: a line is one colour`).toEqual([]); continue }
         for (const x of outs.filter((y: any) => y.r === 'histogram')) { const at = `${reg.id} ${show} ${R.ref} ${x.k}`; if (of === 'Top traders') { expect(x.palette, at).toBeUndefined(); continue }      // the line is of the other figure
@@ -71,12 +71,12 @@ describe('the reference line', () => {
     const raw = run('dv_absorption', { ...p, big_len:100 }), text = (i: number) => said('dv_absorption', i, raw, p, N - 1, 'ready', false).replace(/<[^>]*>/g, ''), first = raw.took.findIndex((x: any) => x !== null), hit = raw.big.findIndex((x: any) => x === 1); expect(text(hit)).toMatch(/^(Selling|Buying) absorbed, beyond the band · /); expect([unreadWhy('dv_absorption', raw, p, first + 3), unreadWhy('dv_absorption', raw, p, first + 19)]).toEqual(['not measured yet: the reference line needs 20 candles (4 so far)', '']);
   });
   it('a bar is in full colour exactly where it stands beyond the line drawn, in every indicator and view', () => {
-    let seen = 0, full = 0; const views = (r: any) => r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined];
+    let seen = 0, full = 0; const views = (r: any) => (r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]).filter((x: any) => x !== 'Imbalance');
     for (const r of own.filter(x => ['dv_liquidations', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_absorption'].includes(x.key))) for (const show of views(r)) for (const q of [{ ref:'Off' }, ...REFS]) {
       const p = { ...DEFAULTS[r.key], ...q, big_len:100, plot:'Histogram', ...(show ? { show } : {}) }, raw = run(r.key, p), outs = def(r.key).outsOf(p), bars = outs.filter((o: any) => o.r === 'histogram'); expect(outs.some((o: any) => o.mute), `${r.id} ${show} ${q.ref}`).toBe(q.ref !== 'Off');
       if (r.key === 'dv_absorption' && q.ref === 'Off') continue;
       for (const o of bars) for (let i = 150; i < N; i++) { const v = raw[o.k][i], state = raw[o.paletteFrom][i]; if (v === null || !v || state === null || o.k === 'ratio' && Math.abs(v) === 1) continue;      // at 10× the bar and its line both stop
-        const is = state % 2 === 1, past = q.ref === 'Off' || raw.up[i] !== null && (o.paletteFrom === 'paint' ? v > raw.up[i] + 1e-9 || v < raw.lo[i] - 1e-9 : v > 0 ? v > raw.up[i] + 1e-9 : v < (raw.lo[i] ?? raw.up[i]) - 1e-9); seen++; if (is) full++; if (is !== past) expect(`${r.id} ${show} ${q.ref} ${o.k} ${i}: ${v} ${raw.up[i]} ${raw.lo[i]}`).toBe(is) }
+        const is = state % 2 === 1, past = q.ref === 'Off' || raw.up[i] !== null && (/^(paint|ntone)$/.test(o.paletteFrom) && q.ref !== 'Average' ? v > raw.up[i] + 1e-9 || v < raw.lo[i] - 1e-9 : v > 0 ? v > raw.up[i] + 1e-9 : v < (raw.lo[i] ?? raw.up[i]) - 1e-9); seen++; if (is) full++; if (is !== past) expect(`${r.id} ${show} ${q.ref} ${o.k} ${i}: ${v} ${raw.up[i]} ${raw.lo[i]}`).toBe(is) }
     }
     expect(seen).toBeGreaterThan(15_000); expect(full).toBeGreaterThan(1000);
   });

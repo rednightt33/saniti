@@ -5,6 +5,7 @@ import { BREAK_ON, byStructure } from './breakout';
 import { drawsOnPrice, levels, priceText } from './levels';
 import { BANDS, FORMS, RATIO_TOP, byPrice, lineOver, rolling, trapDays } from './formulas';
 import { asked, farBy, markOf, ON, SIGNS, toldOf } from './exhaustion';
+import { SIZE_WORDS, viewOf } from '../../../data/flowViews';
 import { DAY, rowSeconds } from '../../../data/derivativeRows';
 import { numberFormat } from '../../../data/intlCache';
 import { CONTRAST_GREY } from '../../../data/refLine';
@@ -19,12 +20,14 @@ export const amount = (v: number) => { const [n, u] = scaled(Math.abs(v)); retur
 /** the axis keeps four figures: its column stays as narrow as every other indicator's */
 export const axis = (v: number) => { const [n, u] = scaled(Math.abs(v)); return !v ? '0' : minus(v) + (n >= 1000 ? whole.format(Math.round(n)) : n >= 10 ? n.toFixed(n >= 100 ? (u ? 1 : 0) : u ? 2 : 1) : small(n)) + u };
 
+/** Taker Buy/Sell (EXEC UD1172); "Buyers %": the Flow share's name before, still in what was saved then */
+const TAKER = { Imbalance:['imb'], 'Flow share':['share'], 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell', 'net_v'], 'Net (USDT)':['net'] };
 /** the lines each choice of Show draws (the first one: no such choice), the band beside them */
 export const LINES: Record<string, Record<string, string[]>> = {
   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
-  dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
+  dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_liq_levels:{ '':[] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:TAKER, dv_taker_spot:TAKER,
   dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
   dv_exhaustion:{ Score:['buy', 'sell'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] }, dv_breakout:{ Score:['bar'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] },
 };
@@ -54,7 +57,7 @@ const measured = (p: any) => (p.ref ?? 'Off') !== 'Off', beyondOf = (key: string
 /** a figure on either side of zero with one line above and one below it: beyond either is full, whichever side of zero the bar stands on (`paint`) */
 const bySide = (p: any, o: any) => o.r === 'histogram' && (o.paletteFrom === 'tone' || o.paletteFrom === 'bar') && (p.ref === 'Percentile' || p.ref === 'Standard deviation');
 /** a figure with one line per side has both for an average too: the average of each side; a comparison around its middle has one average */
-const oneSided = (key: string, p: any) => /taker/.test(key) ? p.show !== 'Value (USDT)' : key === 'dv_trap' && !!trapView(p);
+const isTaker = (key: string) => /taker/.test(key), oneSided = (key: string, p: any) => isTaker(key) ? viewOf(p.show) !== 'value' : key === 'dv_trap' && !!trapView(p);
 export const linesOf = (key: string, p: any) => key === 'dv_breakout' && signsOf(p) ? [...LINES[key].Signs, ...(p.retest !== false ? ['r5'] : []), ...(p.fund !== false ? ['r6'] : [])] : LINES[key][p?.show ?? ''] ?? Object.values(LINES[key])[0];
 /** two decimals under one percent, and no sign on what reads zero: "price 0.0%, usually −0.0%" compared nothing (A3-15) */
 export const pct1 = (v: number) => { const a = Math.abs(v), t = a.toFixed(a < .995 ? 2 : 1); return +t ? `${sign(v)}${t}%` : '0%' }, share = (v: number) => `${v.toFixed(1)}%`, times = (v: number) => `${Math.abs(v).toFixed(1)}×`;
@@ -69,8 +72,9 @@ const words = (coin: string, tf: string): Record<string, any> => {
   const unit = (p: any) => p.unit === 'USDT' ? 'USDT' : coin, titled = (name: string, by: Record<string, string>) => (p: any) => `${name} (${[by[p.show], p.unit && unit(p), 'Binance'].filter(Boolean).join(', ')})`;
   /** what a rolling figure is the total of; one candle: nothing */
   const total = (p: any) => rolling(p) > 1 ? `total of ${rolling(p)} candles` : '', inUsdt = (p: any) => total(p) ? `USDT, ${total(p)}` : 'USDT per candle';
-  const taker = (market: string) => ({ format:(v: number) => amount(Math.abs(v)), words:(p: any, v: number) => p.show === 'Buyers %' ? share(50 + v) : amount(Math.abs(v)), minMove:.1,
-    axisFmt:(p: any, v: number) => p.show === 'Buyers %' ? `${+(50 + v).toFixed(1)}%` : axis(Math.abs(v)), title:(p: any) => p.show === 'Buyers %' ? `Taker Buy/Sell ${market} (buyers, % of ${rolling(p) > 1 ? `the volume of ${rolling(p)} candles` : 'volume'}, Binance)` : `Taker Buy/Sell ${market} (${inUsdt(p)}, Binance)` });
+  const taker = (market: string) => ({ format:(v: number) => amount(Math.abs(v)), minMove:.1, words:(p: any, v: number) => { const w = viewOf(p.show); return w === 'imb' ? pct1(v) : w === 'share' ? share(50 + v) : w === 'net' ? amount(v) : amount(Math.abs(v)) },
+    axisFmt:(p: any, v: number) => { const w = viewOf(p.show); return w === 'imb' ? `${sign(v)}${+Math.abs(v).toFixed(1)}%` : w === 'share' ? `${+(50 + v).toFixed(1)}%` : w === 'net' ? axis(v) : axis(Math.abs(v)) },
+    title:(p: any) => { const w = viewOf(p.show), of = rolling(p) > 1 ? `the volume of ${rolling(p)} candles` : 'volume'; return `Taker Buy/Sell ${market} (${w === 'imb' ? `imbalance, % of ${of}` : w === 'share' ? `flow share, bought % of ${of}` : w === 'net' ? `net, ${inUsdt(p)}` : inUsdt(p)}, Binance)` } });
   const figure = { format:amount, axisFmt:(_p: any, v: number) => axis(v) }, cvd = (name: string) => ({ ...figure, title:(p: any) => titled(name, { 'Per candle':total(p) || 'per candle' })(p) });
   return {
     dv_cvd_futures:cvd('CVD Futures'), dv_cvd_spot:cvd('CVD Spot'),
@@ -105,7 +109,7 @@ const NORMAL = 10.95;
 /** the settings only the chosen measure reads */
 const WHEN: Record<string, (p: any) => boolean> = { quiet:p => signsOf(p), retest_within:p => p.retest !== false, retest_atr:p => p.retest !== false, retest_away:p => p.retest !== false, fund_pct:p => p.fund !== false, len:p => !byStructure(p), smi_k_length:byStructure, smi_d_length:byStructure, smi_ema_length:byStructure, smi_threshold:byStructure, one_signal_per_level:byStructure, ref_sd:p => p.ref === 'Standard deviation' || p.ref === BANDS, ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average' && p.ref !== BANDS, ref_avg:p => p.ref === 'Average' || p.ref === BANDS, roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off',
   /* a limit of Exhaustion is asked while its sign is counted */ fade_left:p => p.on_fade !== false, held_pct:p => p.on_held !== false, held_moved:p => p.on_held !== false, close_pct:p => p.on_close !== false, liq_pct:p => p.on_liq !== false, crowd_pct:p => p.on_crowd !== false,
-  /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', moved:p => (p.ref ?? 'Off') === 'Off' };
+  /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', money_pct:p => viewOf(p.show) === 'imb', money_len:p => viewOf(p.show) === 'imb', moved:p => (p.ref ?? 'Off') === 'Off' };
 /** the line of these is of both parts together, which their line form does not draw: no reference line there */
 const TOGETHER = new Set(['dv_oi_flow', 'dv_strength']), lineless = (key: string, p: any) => TOGETHER.has(key) && p.plot === 'Line';
 
@@ -197,7 +201,13 @@ const bothFar = (raw: any, i: number, p: any, above: string, below: string) => !
 const ink = (long: boolean, text: string) => mark(long, text);
 /** `weak`: outside the band on the other side of the middle, full for being less than usual, and said so (A3-4) */
 const weak = (is: boolean, p: any) => is && measured(p) && p.ref !== 'Average' ? ', unusually weak' : '';
-const who = (raw: any, i: number, p: any) => { const b = raw.pct[i], up = b >= 50; return ink(up, `${up ? 'Buyers' : 'Sellers'} ${p.show === 'Buyers %' ? 'ahead' : `${(up ? b : 100 - b).toFixed(1)}%`}${far((up ? raw.big_b : raw.big_s)[i] === 1, p, up || p.show !== 'Buyers %')}${weak(p.show === 'Buyers %' && raw.st?.[i] === (up ? -1 : 1), p)}`) };
+/** who was ahead, in the words of the view. Imbalance and Net say the money and whether the two together are within the net's normal range */
+const who = (raw: any, i: number, p: any): string => { const view = viewOf(p.show), b = raw.pct[i], up = b >= 50, side = up ? 'Buyers' : 'Sellers';
+  if (view === 'share') return ink(up, `${side} ahead${far((up ? raw.big_b : raw.big_s)[i] === 1, p, up)}${weak(raw.st?.[i] === (up ? -1 : 1), p)}`);
+  if (view === 'value') return ink(up, `${side} ${(up ? b : 100 - b).toFixed(1)}%${far((up ? raw.big_b : raw.big_s)[i] === 1, p)}`);
+  const d = raw.dot?.[i] ?? null, n = raw.size?.[i] ?? null, range = d === null ? '' : p.ref === 'Average' ? d ? `${raw.net[i] >= 0 ? 'above' : 'below'} its average of ${p.ref_avg}` : '' : d ? '<b>outside the normal range</b>' : 'normal', money = `${amount(raw.money[i])} USDT traded${n === null ? '' : ` (${SIZE_WORDS[n]})`}`;
+  if (narrow()) return view === 'imb' ? [amount(raw.money[i]), d ? 'not normal' : ''].filter(Boolean).join(' · ') : [pct1(raw.imb[i]), d ? 'not normal' : ''].filter(Boolean).join(' · ');
+  return view === 'imb' ? [ink(up, `${side} ahead`), money, `net ${amount(raw.net[i])}${range && `, ${range}`}`].join(' · ') : [ink(up, `${side} ahead`), range, `imbalance ${pct1(raw.imb[i])}`, money].filter(Boolean).join(' · ') };
 const took = (raw: any, i: number, big: boolean, p: any) => { const x = raw.net[i], sold = x < 0; return `${big ? ink(sold, `${sold ? 'Selling' : 'Buying'} absorbed${far(true, p)}`) : `<b>${Math.abs((raw.took ?? raw.held)[i]) > .5 * Math.abs(x) ? 'Partly absorbed' : 'Price followed'}</b>`} · ${amount(Math.abs(x))} net ${sold ? 'sold' : 'bought'}, price ${pct1(raw.ret[i])}, usually ${pct1(raw.usual[i])}` };
 const versus = (raw: any, i: number, p: any, other: string) => p.ref !== 'Average' ? other : raw.up[i] === null ? '' : raw.st[i] === 1 ? mark(true, `above its average of ${p.ref_avg}`) : raw.st[i] === -1 ? `below its average of ${p.ref_avg}` : `at its average of ${p.ref_avg}`;
 const odd = (raw: any, i: number, p: any) => p.ref === 'Off' ? '' : versus(raw, i, p, raw.st[i] === 1 ? mark(true, 'unusually high') : raw.st[i] === -1 ? mark(false, 'unusually low') : '');
@@ -253,8 +263,11 @@ const middle = (p: any, k: string, up: string, down: string): Key[] => p.ref ===
 /** bars read against a line are green above it and grey not; the others by their sign */
 const over = (p: any, k: string, up: string, down: string): Key[] => against('', p, { k, r:'histogram' }) ? [[k, 1, `Di atas ${NAMES[p.ref]}`], [k, 0, p.gauge === 'none' ? 'Belum terukur' : within(p, `Tidak di atas ${NAMES[p.ref]}`)]] : p.ref === 'Off' ? [[k, 1, up], [k, 3, down]] : FOUR(k, up, down);
 const cvdKeys = (p: any): Key[] => p.show === 'Cumulative' ? p.plot === 'Line' ? LINE(['cvd', 'CVD']) : p.ref === 'Off' ? LINE(['cvd_b', 'CVD']) : over(p, 'cvd_b', '', '') : p.plot === 'Line' ? LINE(['delta_l', 'Beli dikurangi jual']) : over(p, 'delta', 'Pembeli unggul', 'Penjual unggul');
-const takerKeys = (p: any): Key[] => p.show === 'Buyers %' ? p.plot === 'Line' ? LINE(['share_l', 'Porsi pembeli']) : middle(p, 'share', 'Pembeli unggul', 'Penjual unggul') : p.plot === 'Line' ? LINE(['buy_l', 'Beli agresif'], ['sell_l', 'Jual agresif'])
-  : sides(p, ['buy', 'Beli agresif'], ['sell', 'Jual agresif']);
+/** the dot of a candle outside the normal range (app/barDots.ts) is a key of its own: [`dot`, null, words] */
+const takerKeys = (p: any): Key[] => { const view = viewOf(p.show), line = p.plot === 'Line', wide = p.ref === 'Average' ? 'melewati rata-rata' : 'di luar batas normal', net: Key = ['net_v', null, 'Net (beli dikurangi jual)'];
+  return view === 'imb' ? line ? LINE(['imb_l', 'Imbalance']) : [['imb', 2, 'Pembeli unggul'], ['imb', 5, 'Penjual unggul'], ['imb', 0, 'Pucat: uang kecil'], ...(measured(p) && p.gauge !== 'none' ? [['dot', null, `Net ${wide}`] as Key] : [])]
+    : view === 'net' ? line ? LINE(['net_l', 'Net (beli dikurangi jual)']) : p.ref === 'Off' ? [['net', 1, 'Lebih banyak beli'], ['net', 3, 'Lebih banyak jual']] : [['net', 1, `Beli, ${wide}`], ['net', 3, `Jual, ${wide}`], ['net', 0, `Pucat: ${within(p, p.ref === 'Average' ? 'belum melewatinya' : 'normal')}`]]
+    : view === 'share' ? line ? LINE(['share_l', 'Porsi pembeli']) : middle(p, 'share', 'Pembeli unggul', 'Penjual unggul') : line ? [...LINE(['buy_l', 'Beli agresif'], ['sell_l', 'Jual agresif']), net] : [...sides(p, ['buy', 'Beli agresif'], ['sell', 'Jual agresif']), net] };
 
 /** the candles the Z-Score's usual is made of (formulas.ts) */
 export const zNeeds = (p: any, step: number) => Math.max(20, Math.round(Math.max(1, +p.days || 30) * DAY / step));
@@ -286,8 +299,8 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () => 
     /* the eye of the legend on the pane itself: kept with the settings, never a row among them */
     inputs:[...base.inputs.map((q: any) => TOGETHER.has(r.key) && /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
-    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && (o.k !== 'mid' || p.ref === BANDS) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
-      .map((o: any) => { const two = beyondOf(r.key, p, o); return o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : two ? { ...o, twoTone:true, paletteFrom:two[0], palette:two.slice(1) } : bySide(p, o) ? { ...o, paletteFrom:'paint' }
+    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && !(isTaker(r.key) && viewOf(p.show) === 'imb' /* its range is the net's: a dot says it */) && (o.k !== 'mid' || p.ref === BANDS) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.k === 'net_v' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
+      .map((o: any) => { const two = beyondOf(r.key, p, o); return o.k === 'net_v' ? { ...o, fmt:amount, axis } : o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : two ? { ...o, twoTone:true, paletteFrom:two[0], palette:two.slice(1) } : bySide(p, o) ? { ...o, paletteFrom:'paint' }
         : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o })
       .concat(measured(p) && !COUNTS.has(r.key) ? ['lit', 'paint', 'far_a', 'far_b'].filter(k => !r.outs.some((o: any) => o.k === k)).map(k => ({ k, label:k, r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' })) : []),
     ...(KEYS[r.key] ? { keys:(p: any, raw?: any) => { const gauge = gaugeOf(r.key, raw, p, view()), q = { ...p, gauge }, now = KEYS[r.key](q);

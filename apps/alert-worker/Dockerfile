@@ -33,7 +33,7 @@ COPY apps/edge-bff/shared/alert-geometry.ts ./apps/edge-bff/shared/alert-geometr
 # the coins (EXEC-COIN-ALERTS): the asset door's readers, the contract's rows and the formulas of the futures indicators
 COPY apps/edge-bff/shared/instruments.ts ./apps/edge-bff/shared/instruments.ts
 COPY apps/edge-bff/shared/instrument-code.ts ./apps/edge-bff/shared/instrument-code.ts
-COPY apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/derivativeRows.ts
+COPY apps/edge-bff/terminal/src/data/derivativeRows.ts apps/edge-bff/terminal/src/data/flowViews.ts apps/edge-bff/terminal/src/data/typeChoice.ts ./apps/edge-bff/terminal/src/data/
 COPY apps/edge-bff/terminal/src/app/lab/deriv ./apps/edge-bff/terminal/src/app/lab/deriv
 COPY apps/edge-bff/terminal/src/app/lab/shares ./apps/edge-bff/terminal/src/app/lab/shares
 COPY apps/asset-indicator-worker/src ./apps/asset-indicator-worker/src

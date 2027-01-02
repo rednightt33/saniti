@@ -804,16 +804,16 @@ test('job_end names the job (mode, stocks, broker) and where its time went (phas
 
 test('preview_end: each preview\'s wait in the queue (preview_wait_ms), its compute time, the previews ahead and its outcome', async () => {
   const body = (tickers: string[]) => ({ schema_version: 1, tickers, period: { from: '2019-06-03', to: THROUGH }, entry: pageDefault('UNVR').entry });
-  slow.bundleMs = 300;
+  slow.bundleMs = 900;                                   // the first preview outlasts the three waits below by far: on a busy runner 30 ms were too few for a request to stand in the queue (run 53280913240)
   try {
     const from = lines.length;
     const first = call('POST', '/v1/signals', sig(body(STOCKS)));
     await tick(80);
     const ac = new AbortController();
     const left = call('POST', '/v1/signals', sig(body(['GOTO'])), { signal: ac.signal }).catch(e => e);   // queued behind it
-    await tick(30);
+    await tick(150);
     const second = call('POST', '/v1/signals', sig(body(['BBCA'])));
-    await tick(30); ac.abort();
+    await tick(150); ac.abort();
     assert.equal((await left).name, 'AbortError');
     const [a, b] = await Promise.all([first, second]);
     assert.equal(a.status, 200); assert.equal(b.status, 200);

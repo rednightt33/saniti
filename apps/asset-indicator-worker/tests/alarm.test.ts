@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '@edge-lab';
-import { alarmOf, all, judge, met, reach, rings, truth } from '../src/alarm.ts';
+import { alarmOf, all, judge, met, reach, rings, trackOf, truth } from '../src/alarm.ts';
 import type { Alarm, Past } from '../src/alarm.ts';
 import { itemOf, ITEMS, MARKS } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
@@ -35,7 +35,7 @@ test('a number that is not there makes nothing true, above or below', () => {
 });
 test('what is wrong with an alarm is said', () => {
   const ok = { id: 'x', tickers: ['CRYPTO:A'], timeframe: '1h', match: 'all', conditions: [c('rsi', 'rsi', 'value', 'above', 70)] }; assert.equal(typeof alarmOf(ok), 'object');
-  for (const [over, words] of [[{ id: '' }, /id/], [{ tickers: [] }, /null for all/], [{ timeframe: '2h' }, /not a timeframe/], [{ match: 'some' }, /all or any/], [{ conditions: [] }, /1 to 8/], [{ conditions: [c('rsi', 'nope', 'value', 'above', 1)] }, /not an output/], [{ conditions: [c('rsi', 'rsi', 'value', 'above')] }, /has a level/],
+  for (const [over, words] of [[{ id: '' }, /id/], [{ tickers: [] }, /null for all/], [{ timeframe: '2h' }, /not a timeframe/], [{ match: 'some' }, /all or any/], [{ conditions: [] }, /1 to 10/], [{ conditions: [c('rsi', 'nope', 'value', 'above', 1)] }, /not an output/], [{ conditions: [c('rsi', 'rsi', 'value', 'above')] }, /has a level/],
     [{ conditions: [c('rsi', 'rsi', 'average', 'above', 3)] }, /none with average/], [{ conditions: [c('price', null, 'sd', 'above', 2)] }, /compare its value/], [{ conditions: [c('dv_liquidations', 'bar_l', 'percentile', 'above', 2)] }, /compare its value/], [{ conditions: [c('chart_patterns', 'x', 'value', 'above', 2)] }, /not an output/], [{ conditions: [c('dv_ls_top', 'top', 'value', 'above', 60)] }, /a day late/],
     [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), timeframe: '5m' }] }, /its own timeframe, 1h: .* not 5m/], [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), timeframe: '2h' }] }, /2h is not a timeframe/], [{ conditions: [{ ...c('rsi', 'rsi', 'value', 'above', 1), ticker: '' }] }, /is a coin/]] as [any, RegExp][]) assert.match(String(alarmOf({ ...ok, ...over })), words, JSON.stringify(over));
 });
@@ -98,7 +98,7 @@ test('what is wrong with the new forms is said', () => {
   for (const [x, words] of [[{ ...r, within: 1 }, /2 to 100/], [{ ...r, within: 5, times: 6 }, /how many/], [{ ...r, times: 2 }, /how many/], [{ ...r, over: { how: 'median', n: 3 } }, /over is one of/], [{ ...r, over: { how: 'sum', n: 301 } }, /300/], [{ ...c('rsi', 'rsi', 'sd', 'above', 1), than: px('high') }, /than compares the value/],
     [{ ...c('price', 'close', 'value', 'above'), than: px('mid') }, /the price is its/], [{ ...c('price', 'close', 'value', 'above'), than: { indicator: 'dv_ls_top', output: 'top' } }, /a day late/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, before: 101 } }, /before/], [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }, /where a setup came before it/], [{ ...r, or: [] }, /or is a list/], [{ ...r, or: [{ ...r, or: [r] }] }, /without another or/], [{ ...r, or: [{ ...r, level: null }] }, /has a level/]] as [any, RegExp][])
     assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
-  assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: Array(4).fill({ ...r, or: [r] }), setup: S1 })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
+  assert.match(String(alarmOf({ ...ok, conditions: Array(6).fill(r), setup: { conditions: Array(5).fill(r), within: 3 } })), /at most 10/); assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill({ ...r, or: [r] }), setup: S1 })), /at most 10/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
   assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
 });
 test('a figure beside that of another coin is read at the same moments, and where the other has no candle there is no number: the rule stands as it stood', () => {
@@ -148,4 +148,40 @@ test('every mark of the unusual is a condition the judge takes, and every flag a
   for (const x of ITEMS) if (x.source === 'contract' && x.outs.some(o => !o.late)) { assert.ok(MARKS.some(m => m.indicator === x.key), x.key); for (const o of x.outs) if (o.kind === 'flag') assert.ok(has(x.key, o.k), `${x.key}.${o.k}`); if (x.line) assert.ok(has(x.key, x.line.k), x.key) }
   // what each names is there: an output that is renamed would drop out unseen
   for (const m of MARKS) assert.ok(itemOf(m.indicator)!.outs.some(o => o.k === m.output), `${m.indicator}.${m.output}`);
+});
+
+/** the candles at which a rule rings, by its own past */
+const at_ = (a: Alarm) => rings(a, q.bars, own(a, q.bars, got.values, 400), 700, 0).at.map(t => q.bars.t.indexOf(t - S));
+test('a percentile stands among as many candles as the condition asks for, on every candle, live as in the past', () => {
+  const x = { ...c('rsi', 'rsi', 'percentile', 'below', 50), window: 300 }, a = alarm('all', x), v = got.values.get('rsi')!.rsi as number[], hand = (i: number) => { let n = 0; for (let k = i - 299; k < i; k++) if (v[k] <= v[i]) n++; return 100 * n / 299 < 50 };
+  assert.deepEqual(at_(a), q.bars.t.map((_, i) => i).filter(i => i >= 700 && hand(i) && !hand(i - 1))); assert.notDeepEqual(at_(a), at_(alarm('all', c('rsi', 'rsi', 'percentile', 'below', 50))));
+  assert.ok(reach(a) > reach(alarm('all', c('rsi', 'rsi', 'percentile', 'below', 50))), 'and it looks back as far');
+  for (const wrong of [{ ...x, window: 10 }, { ...x, window: 301 }, { ...c('rsi', 'rsi', 'value', 'above', 50), window: 100 }]) assert.match(String(alarmOf({ id: 'x', tickers: null, timeframe: '1h', match: 'all', conditions: [wrong] })), /window is 20 to 300/);
+});
+test('a rule that marks its triggers signals only at the candle they become true, never later because another condition came true', () => {
+  const hot = c('rsi', 'rsi', 'value', 'above', 55), calm = c('dv_open_interest', 'oi', 'percentile', 'below', 60), v = got.values.get('rsi')!.rsi as number[], plain = at_(alarm('all', hot, calm)), marked = at_(alarm('all', { ...hot, trigger: true }, calm));
+  assert.ok(marked.length > 5 && marked.length < plain.length, `${marked.length} of ${plain.length}`); assert.ok(marked.every(i => plain.includes(i) && v[i] > 55 && !(v[i - 1] > 55))); assert.deepEqual(marked, plain.filter(i => !(v[i - 1] > 55)));
+  assert.match(String(alarmOf({ id: 'x', tickers: null, timeframe: '1h', match: 'all', conditions: [hot], setup: { conditions: [{ ...hot, trigger: true }], within: 3 } })), /trigger is true, on a condition of the rule itself/);
+});
+test('a field nothing knows is refused, wherever it stands: passed over, the rule would go on as another one', () => {
+  const r = c('rsi', 'rsi', 'value', 'above', 70), ok = { id: 'x', tickers: null, timeframe: '1h', match: 'all', conditions: [r] }, px = { ...c('price', 'close', 'value', 'above'), than: { indicator: 'price', output: 'high', over: { how: 'max', n: 5 } } };
+  for (const [x, words] of [[{ ...r, label: { name: 'x' } }, /label is nothing a condition has: indicator, .*trigger/], [{ ...r, windows: 300 }, /windows is nothing a condition has/], [{ ...r, or: [{ ...r, lenght: 3 }] }, /lenght is nothing a condition/], [{ ...px, than: { ...px.than, shift: 1 } }, /shift is nothing a than has/],
+    [{ ...px, than: { ...px.than, over: { how: 'max', n: 5, tf: '4h' } } }, /tf is nothing an over has/], [{ ...c('rsi', 'rsi', 'value', 'above', 70), over: { how: 'max', n: 5, of: 1 } }, /of is nothing an over has/]] as [any, RegExp][]) assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
+  assert.match(String(alarmOf({ ...ok, setup: { conditions: [r], within: 3, before: 2 } })), /before is nothing a setup has: conditions, within, setup/); for (const x of [r, px, { ...r, or: [r] }]) assert.equal(typeof alarmOf({ ...ok, conditions: [x] }), 'object');
+});
+test('a trigger whose figure is missing at a candle has not begun anew when it is back (ERRORS M2032)', () => {
+  const n = q.bars.t.length, i = 1000, off = Array(n).fill(0), at = (k: string, out: string, v: number[], gap: number | null) => { const hot = off.map((_, j) => j >= i - 2 && j <= i + 1 ? v[1] : v[0]) as (number | null)[]; if (gap !== null) hot[i] = gap === -99 ? null : gap; const values = new Map<string, any>([[k, { [out]: hot }], ['ema', { ema: off.map((_, j) => q.bars.c[j] * (j >= i + 1 ? .5 : 2)) }]]);
+    const a = alarm('all', { ...c(k, out, 'value', 'above', (v[0] + v[1]) / 2), trigger: true }, c('ema', 'ema', 'value', 'above', 0)); return rings(a, q.bars, own(a, q.bars, values, 700), 700, 0).at.map(t => q.bars.t.indexOf(t - S)) };
+  // the trigger stands from i - 2 on, the other condition holds from i + 1 on: too late, whether the figure of candle i is there or not. Where the trigger was off at i it begins at i + 1
+  for (const [k, out, v] of [['rsi', 'rsi', [40, 60]], ['dv_open_interest', 'change', [-1, 1]], ['dv_liquidations', 'bar_s', [0, 1]]] as [string, string, number[]][]) { assert.deepEqual(at(k, out, v, null), [], k); assert.deepEqual(at(k, out, v, -99), [], `${k}: missing`); assert.deepEqual(at(k, out, v, v[0]), [i + 1], `${k}: off and on again`) }
+});
+test('of two alternatives that held some candles ago, the one that is told is the newest (ERRORS M2054)', () => {
+  const hot = { ...c('rsi', 'rsi', 'value', 'above', 62), within: 13, or: [{ ...c('rsi', 'rsi', 'value', 'below', 38), within: 13 }] }, a = alarm('all', hot), v = got.values.get('rsi')!.rsi as number[], j = judge(a, all(a).map((x, k) => trackOf(x, own(a, q.bars, got.values, 400)[k], q.bars, S))); let many = 0;
+  for (let i = 700; i < v.length; i++) { const last = (f: (x: number) => boolean) => { for (let g = 0; g < 13; g++) if (f(v[i - g])) return g; return 99 }, up = last(x => x > 62), down = last(x => x < 38), x = j.at(i); if (Math.min(up, down) > 12) continue; if (up < 99 && down < 99) many++; assert.equal(x.ago[0], Math.min(up, down), `candle ${i}`); assert.equal(x.by[0], up <= down ? 0 : 1) }
+  assert.ok(many > 5, String(many));
+});
+test('where the candle before cannot be told, a strategy does not begin: a signal one candle late is none of its rule (ERRORS M2061)', () => {
+  const n = q.bars.t.length, i = 1000, rows = (hole: number | null, from: number) => q.bars.t.map((_, j) => j === hole ? null : j >= from && j <= i + 3 ? 60 : 40), at = (marked: boolean, hole: number | null, from: number, sure = true) => { const values = new Map<string, any>([['rsi', { rsi: rows(hole, from) }], ['ema', { ema: q.bars.c.map(x => x * .5) }]]), a = alarm('all', { ...c('rsi', 'rsi', 'value', 'above', 50), ...(marked ? { trigger: true } : {}) }, c('ema', 'ema', 'value', 'above', 0)); return rings(a, q.bars, own(a, q.bars, values, 700), 700, 0, undefined, sure).at.map(t => q.bars.t.indexOf(t - S)) };
+  for (const marked of [true, false]) { assert.deepEqual(at(marked, null, i), [i]); assert.deepEqual(at(marked, i, i), [], 'it stood from the candle that is missing on, or not: nobody knows'); assert.deepEqual(at(marked, i - 1, i + 1), [i + 1], 'the candle before is there'); assert.deepEqual(at(marked, i - 1, i), [], 'the candle before is the one that is missing') }
+  assert.deepEqual(at(false, i, i, false), [i + 1], 'the alarms of the AI traders go on as they were'); assert.equal(n, q.bars.t.length);
 });

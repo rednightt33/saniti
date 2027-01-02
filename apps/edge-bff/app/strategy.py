@@ -10,6 +10,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; write
   GET  /api/strategy/v1/state      the Setups table, the open trades, the totals, the engine's health and the settings; from memory, asked
                                    by an open page every few seconds (304 while nothing changed)
   GET  /api/strategy/v1/trades     the signals and trades that are over, newest first, and what each setup made beside its backtest
+  GET  /api/strategy/v1/stats?ticker=&setup=           what the strategy made on that coin, trade by trade: on past candles until it was put on the table, and on Paper since (UD1177)
+  GET  /api/strategy/v1/thesis?setup=          why a strategy of the owner's own research should work, when it goes in and when it gets out (UD1177)
   GET  /api/strategy/v1/bars?ticker=&trade=            the chart's 5-minute candles (28 days; an old trade's own days)
   GET  /api/strategy/v1/chart?ticker=&setup=&trade=    one setup's panes, strips, marks and levels over them
   PUT  /api/strategy/v1/settings   {settings, revision}
@@ -41,6 +43,7 @@ import hashlib
 import json
 import logging
 import math
+from pathlib import Path
 import threading
 import time
 
@@ -64,7 +67,7 @@ KEY_HEADER = 'x-strategy-worker-key'
 EXCHANGE_SECONDS, SOON_SECONDS = 5, 1     # between two exchanges; while a signal that was taken waits for the price it goes in at
 CANDLE_SECONDS = 300
 ANSWER_SECONDS, LONGEST_SECONDS = 10, 60  # how long an exchange waits for an engine, and an engine may take in all: 60 rows took 36 s on a slow machine
-WHOSE = {'strategy-worker': 'Merah', 'asset-indicator-worker': 'the strategies of the AI traders'}
+WHOSE = {'strategy-worker': 'Merah', 'asset-indicator-worker': 'the strategies of the AI traders and your own'}
 LATE_SECONDS = 600                       # a signal first seen this long after its candle closed is not taken
 WAIT_SECONDS = 60                        # a signal whose next candle has not opened by then is told without what paper did
 STOPPED_SECONDS = 900                    # the newest candle closed this long ago: the engine stands still
@@ -82,7 +85,7 @@ SIDES = ('long', 'short')
 DEFAULTS = {'balance': 1000, 'max_open': 6, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}}
 LIMITS = {'risk_pct': (0.1, 10, 'a risk from 0.1 to 10%'), 'max_leverage': (1, 20, 'a leverage from 1 to 20'), 'balance': (10, 10_000_000, 'a balance from $10 to $10,000,000'),
           'max_open': (1, 20, '1 to 20 open trades'), 'day_loss_pct': (0.5, 50, 'a daily loss from 0.5 to 50%')}
-SKIP_WORDS = {'already_open': 'Paper did not buy: this strategy still has an open trade on this coin.', 'coin_held': 'Paper did not buy: its AI trader keeps one trade a coin, and another strategy of it has one open on this coin.', 'max_open': 'Paper did not buy: the most open trades is reached.',
+SKIP_WORDS = {'already_open': 'Paper did not buy: this strategy still had an open trade on this coin.', 'coin_held': 'Paper did not buy: another strategy of the same trader has a trade open on this coin, and the rule allows one a coin.', 'max_open': 'Paper did not buy: the most open trades is reached.',
               'day_loss': 'Paper did not buy: the daily loss limit is reached.', 'paused': 'Paper did not buy: new trades are paused.', 'signals_only': 'Signal only: no paper trade.',
               'not_watched': 'Paper did not buy: the setup was changed or taken off before the next candle.', 'late': 'Paper did not buy: the signal was read more than 10 minutes after its candle closed.',
               'stop_too_far': 'Paper did not buy: that is farther than this setup allows.', 'taken_back': 'Paper did not buy: the candles were corrected and no longer give this signal.',
@@ -252,6 +255,23 @@ def one_r(setup, dist_pct):
     return dist_pct + (2 * FEE_SIDE_PCT if is_added(setup) else 0)
 
 
+def whose(s):
+    """of a setup that was added: of which AI trader, or that it is of the owner's own research"""
+    return {k: s[k] for k in ('ai', 'own') if s.get(k)}
+
+
+# what each strategy is, in one sentence (UD1177)
+ABOUT = json.loads((Path(__file__).resolve().parents[1] / 'catalog' / 'strategy_about.json').read_text())['strategies']
+
+
+# why it should work and when it goes in, of those that have it written down (UD1177)
+THESIS = json.loads((Path(__file__).resolve().parents[1] / 'catalog' / 'strategy_thesis.json').read_text())['strategies']
+
+
+def about_of(s):
+    return ABOUT.get(f"ai:{s['ai']['key']}" if s.get('ai') else s['id'])
+
+
 def risk_on(mine, setup, ticker):
     """The percent of the balance a trade of `setup` (as the engine tells it) risks on this coin: the setting, and where its AI puts more or less on a coin than on the others, the same share more or less of it (ERRORS M1920)."""
     own = (setup.get('risks') or {}).get(ticker)
@@ -269,7 +289,16 @@ def sized(mine, balance, setup, ticker, dist_pct):
 
 TRADE = '''trade_id, ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, gone_at, status, skipped_for, entry_at, entry, stop, target,
     emergency, until_at, close_tf, size_usd, risk_usd, leverage, ended_at, exit, ended_by, result_pct, result_r, result_usd,
-    (SELECT a.title FROM edge_bff.strategy_added a WHERE a.setup = strategy_trades.setup) AS title'''        # title: the name of a strategy of an AI trader, on the table or not
+    (SELECT a.title FROM edge_bff.strategy_added a WHERE a.setup = strategy_trades.setup) AS title,
+    (SELECT jsonb_agg(jsonb_build_array(extract(epoch FROM m.since)::bigint, m.stop, m.target) ORDER BY m.since) FROM edge_bff.strategy_moves m WHERE m.trade_id = strategy_trades.trade_id AND m.since < coalesce(strategy_trades.ended_at, 'infinity')) AS moves,
+    (SELECT r.status FROM edge_bff.strategy_rule_trades r WHERE r.trade_id = strategy_trades.trade_id) AS ruled'''
+# title: the name of a strategy of an AI trader, on the table or not. moves: [from which candle, stop, target] of each pair a person put it to (UD1179), less one that was to hold only after the trade was over; `stop` and `target` stay those of the rule, which its R is read from
+RULE = '''r.trade_id, t.ticker, t.setup, t.version, t.side, t.signal_at, t.close, t.extreme, t.atr, t.dist_pct, t.gone_at, r.status, r.entry_at, r.entry, r.stop, r.target, r.emergency, r.until_at, r.close_tf, r.size_usd'''
+
+# Paper as it is, and as it would be had nobody moved a stop or a target (UD1179): where the two part, the signal has a row of its own in strategy_rule_trades
+REAL = 'SELECT trade_id, ticker, setup, status, ended_at, result_usd, result_r FROM edge_bff.strategy_trades'
+RULED = '''SELECT t.trade_id, t.ticker, t.setup, coalesce(r.status, t.status) AS status, CASE WHEN r.trade_id IS NULL THEN t.ended_at ELSE r.ended_at END AS ended_at, CASE WHEN r.trade_id IS NULL THEN t.result_usd ELSE r.result_usd END AS result_usd,
+    CASE WHEN r.trade_id IS NULL THEN t.result_r ELSE r.result_r END AS result_r FROM edge_bff.strategy_trades t LEFT JOIN edge_bff.strategy_rule_trades r USING (trade_id)'''
 
 
 
@@ -278,8 +307,30 @@ class StrategyStore:
         self.store = store
 
     def running(self):
+        """(Paper's trades that run, and those of the rule alone)"""
         with self.store.connect() as c:
-            return c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY trade_id', (list(RUNNING),)).fetchall()
+            return (c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY trade_id', (list(RUNNING),)).fetchall(),
+                    c.execute(f'SELECT {RULE} FROM edge_bff.strategy_rule_trades r JOIN edge_bff.strategy_trades t USING (trade_id) WHERE r.status = ANY(%s) ORDER BY trade_id', (list(RUNNING),)).fetchall())
+
+    def move(self, trade_id, put, coin, clock):
+        """Where a person puts the stop and the target of an open trade: written beside it, to hold from the next 5-minute candle on, and the rule's own trade followed on under its own levels (UD1179). `put`: (stop, target); `coin`: its price and digits as the engine tells them. The trade as it stands then."""
+        with self.store.connect() as c:
+            read = lambda lock='': c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE trade_id = %s{lock}', (trade_id,)).fetchone()      # noqa: E731
+            t = read(' FOR UPDATE')
+            if t is None:
+                raise missing('This trade does not exist.')
+            if t['status'] != 'open':
+                raise LayoutError(409, {'code': 'NOT_OPEN', 'message': 'This trade opens with the next candle. Move its levels then.' if t['status'] == 'entering' else 'This trade is over, so its levels can no longer be moved.'})
+            checked_levels(t, put, coin)
+            # written as the page writes its rule's, it is its rule's: 1,547.64 typed is the 1,547.6442 of the rule (ERRORS M2091)
+            put = tuple(own if v is not None and f'{v:.{digits(coin, t["close"])}f}' == f'{own:.{digits(coin, t["close"])}f}' else v for v, own in zip(put, (t['stop'], t['target'])))
+            if put == levels_of(t):
+                return t
+            since = when((int(clock()) // CANDLE_SECONDS + 1) * CANDLE_SECONDS)
+            c.execute('INSERT INTO edge_bff.strategy_moves(trade_id, since, stop, target) VALUES (%s, %s, %s, %s) ON CONFLICT (trade_id, since) DO UPDATE SET stop = EXCLUDED.stop, target = EXCLUDED.target, moved_at = now()', (trade_id, since, *put))
+            c.execute('''INSERT INTO edge_bff.strategy_rule_trades(trade_id, status, entry_at, entry, stop, target, emergency, until_at, close_tf, size_usd)
+                SELECT trade_id, 'open', entry_at, entry, stop, target, emergency, until_at, close_tf, size_usd FROM edge_bff.strategy_trades WHERE trade_id = %s ON CONFLICT (trade_id) DO NOTHING''', (trade_id,))
+            return read()
 
     def since(self, now):
         """From which candle on the signals are compared: LOOK_BACK_SECONDS, or back to the last candle read before a longer stop."""
@@ -328,13 +379,32 @@ class StrategyStore:
         with self.store.connect() as c:
             return c.execute(f'''SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status IN ('closed', 'skipped') ORDER BY signal_at DESC, trade_id DESC LIMIT %s''', (HISTORY,)).fetchall()
 
-    def record(self):
-        """What the closed trades of each setup made, in R (the figures of HYPEUSDT_STRATEGIES.md 8.1)."""
+    def stats(self, ticker, setup, version):
+        """Every trade of a strategy on a coin that is over, as the page's Stats counts them (UD1177): those of the past up to the moment Paper began with it, and Paper's own. One that was open at that moment is in neither.
+        `paper`: as the rule ended them. Where a person moved one (UD1179), `real`: as they really ended; `moved` of `of` trades stood elsewhere than their rule at their end, or came out otherwise because they had, and `half` are over on one side only."""
         with self.store.connect() as c:
-            rows = c.execute('''SELECT setup, count(*) AS trades, 100.0 * count(*) FILTER (WHERE result_r > 0) / count(*) AS win_rate, avg(result_r) FILTER (WHERE result_r > 0) AS avg_win,
+            began = c.execute('SELECT (setups ->> %s)::bigint AS t FROM edge_bff.strategy_engine WHERE ticker = %s', (f'{setup}:{version}', ticker)).fetchone()
+            past = c.execute('SELECT since, until, trades, source FROM edge_bff.strategy_past WHERE setup = %s AND version = %s AND ticker = %s', (setup, version, ticker)).fetchone()
+            both = c.execute('''SELECT t.trade_id, t.status, t.entry_at, t.ended_at, t.result_pct, t.ended_by, r.status AS ruled, r.entry_at AS r_entry_at, r.ended_at AS r_ended_at, r.result_pct AS r_result_pct, r.ended_by AS r_ended_by,
+                    m.stop IS NOT NULL AND ((m.stop, m.target) IS DISTINCT FROM (t.stop, t.target) OR (t.ended_at, t.exit) IS DISTINCT FROM (r.ended_at, r.exit)) AS moved
+                FROM edge_bff.strategy_trades t LEFT JOIN edge_bff.strategy_rule_trades r USING (trade_id)
+                    LEFT JOIN LATERAL (SELECT stop, target FROM edge_bff.strategy_moves WHERE trade_id = t.trade_id AND since < coalesce(t.ended_at, 'infinity') ORDER BY since DESC LIMIT 1) m ON true WHERE t.setup = %s AND t.version = %s AND t.ticker = %s AND 'closed' IN (t.status, r.status)''', (setup, version, ticker)).fetchall()
+        began, parted = began['t'] if began else None, any(t['ruled'] for t in both)
+
+        def over(k, those):
+            return [[secs(t[k + 'entry_at']), secs(t[k + 'ended_at']), round(t[k + 'result_pct'], 4), t[k + 'ended_by']] for t in sorted(those, key=lambda t: (t[k + 'ended_at'], t['trade_id']))]
+        real, ruled = [t for t in both if t['status'] == 'closed'], [{**t, **({} if t['ruled'] else {f'r_{k}': t[k] for k in ('entry_at', 'ended_at', 'result_pct', 'ended_by')})} for t in both if (t['ruled'] or t['status']) == 'closed']
+        return {'since': secs(past['since']) if past else None, 'source': past['source'] if past else None, 'paper_from': began,
+                'past': [t for t in past['trades'] if began is None or t[1] <= began] if past else None,
+                'paper': over('r_', ruled), **({'real': over('', real), 'moved': sum(t['moved'] for t in both), 'of': len(both), 'half': sum(t['ruled'] in RUNNING or t['status'] in RUNNING for t in both)} if parted else {})}
+
+    def record(self):
+        """What the closed trades of each setup made by its rule, in R (the figures of HYPEUSDT_STRATEGIES.md 8.1): they stand against its backtest, in which nobody moves a level (UD1179)."""
+        with self.store.connect() as c:
+            rows = c.execute(f'''SELECT setup, count(*) AS trades, 100.0 * count(*) FILTER (WHERE result_r > 0) / count(*) AS win_rate, avg(result_r) FILTER (WHERE result_r > 0) AS avg_win,
                     avg(result_r) FILTER (WHERE result_r <= 0) AS avg_loss, avg(result_r) AS expectancy,
                     sum(result_r) FILTER (WHERE result_r > 0) / nullif(-sum(result_r) FILTER (WHERE result_r <= 0), 0) AS profit_factor
-                FROM edge_bff.strategy_trades WHERE status = 'closed' GROUP BY setup''').fetchall()
+                FROM ({RULED}) q WHERE status = 'closed' GROUP BY setup''').fetchall()
         return {r['setup']: {k: (None if v is None else float(v) if k != 'trades' else v) for k, v in r.items() if k != 'setup'} for r in rows}
 
     def trade(self, trade_id):
@@ -342,10 +412,71 @@ class StrategyStore:
             return c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE trade_id = %s', (trade_id,)).fetchone()
 
 
-def ask_of(t):
-    """A stored trade as the worker follows it."""
-    held = None if t['entry_at'] is None else {'side': t['side'], 'entry_t': secs(t['entry_at']), 'stop': t['stop'], 'target': t['target'], 'emergency': t['emergency'], 'close_tf': t['close_tf'], 'until': secs(t['until_at'])}
-    return {'id': str(t['trade_id']), 'ticker': t['ticker'], 'setup': t['setup'], 'version': t['version'], 'signal_t': secs(t['signal_at']), 'extreme': t['extreme'], 'atr': t['atr'], 'held': held}
+def levels_of(t):
+    """(stop, target) of a trade as they stand now: where a person put them last, or where its rule has them"""
+    return tuple(t['moves'][-1][1:]) if t.get('moves') else (t['stop'], t['target'])
+
+
+def parted(t):
+    """Whether a trade is another than its rule's because a person moved it: its levels stand elsewhere now, or its rule was out while they did. One that was put back in time is its rule's again, and is called adjusted nowhere (ERRORS M2091)."""
+    return bool(t.get('moves')) and (levels_of(t) != (t['stop'], t['target']) or t['ruled'] == 'closed' and t['status'] == 'open')
+
+
+def checked_levels(t, put, coin):
+    """A level that was moved stands on its own side of the price: past it, it would end the trade at once, at a price nobody chose. One that was left where it is may be past it (a stop that waits for the close of its candle)."""
+    q, k, price, now = 1 if t['side'] == 'long' else -1, digits(coin, t['close']), coin.get('price'), levels_of(t)
+    w = lambda v: f'{v:,.{k}f}'      # noqa: E731
+    for name, v in zip(('stop', 'target'), put):
+        if not (v is None and name == 'target') and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0):
+            raise invalid(name, 'Write a price.')
+    if (put[1] is None) != (now[1] is None):
+        raise invalid('target', 'This trade has no take profit.' if now[1] is None else 'Write a price.')
+    if price is None:
+        raise not_ready('The price of this coin is not read right now. Try again in a few seconds.')
+    if put[0] != now[0] and q * (put[0] - price) >= 0:
+        raise invalid('stop', f'The price is {w(price)}. A stop of this trade stands {"under" if q > 0 else "over"} it.')
+    if put[0] != now[0] and t['emergency'] is not None and q * (put[0] - t['emergency']) <= 0:
+        raise invalid('stop', f'The emergency stop at {w(t["emergency"])} stays where it is: the stop stands between it and the price.')
+    if put[1] is not None and put[1] != now[1] and q * (put[1] - price) <= 0:
+        raise invalid('target', f'The price is {w(price)}. A target of this trade stands {"over" if q > 0 else "under"} it.')
+
+
+def legs_of(t):
+    """[(id, from which candle, stop, target)] of a trade that is in: under the levels of its rule from its entry on, then under each pair a person moved them to. The id names the pair: an answer about one that was moved again since is an answer to nothing."""
+    return [(str(t['trade_id']), secs(t['entry_at']), t['stop'], t['target']), *((f'{t["trade_id"]}@{since}:{stop}:{target}', since, stop, target) for since, stop, target in t.get('moves') or ())]
+
+
+def asks_of(t, name=None):
+    """A stored trade as its engine follows it: once under each pair of levels it has had. `name`: another than its number, for a trade of the rule alone."""
+    of = {'ticker': t['ticker'], 'setup': t['setup'], 'version': t['version'], 'signal_t': secs(t['signal_at']), 'extreme': t['extreme'], 'atr': t['atr']}
+    if t['entry_at'] is None:
+        return [{'id': name or str(t['trade_id']), **of, 'held': None}]
+    return [{'id': name or i, **of, 'held': {'side': t['side'], 'entry_t': since, 'stop': stop, 'target': target, 'emergency': t['emergency'], 'close_tf': t['close_tf'], 'until': secs(t['until_at'])}} for i, since, stop, target in legs_of(t)]
+
+
+def answer_of(t, got):
+    """What became of a trade, of the answers {id: answer}: a pair of levels ends it only up to the candle the next pair holds from. None: it was not answered."""
+    if t['entry_at'] is None:
+        return got.get(str(t['trade_id']))
+    legs, a = legs_of(t), None
+    for (i, *_), after in zip(legs, [*legs[1:], None]):
+        if i not in got:                                                     # moved after it was asked: the next exchange asks it
+            break
+        a = got[i]
+        if a.get('error') or a.get('end') and (after is None or a['end']['t'] <= after[1]):
+            return a
+    return a and {k: v for k, v in a.items() if k != 'end'}
+
+
+def made(t, z):
+    """(percent, R, dollars) of a trade that ended at z, after the fee of both sides"""
+    pct = (1 if t['side'] == 'long' else -1) * (z['price'] / t['entry'] - 1) * 100 - 2 * FEE_SIDE_PCT
+    return pct, pct / one_r(t['setup'], abs(t['entry'] - t['stop']) / t['entry'] * 100), t['size_usd'] * pct / 100
+
+
+def part(c, trade_id, status):
+    """From this signal on Paper and the rule are not the same: `status` is that of the rule's own trade."""
+    c.execute('INSERT INTO edge_bff.strategy_rule_trades(trade_id, status) VALUES (%s, %s) ON CONFLICT (trade_id) DO NOTHING', (trade_id, status))
 
 
 class Keeper:
@@ -524,42 +655,56 @@ class Keeper:
             self.unfollowed.add(key)
             logger.warning(json.dumps({'event': 'strategy_signal_refused', 'signal': [str(k) for k in key], 'error': why if isinstance(why, str) else type(why).__name__}))
 
+    @staticmethod
+    def passed(c, t, a, setups, settings, sides, symbols, now_, world=REAL):
+        """Why a signal that was taken is not gone in with after all, once its price came or never will: (skipped_for, the words where they are its own, the distance of its stop where that was read), or None."""
+        e, now = a.get('entry'), setups.get(t['setup']) or {'watched': [], 'version': None}         # taken off, or running other rules than the signal came from
+        k = digits(symbols.get(t['ticker']), t['close'])
+        buy, closed = 'buy' if t['side'] == 'long' else 'sell short', secs(t['signal_at']) + CANDLE_SECONDS
+        due = closed + enters_after(setups, t['setup'])
+        by = a.get('by') or due + LATE_SECONDS                               # the engine says how long a coin nobody trades is waited for; else as long as a signal may be read late
+        if t['ticker'] not in now['watched'] or now['version'] != t['version']:
+            return 'not_watched', None, None
+        heard, wrong = own(symbols.get(t['ticker']), t['setup']) or {}, a.get('error')
+        quiet = a.get('none') or (heard.get('candle_t') or 0) < due and (heard.get('heard_t') or 0) + CANDLE_SECONDS >= by       # its engine read on past that moment, and no price came
+        if e is None and (now_ - due > LATE_SECONDS if wrong else now_ - by > LATE_SECONDS and not quiet):
+            # the engine cannot follow it, or its candles stand still: it holds no place among the open trades for ever (ERRORS M1914), and that nobody traded the coin is not known (ERRORS M1933)
+            return 'late', f'Paper did not {buy}: no price of its entry at {clock_words(when(due))} could be read.', None
+        if e['t'] >= by if e is not None else not wrong and quiet and (a.get('none') or now_ - by > LATE_SECONDS):
+            return 'no_price', f'Paper did not {buy}: nobody traded {t["ticker"].split(":")[1]} in the {span_words(by - closed)} after its signal, so there was no price to go in at.', None
+        if e is not None and t['gone_at'] is not None:                       # what it goes in on is not there any more (ERRORS M1911)
+            return 'taken_back', None, None
+        if e is not None and e.get('too_far'):                               # the rule reads the price it buys at, a candle after the signal's close
+            return 'stop_too_far', too_far_words(t, e, now.get('max_pct'), k), e['dist_pct']
+        if e is not None and now_ - e['t'] > LATE_SECONDS:                   # its engine was away over the entry: nobody could have gone in with it (ERRORS M1901)
+            return 'late', f'Paper did not {buy}: its entry at {e["price"]:,.{k}f}, {clock_words(when(e["t"]))}, was read more than 10 minutes late.', None
+        # a strategy of an AI trader goes in five minutes after its signal: a switch turned off or a pause in between stops it (ERRORS M1908)
+        # and so does the loss of the day, when it is reached in between (ERRORS M2056)
+        shut = 'signals_only' if not trades_row(settings, t['ticker'], t['setup']) else 'paused' if not sides[t['side']] else 'day_loss' if spent(c, settings, now_, world) else None
+        if e is not None and shut:
+            return shut, None, None
+        return None
+
     def follow(self, c, got, setups, settings, sides, now_, notes):
         """The running trades as the engines followed them; answers the ids of those whose entry came, or never will."""
-        running = {str(t['trade_id']): t for t in c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) FOR UPDATE', (list(RUNNING),)).fetchall()}
+        running = c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY trade_id FOR UPDATE', (list(RUNNING),)).fetchall()
+        answers = {a['id']: a for a in got['trades'] if isinstance(a, dict) and isinstance(a.get('id'), str)}
         symbols, met, ended = {t['ticker']: t for t in got['tickers']}, [], []       # `met`: the trades whose next candle came, or never will, with what became of them
 
         def one(t, a, met, ended):
-            e, z = a.get('entry'), a.get('end')
-            now = setups.get(t['setup']) or {'watched': [], 'version': None}         # taken off, or running other rules than the signal came from
+            e, z, now = a.get('entry'), a.get('end'), setups.get(t['setup'])
             k = digits(symbols.get(t['ticker']), t['close'])
 
             def not_bought(why, words=None, dist=None):
                 c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = %s, dist_pct = coalesce(%s, dist_pct) WHERE trade_id = %s AND status = 'entering'", (why, dist, t['trade_id']))
                 met.append((t, words or skip_words(why, t['side'])))
             if t['status'] == 'entering':
-                buy, closed = 'buy' if t['side'] == 'long' else 'sell short', secs(t['signal_at']) + CANDLE_SECONDS
-                due = closed + enters_after(setups, t['setup'])
-                by = a.get('by') or due + LATE_SECONDS                               # the engine says how long a coin nobody trades is waited for; else as long as a signal may be read late
-                if t['ticker'] not in now['watched'] or now['version'] != t['version']:
-                    return not_bought('not_watched')
-                heard, wrong = own(symbols.get(t['ticker']), t['setup']) or {}, a.get('error')
-                quiet = a.get('none') or (heard.get('candle_t') or 0) < due and (heard.get('heard_t') or 0) + CANDLE_SECONDS >= by       # its engine read on past that moment, and no price came
-                if e is None and (now_ - due > LATE_SECONDS if wrong else now_ - by > LATE_SECONDS and not quiet):
-                    # the engine cannot follow it, or its candles stand still: it holds no place among the open trades for ever (ERRORS M1914), and that nobody traded the coin is not known (ERRORS M1933)
-                    return not_bought('late', f'Paper did not {buy}: no price of its entry at {clock_words(when(due))} could be read.')
-                if e['t'] >= by if e is not None else not wrong and quiet and (a.get('none') or now_ - by > LATE_SECONDS):
-                    return not_bought('no_price', f'Paper did not {buy}: nobody traded {t["ticker"].split(":")[1]} in the {span_words(by - closed)} after its signal, so there was no price to go in at.')
-                if e is not None and t['gone_at'] is not None:                       # what it goes in on is not there any more (ERRORS M1911)
-                    return not_bought('taken_back')
-                if e is not None and e.get('too_far'):                               # the rule reads the price it buys at, a candle after the signal's close
-                    return not_bought('stop_too_far', too_far_words(t, e, now.get('max_pct'), k), e['dist_pct'])
-                if e is not None and now_ - e['t'] > LATE_SECONDS:                   # its engine was away over the entry: nobody could have gone in with it (ERRORS M1901)
-                    return not_bought('late', f'Paper did not {buy}: its entry at {e["price"]:,.{k}f}, {clock_words(when(e["t"]))}, was read more than 10 minutes late.')
-                # a strategy of an AI trader goes in five minutes after its signal: a switch turned off or a pause in between stops it (ERRORS M1908)
-                shut = 'signals_only' if not trades_row(settings, t['ticker'], t['setup']) else 'paused' if not sides[t['side']] else None
-                if e is not None and shut:
-                    return not_bought(shut)
+                no = self.passed(c, t, a, setups, settings, sides, symbols, now_)
+                # the loss of the day is counted in both worlds: it may be reached in one alone
+                if (no is None and e or no and no[0] == 'day_loss') and spent(c, settings, now_, RULED) != bool(no):
+                    part(c, t['trade_id'], 'entering' if no else 'skipped')
+                if no:
+                    return not_bought(*no)
             if a.get('error') and t['trade_id'] not in self.unfollowed:
                 self.unfollowed.add(t['trade_id'])
                 logger.warning(json.dumps({'event': 'strategy_trade_unfollowed', 'trade_id': t['trade_id'], 'ticker': t['ticker'], 'setup': t['setup'], 'error': str(a['error'])[:200]}))
@@ -577,30 +722,50 @@ class Keeper:
                 self.lost.pop(t['trade_id'], None)
             if t['status'] != 'open' or not z:
                 return
-            q = 1 if t['side'] == 'long' else -1
-            pct = q * (z['price'] / t['entry'] - 1) * 100 - 2 * FEE_SIDE_PCT
-            r, usd = pct / one_r(t['setup'], abs(t['entry'] - t['stop']) / t['entry'] * 100), t['size_usd'] * pct / 100
+            pct, r, usd = made(t, z)
             c.execute('''UPDATE edge_bff.strategy_trades SET status = 'closed', ended_at = %s, exit = %s, ended_by = %s, result_pct = %s, result_r = %s, result_usd = %s
                 WHERE trade_id = %s AND status = 'open' ''', (when(z['t']), z['price'], z['why'], pct, r, usd, t['trade_id']))
             if settings['telegram']['closed']:
                 ended.append({'id': f'strategy:closed:{t["trade_id"]}', 'ticker': (symbols.get(t['ticker']) or {}).get('symbol') or t['ticker'], 'name': f'{name_of(setups, t["setup"], t["title"])} closed, {signed(pct)}%',
-                              'text': f'Ended by {END_WORDS[z["why"]]} at {z["price"]:,.{k}f}, {clock_words(when(z["t"]))}. {"Bought" if q > 0 else "Sold short"} at {t["entry"]:,.{k}f}, {clock_words(t["entry_at"])}.\nPaper result {signed(r)}R, {money(usd)}.'})
+                              'text': f'Ended by {END_WORDS[z["why"]]} at {z["price"]:,.{k}f}, {clock_words(when(z["t"]))}. {"Bought" if t["side"] == "long" else "Sold short"} at {t["entry"]:,.{k}f}, {clock_words(t["entry_at"])}.\nPaper result {signed(r)}R, {money(usd)}.'})
 
-        for a in got['trades']:
-            t = running.get(a.get('id')) if isinstance(a, dict) else None
-            if t is None:
-                continue
-            # each trade by itself: figures the table refuses, or that are not whole, cost no other trade, no signal and no message; its entry then counts as one that cannot be read (ERRORS M1914)
-            for answer in (a, {'error': 'its figures cannot be written'}):
+        # each trade by itself: figures the table refuses, or that are not whole, cost no other trade, no signal and no message; its entry then counts as one that cannot be read (ERRORS M1914)
+        def each(t, read, keep):
+            for answer in (read, lambda: {'error': 'its figures cannot be written'}):
                 mine = [], []
                 try:
+                    a = answer()
+                    if a is None:
+                        return
                     with c.transaction():
-                        one(t, answer, *mine)
+                        keep(t, a, *mine)
                 except UNWRITABLE:
                     continue
                 met.extend(mine[0])
                 ended.extend(mine[1])
-                break
+                return
+
+        def ruled(t, a, *_):
+            """The trade of the rule alone, beside one a person moved (UD1179): in and out as Paper goes, and told to nobody."""
+            if t['status'] == 'entering':
+                if self.passed(c, t, a, setups, settings, sides, symbols, now_, RULED):
+                    c.execute("UPDATE edge_bff.strategy_rule_trades SET status = 'skipped' WHERE trade_id = %s", (t['trade_id'],))
+                    return
+                e = a.get('entry')
+                if not e:
+                    return
+                size, _ = sized(settings['setups'].get(t['setup']) or {'risk_pct': 1, 'max_leverage': 1}, settings['balance'], setups[t['setup']], t['ticker'], e['dist_pct'])
+                t = {**t, 'entry': e['price'], 'stop': e['stop'], 'size_usd': size}
+                c.execute("UPDATE edge_bff.strategy_rule_trades SET status = 'open', entry_at = %s, entry = %s, stop = %s, target = %s, emergency = %s, until_at = %s, close_tf = %s, size_usd = %s WHERE trade_id = %s",
+                          (when(e['t']), e['price'], e['stop'], e['target'], e['emergency'], when(e['until']), e['close_tf'], size, t['trade_id']))
+            if z := a.get('end'):
+                c.execute("UPDATE edge_bff.strategy_rule_trades SET status = 'closed', ended_at = %s, exit = %s, ended_by = %s, result_pct = %s, result_r = %s, result_usd = %s WHERE trade_id = %s",
+                          (when(z['t']), z['price'], z['why'], *made(t, z), t['trade_id']))
+
+        alone = c.execute(f'SELECT {RULE} FROM edge_bff.strategy_rule_trades r JOIN edge_bff.strategy_trades t USING (trade_id) WHERE r.status = ANY(%s) FOR UPDATE OF r', (list(RUNNING),)).fetchall()
+        # both worlds in the order of their signals: an entry reads the loss of the day, and that of a trade before it that ends in this very exchange is in it, here as there
+        for t, read, keep in sorted([(t, lambda t=t: answer_of(t, answers), one) for t in running] + [(t, lambda t=t: answers.get(f'r{t["trade_id"]}'), ruled) for t in alone], key=lambda q: q[0]['trade_id']):
+            each(t, read, keep)
         if settings['telegram']['signal']:
             notes.extend(self.outcomes(c, met, setups, symbols))
         notes.extend(ended)
@@ -630,10 +795,12 @@ class Keeper:
                 continue
             try:
                 with c.transaction():
-                    why = self.skip(c, s, settings, sides, closed, now)
-                    c.execute('''INSERT INTO edge_bff.strategy_trades(ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, status, skipped_for)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ON CONSTRAINT strategy_trades_signal DO NOTHING''',
-                              (s['ticker'], s['setup'], s['version'], s['side'], when(s['t']), s['close'], s['extreme'], s['atr'], s['dist_pct'], Jsonb(s['facts']), 'skipped' if why else 'entering', why))
+                    why, by_rule = (self.skip(c, s, settings, sides, closed, now, world) for world in (REAL, RULED))
+                    new = c.execute('''INSERT INTO edge_bff.strategy_trades(ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, status, skipped_for)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ON CONSTRAINT strategy_trades_signal DO NOTHING RETURNING trade_id''',
+                              (s['ticker'], s['setup'], s['version'], s['side'], when(s['t']), s['close'], s['extreme'], s['atr'], s['dist_pct'], Jsonb(s['facts']), 'skipped' if why else 'entering', why)).fetchone()
+                    if new and bool(why) != bool(by_rule):                          # a trade that was moved still runs, or is over, when its rule says otherwise (UD1179)
+                        part(c, new['trade_id'], 'skipped' if by_rule else 'entering')
             except UNWRITABLE as e:
                 self.refused(key, e)
                 continue
@@ -655,8 +822,8 @@ class Keeper:
                 notes.append({**note, 'id': note['id'] + ':wait', 'waited': [r['trade_id'] for r, _ in group]})       # the message with its prices has the other id
 
     @staticmethod
-    def skip(c, s, settings, sides, closed, now):
-        """Why paper does not take the signal, or None."""
+    def skip(c, s, settings, sides, closed, now, world=REAL):
+        """Why paper does not take the signal, or None. `world`: Paper as it is, or as it would be by the rules alone."""
         if s['too_far']:
             return 'stop_too_far'
         if now - closed > LATE_SECONDS:
@@ -667,15 +834,16 @@ class Keeper:
             return 'paused'
         # a strategy of an AI trader is another setup in each of its versions, and holds one trade a coin all the same (ERRORS M1903)
         # `kin`: another strategy of its AI, where the rule of this one says one trade of that AI a coin (`one_at_a_time`, as apps/ai-gateway engine/desk.py `holds`; ERRORS M1910)
-        running = c.execute('''SELECT t.ticker, t.setup = %s OR coalesce(k.same, false) AS same, coalesce(k.kin, false) AS kin FROM edge_bff.strategy_trades t
+        # a trade that ended after the signal's close was open when it came, though the signal is read later: the count of the past leaves it out too (ERRORS M2056)
+        running = c.execute(f'''SELECT t.ticker, t.status = 'closed' AS over, t.setup = %s OR coalesce(k.same, false) AS same, coalesce(k.kin, false) AS kin FROM ({world}) t
             LEFT JOIN LATERAL (SELECT a.name = b.name AS same, b.entry->>'one_at_a_time' = 'coin' AS kin FROM edge_bff.strategy_added a JOIN edge_bff.strategy_added b USING (trader) WHERE a.setup = t.setup AND b.setup = %s) k ON true
-            WHERE t.status = ANY(%s)''', (s['setup'], s['setup'], list(RUNNING))).fetchall()
+            WHERE t.status = ANY(%s) OR t.status = 'closed' AND t.ended_at > %s''', (s['setup'], s['setup'], list(RUNNING), when(closed))).fetchall()
         here = [r for r in running if r['ticker'] == s['ticker']]
         if any(r['same'] or r['kin'] for r in here):
             return 'already_open' if any(r['same'] for r in here) else 'coin_held'
-        if len(running) >= settings['max_open']:
+        if sum(not r['over'] for r in running) >= settings['max_open']:
             return 'max_open'
-        if closed_today(c, now) <= -settings['balance'] * settings['day_loss_pct'] / 100:
+        if spent(c, settings, now, world):
             return 'day_loss'
         return None
 
@@ -695,24 +863,45 @@ class Keeper:
     def totals(c, settings, now):
         running = c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY signal_at DESC, trade_id DESC', (list(RUNNING),)).fetchall()
         row = c.execute("SELECT coalesce(sum(result_usd), 0) AS usd, count(*) AS n FROM edge_bff.strategy_trades WHERE status = 'closed'").fetchone()
-        over = c.execute("SELECT coalesce(max(greatest(ended_at, seen_at)), 'epoch') AS at, count(*) AS n FROM edge_bff.strategy_trades WHERE status IN ('closed', 'skipped')").fetchone()
+        # what the page reads its closed trades and its Stats anew by: one of a rule alone that ended is in them too
+        over = c.execute("""SELECT coalesce(max(at), 'epoch') AS at, count(*) AS n FROM (SELECT greatest(ended_at, seen_at) AS at FROM edge_bff.strategy_trades WHERE status IN ('closed', 'skipped')
+            UNION ALL SELECT ended_at FROM edge_bff.strategy_rule_trades WHERE status = 'closed') q""").fetchone()
         # what paper did with the signals of the newest candle: the page must not say "buys" of one it did not take
         taken = {(r['ticker'], r['setup'], r['version']): r['skipped_for'] for r in c.execute(
             'SELECT DISTINCT ON (ticker, setup, version) ticker, setup, version, skipped_for FROM edge_bff.strategy_trades WHERE signal_at > %s ORDER BY ticker, setup, version, signal_at DESC', (when(now - 3 * CANDLE_SECONDS),)).fetchall()}
         return {'running': running, 'taken': taken, 'balance': settings['balance'] + row['usd'], 'closed_today': closed_today(c, now), 'over': f'{over["n"]}:{secs(over["at"])}'}
 
 
-def closed_today(c, now):
+def spent(c, settings, now, world=REAL):
+    """Whether the trades that ended today lost as much as a day may."""
+    return closed_today(c, now, world) <= -settings['balance'] * settings['day_loss_pct'] / 100
+
+
+def closed_today(c, now, world=REAL):
     day = datetime.fromtimestamp(now, WIB).replace(hour=0, minute=0, second=0, microsecond=0)
-    return c.execute("SELECT coalesce(sum(result_usd), 0) AS usd FROM edge_bff.strategy_trades WHERE status = 'closed' AND ended_at >= %s", (day,)).fetchone()['usd']
+    return c.execute(f"SELECT coalesce(sum(result_usd), 0) AS usd FROM ({world}) q WHERE status = 'closed' AND ended_at >= %s", (day,)).fetchone()['usd']
 
 
 # ---- what the page reads ---------------------------------------------------------------------------------------------
 
+def risk_left(t, stop):
+    """What a trade loses at `stop`, in dollars, as its risk was taken at the stop of its rule; nothing where the stop locks in a profit."""
+    far = lambda v: one_r(t['setup'], (1 if t['side'] == 'long' else -1) * (t['entry'] - v) / t['entry'] * 100)      # noqa: E731
+    return t['risk_usd'] * max(0, far(stop)) / far(t['stop'])
+
+
+def moved_out(t):
+    """Of a trade a person moved: its levels as they stand now and what it risks there, and where its rule has them (UD1179)"""
+    if not parted(t):
+        return {}
+    stop, target = levels_of(t)
+    return {'stop': stop, 'target': target, 'risk_usd': risk_left(t, stop), 'rule': {'stop': t['stop'], 'target': t['target'], 'since': t['moves'][-1][0]}}
+
+
 def trade_out(t):
     keep = ('close_tf', 'ticker', 'setup', 'version', 'side', 'close', 'dist_pct', 'facts', 'status', 'skipped_for', 'entry', 'stop', 'target', 'emergency', 'size_usd', 'risk_usd', 'leverage', 'exit', 'ended_by', 'result_pct', 'result_r', 'result_usd')
     # name and decimals: for a strategy or a coin that has left the table, where no engine tells them any more (ERRORS M1892)
-    return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'due': secs(t['signal_at']) + CANDLE_SECONDS + enters_after({}, t['setup']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
+    return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'due': secs(t['signal_at']) + CANDLE_SECONDS + enters_after({}, t['setup']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None, **moved_out(t), **({'rule_over': True} if t['ruled'] in ('closed', 'skipped') and t['status'] == 'open' else {})}
 
 
 def own(t, setup):
@@ -745,7 +934,7 @@ def state_of(got, kept, now, reachable):
             p = {**p, 'size_usd': size, 'risk_usd': risk}
         taken = (r['ticker'], r['setup'], setups[r['setup']]['version'])
         s, read = setups[r['setup']], own(tickers.get(r['ticker']), r['setup'])
-        rows.append({**r, 'plan': p, **({'enters_t': read['candle_t'] + CANDLE_SECONDS + s.get('enters_after', 0)} if r.get('signal') and read and read['candle_t'] else {}), **({'ai': s['ai'], 'past': s['figures'].get(r['ticker'])} if s.get('ai') else {}), 'trade': trades_row(settings, r['ticker'], r['setup']), **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
+        rows.append({**r, 'plan': p, **({'enters_t': read['candle_t'] + CANDLE_SECONDS + s.get('enters_after', 0)} if r.get('signal') and read and read['candle_t'] else {}), **whose(s), **({'past': s['figures'].get(r['ticker'])} if whose(s) else {}), 'trade': trades_row(settings, r['ticker'], r['setup']), **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
     running = []
     for t in kept['running']:
         o, price = trade_out(t), (tickers.get(t['ticker']) or {}).get('price')
@@ -759,7 +948,7 @@ def state_of(got, kept, now, reachable):
     # of a coin two engines read: the setups of the one that stands still while the other goes on
     behind = {i for t in got['tickers'] if not stopped(t) for e in t.get('engines', ()) if stopped(e) for i in e['setups']}
     return {'tickers': [{**{k: v for k, v in t.items() if k != 'engines'}, 'stopped': stopped(t)} for t in got['tickers']], 'behind': [s['name'] for s in got['setups'] if s['id'] in behind], 'futures_late': {'coins': sorted({k.split(':')[1] for k, _ in late}), 'since': min(late.values())} if late else None, 'reachable': reachable, 'rows': rows, 'running': running,
-            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **({'ai': s['ai']} if s.get('ai') else {})} for s in got['setups'] if s['watched']],
+            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **({'about': about_of(s)} if about_of(s) else {}), **({'thesis': True} if s['id'] in THESIS and s.get('outs') else {}), **whose(s)} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
             'settings': settings, 'telegram': kept['telegram'], 'telegram_missed': kept.get('missed', 0), 'paused': kept['paused'], 'sides': sides_of(settings, kept['paused']), 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
@@ -874,8 +1063,8 @@ class Strategy:
         return any(t['status'] == 'entering' and 0 <= self.clock() - secs(t['signal_at']) - CANDLE_SECONDS - enters_after(setups, t['setup']) <= WAIT_SECONDS for t in (self.kept or {}).get('running', ()))
 
     def exchanged(self):
-        running, since = self.trades.running(), self.trades.since(int(self.clock()))
-        asks = lambda added: [ask_of(t) for t in running if is_added(t['setup']) == added]      # noqa: E731
+        (running, ruled), since = self.trades.running(), self.trades.since(int(self.clock()))
+        asks = lambda added: [a for those, name in ((running, None), (ruled, 'r{}')) for t in those if is_added(t['setup']) == added for a in asks_of(t, name and name.format(t['trade_id']))]      # noqa: E731
         engines = {'strategy-worker': lambda: self.client.exchange(since, asks(False)), **({'asset-indicator-worker': lambda: self.rules.exchange(since, asks(True))} if self.rules.ready else {})}
         got = self.answers(engines)
         self.reachable, self.silent, self.out = all(got.values()), [WHOSE[name] for name, x in got.items() if x is None], {name == 'asset-indicator-worker' for name, x in got.items() if x is None}
@@ -940,11 +1129,12 @@ class Strategy:
         engines = [is_added(setup)] if setup else self.readers(shown)
         old = trade is not None and newest and newest - secs(trade['signal_at']) > OLD_TRADE_SECONDS
         to = secs(trade['ended_at'] or trade['until_at'] or trade['signal_at']) + 86400 if old else None
-        key = (path, ticker, setup, to, newest, trade is not None)              # a trade's chart holds other levels than its row's (ERRORS M1915)
+        signal = secs(trade['signal_at']) + CANDLE_SECONDS if trade else None                   # the panes of a trade are those its signal came from (ERRORS M2053)
+        key = (path, ticker, setup, to, newest, signal if setup else trade is not None)          # a trade's chart holds other levels than its row's (ERRORS M1915)
         if key not in self.charts:
             for added in engines:
                 try:
-                    r = self.rules.candles(path.removeprefix('/v1'), ticker, setup, to, trade is not None) if added else self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup, 'trade': trade is not None} if setup else {})})
+                    r = self.rules.candles(path.removeprefix('/v1'), ticker, setup, to, signal) if added else self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup, 'trade': trade is not None} if setup else {})})
                 except httpx.HTTPError:
                     r = None
                 if r is not None and r.status_code == 200:
@@ -999,6 +1189,21 @@ class Strategy:
                 return packing({'trades': [trade_out(t) for t in self.trades.over()], 'record': self.trades.record()})
             return packed(request, *await work(read))
 
+        @app.get(BASE + '/stats')
+        async def strategy_stats(request: Request, ticker: str = '', setup: str = '', p: Principal = Depends(reader)):
+            self.known(ticker, setup)
+            version = next(s['version'] for s in self.got['setups'] if s['id'] == setup)
+            return packed(request, *await work(lambda: packing(self.trades.stats(ticker, setup, version))))
+
+        @app.get(BASE + '/thesis')
+        async def strategy_thesis(request: Request, setup: str = '', p: Principal = Depends(reader)):
+            if self.got is None:
+                raise not_ready()
+            outs = next((s.get('outs') for s in self.got['setups'] if s['id'] == setup), None)
+            if setup not in THESIS or not outs:
+                raise missing('Nobody wrote down why this strategy should work.')
+            return packed(request, *packing({**THESIS[setup], 'outs': outs}))
+
         @app.get(BASE + '/bars')
         async def strategy_bars(request: Request, ticker: str = '', trade: int | None = None, p: Principal = Depends(reader)):
             return packed(request, *await work(self.candles, '/v1/bars', ticker, None, trade))
@@ -1043,6 +1248,22 @@ class Strategy:
             if ticker not in next(s['watched'] for s in self.got['setups'] if s['id'] == setup):
                 raise missing('This ticker or signal is not watched.')
             return self.took(await work(self.trades.switch, ticker, setup, on, self.got['setups']))
+
+        def moved(value):
+            i, put = value.get('id'), (value.get('stop'), value.get('target'))
+            if isinstance(i, bool) or not isinstance(i, int):
+                raise invalid('id', 'id is the number of a trade that is open.')
+            with self.turn:                                                  # no exchange that read the trade before puts its old levels back on the page
+                if self.got is None or self.kept is None:
+                    raise not_ready()
+                shown = next((t for t in self.kept['running'] if t['trade_id'] == i), None)
+                t = self.trades.move(i, put, shown and next((k for k in self.got['tickers'] if k['ticker'] == shown['ticker']), None) or {}, self.clock)
+                self.kept = {**self.kept, 'running': [t if r['trade_id'] == i else r for r in self.kept['running']]}
+            return {'id': i, **dict(zip(('stop', 'target'), levels_of(t))), 'since': t['moves'][-1][0] if t['moves'] else None}
+
+        @app.post(BASE + '/levels')
+        async def strategy_levels(request: Request, p: Principal = Depends(writer)):
+            return await work(moved, await body(request))
 
         # -- the strategies of the AI traders --
 

@@ -1,6 +1,6 @@
-"""What a rule made on past candles, in the figures the AI Trader page shows and by the owner's figures for a launch (the user 2026-12-31: "20 80"). The rule is apps/ai-gateway/app/replayed.py's (count, sums, proof, unproven); edge-bff
+"""What a rule made on past candles, in the figures the AI Trader page shows and by the owner's figures for a launch (the user 2026-12-31: "20 80"; without a profit factor of 1.3 since 2027-01-01: "C"). The rule is apps/ai-gateway/app/replayed.py's (count, sums, proof, unproven); edge-bff
 counts a coin that one has not (app/strategy_added.py), so it stands here too, and tests/test_strategy_added.py holds the two together."""
-LEAST_CI, LEAST_ABOVE, LEAST_FACTOR = 5, 80, 1.3
+LEAST_CI, LEAST_ABOVE = 5, 80
 Z, Z90 = 1.959964, 1.644854
 
 
@@ -26,9 +26,9 @@ def sums(r, net):
 
 
 def meets(s):
-    """whether a coin with these sums meets the owner's figures: an average above 0 with at least 80% of its 90% interval above 0, five trades, and a profit factor of 1.3"""
-    n, total, squares, won, lost = s
-    if n < LEAST_CI or total <= 0 or (lost and won / lost < LEAST_FACTOR):
+    """whether a coin with these sums meets the owner's figures: an average above 0 with at least 80% of its 90% interval above 0, and five trades"""
+    n, total, squares = s[:3]
+    if n < LEAST_CI or total <= 0:
         return False
     mean = total / n
     wide = student(n - 1, Z90) * (max(0, squares - n * mean * mean) / (n - 1) / n)**.5

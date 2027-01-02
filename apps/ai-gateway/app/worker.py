@@ -114,7 +114,7 @@ class Worker:
         return self._json(await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles))
 
     async def past_csv(self, ticker, timeframe, keys, since=None, until=None):
-        """the published past of a coin, from and to a day where they are named, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
+        """the published past of a coin, from and to a day where they are named (since `count`: from where a count of a rule begins to read it), one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
         days = {k: v for k, v in (('since', since), ('until', until)) if v}
         ask = self.http.build_request('GET', '/v1/past', params={'ticker': ticker, 'tf': timeframe, 'keys': ','.join(keys), **days}, timeout=httpx.Timeout(PAST_S, connect=5))
         try:

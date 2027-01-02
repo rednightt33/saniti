@@ -2,7 +2,7 @@
    value indikator berubah karena settingsnya berubah, otomatis ya alert ngikut valuenya. Jadi alert should stick to value."):
    a condition names the chart's indicator each source was read from (src), and follows that indicator's new settings. */
 import { describe, expect, it } from 'vitest';
-import { followed, followedParams, followedRef, keptStart, staying, signalCondition, kindOf, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
+import { OWN_BAND, followed, followedParams, followedRef, keptStart, staying, signalCondition, kindOf, lineCondition, replacedAt, retitled, sourcePaths, srcInScope, valueAt, withSrc, drawingCondition } from '../src/app/alertModel';
 import type { LiveIndicator, Source } from '../src/app/alertModel';
 
 const RSI = (length: number): Source => ({ kind: 'indicator', indicator: 'I13', output: 'rsi', params: { length, source: 'close' } });
@@ -137,5 +137,23 @@ describe('UD541 A: the start date an alert keeps', () => {
     expect(followedParams(was, staying({ anchor: '2026-09-01', top: 3 }, ['anchor']))).toBeNull();
     expect(followedParams(was, staying({ anchor: '2026-09-01', top: 5 }, ['anchor']))).toEqual({ anchor: '2026-06-02', top: 5 });
     expect(followedParams(was, staying({ anchor: '2026-09-01', top: 3 }, []))).toEqual({ anchor: '2026-09-01', top: 3 });   // a date chosen later
+  });
+});
+
+/* EXEC UD1173 (the user 2027-01-02: "insti dan indi band alert dibangun juga"): the STD band Institutional vs Retail Net is drawn with, read as a Reference line of its own: the alert follows that band and never the Reference line chosen beside it */
+describe('a Flow value against the STD band it is drawn with', () => {
+  const base = { window: 20, lag: '1', ref: 'off' }, band = (n: number) => ({ ref: 'sd', ref_sd: 1, ref_sd_len: n }), NET = (output: string, params: Record<string, unknown>): Source => ({ kind: 'flow', metric: 'FL34', output, params });
+  const title = (p: Record<string, unknown>) => `Institutional vs Retail Net (${p.window})`, s = NET('value_out', { ...base, ...band(120) });
+  const a = { conditions: [withSrc(signalCondition({ source: s, way: 'starts' }), [{ source: s, iid: A1, bands: true }], LAY)], name: `${title(base)} Outside \u00b11 SD (120) Starts`, message: '' };
+  const chart = (now: Record<string, unknown>, own: Record<string, unknown> | null) => new Map([[A1, live([['flow:FL34:value', now], ...(now.ref !== 'off' ? [['flow:FL34:value_above', now], ['flow:FL34:value_out', now]] as [string, Record<string, unknown>][] : []), ...(own ? [[`flow:FL34:value_out${OWN_BAND}`, { ...now, ...own }]] as [string, Record<string, unknown>][] : [])], title, now)]]);
+  const got = (f: any) => f && (valueAt(f.conditions[0], 'test.signal.lhs') as any).params;
+  it('says so beside the indicator it names, which a test against the Reference line does not', () => {
+    expect((a.conditions[0] as any).src).toEqual([{ at: 'test.signal.lhs', iid: A1, layout_id: LAY, bands: true }]); expect(withSrc(signalCondition({ source: s, way: 'starts' }), [{ source: s, iid: A1 }], null).src).toEqual([{ at: 'test.signal.lhs', iid: A1 }]);
+  });
+  it('takes the band\'s new look-back and the indicator\'s other settings, its name with them', () => {
+    const f = followed(a, chart({ ...base, window: 10 }, band(60)), LAY)!; expect(got(f)).toEqual({ ...base, window: 10, ...band(60) }); expect(f.name).toBe('Institutional vs Retail Net (10) Outside \u00b11 SD (60) Starts');
+  });
+  it('stays on its band when a Reference line is switched on, or the band is no longer drawn; the rest still follows', () => {
+    const avg = { ref: 'avg', ref_avg: 20 }; expect(followed(a, chart({ ...base, ...avg }, band(120)), LAY)).toBeNull(); expect(followed(a, chart({ ...base, ...avg }, null), LAY)).toBeNull(); expect(got(followed(a, chart({ ...base, ...avg, window: 5 }, null), LAY))).toEqual({ ...base, window: 5, ...band(120) });
   });
 });

@@ -1,0 +1,15 @@
+/* CRITERIA.md L7: a drag and a zoom of a coin's 5 minutes at a processor four times slower, each view of Liquidation Levels in turn with the same chart without it, so that what else the machine does falls on both.
+     node timing.mjs <none,zones,profile,heatmap> [rounds]
+   The Terminal's build as derivatives_check.mjs takes it (EDGE_STATIC); made-up rows, or real ones from LOOK_DATA and DERIV_STORE (never in Git) with NOW=<their end, seconds>. Prints median / nine in ten / longest, ms, the median of all runs. */
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const AT = fileURLToPath(new URL('../../terminal_api/terminal_look/', import.meta.url)), own = `${AT}zz_timing_${process.pid}.mjs`, [views = 'none,zones,profile,heatmap', rounds = '3'] = process.argv.slice(2), check = readFileSync(`${AT}derivatives_check.mjs`, 'utf8');
+writeFileSync(own, check.slice(0, check.indexOf('let failed = 0')) + `
+const VIEWS = ${JSON.stringify(views.split(','))}, seen = {}, now = process.env.NOW ? process.env.NOW - 1 : null, mid = v => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)], part = (v, p) => Math.round(10 * [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * p))]) / 10;
+for (let round = 0; round < ${+rounds}; round++) for (const view of round % 2 ? [...VIEWS].reverse() : VIEWS) { const { page, context } = await open({ ticker:'CRYPTO:BTC', tf:'5m', now, list:view === 'none' ? [] : [{ def:'dv_liq_levels', params:{ view, days:30, lev:['10', '25', '50', '100'] } }] });
+  const [x, y] = await page.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return [r.x + r.width * .6, r.y + r.height * .4] }); await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate:4 });
+  const ways = { drag:async () => { await page.mouse.move(x, y); await page.mouse.down(); for (let i = 0; i < 60; i++) { await page.mouse.move(x + i * 6, y + i % 9); await page.waitForTimeout(12) } await page.mouse.up() }, zoom:async () => { await page.mouse.move(x, y); for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, i < 6 ? 240 : -240); await page.waitForTimeout(60) } await page.waitForTimeout(300) } };
+  for (const n of ['drag', 'zoom', 'zoom']) { await page.evaluate(() => { window.__f = []; window.__go = true; let t = performance.now(); const f = () => { const n = performance.now(); __f.push(n - t); t = n; if (__go) requestAnimationFrame(f) }; requestAnimationFrame(f) }); await ways[n](); const v = await page.evaluate(() => { window.__go = false; return __f.slice(3) }); (seen[n + ' ' + view] ??= []).push([part(v, .5), part(v, .9), part(v, 1)]); await page.waitForTimeout(400) }
+  await context.close() }
+for (const n of ['drag', 'zoom']) for (const view of VIEWS) { const v = seen[n + ' ' + view]; console.log(n, view.padEnd(8), [0, 1, 2].map(k => mid(v.map(r => r[k]))).join(' / '), ' of', v.length, 'runs, nine in ten of each:', v.map(r => r[1]).join(' ')) }
+await browser.close(); s.close(); process.exit(0);`); process.on('exit', () => { try { unlinkSync(own) } catch { /* gone */ } }); await import(own);

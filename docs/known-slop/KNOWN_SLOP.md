@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M2091 ("adjusted" on a trade that was put back where its rule has it: a word about now, read from what once happened; after an action that undoes another, read every place the first one changed), M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -744,7 +744,7 @@ names what to measure.
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
-  worker's log); M1715 (edge-bff at 870 MB two days after its start: each scheduled scan parsed in the server left about 200 MB; read its memory by the minute beside its schedule); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
+  worker's log); M1715 (edge-bff at 870 MB two days after its start: each scheduled scan parsed in the server left about 200 MB; read its memory by the minute beside its schedule); M2077 (0.2 s measured on a disk of its own, 14 s on a volume over a network: count the pieces a question reads, and measure it where it runs); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
 
 ### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
 
@@ -1774,10 +1774,75 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1976 | A week told with the sum of 20 days | KS-21 |
 | M1977 | The reason of a refusal thrown away for a general line | KS-26 |
 | M1978 | A question after an answer forgets its figures or its periods | KS-44 |
-| M1979 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
-| M2018 | A press on an empty spot asked to sign in: the guard stood round the whole page (the user, 2027-01-01) | KS-22 |
-| M2019 | The first letter in a window's search field asked to sign in, before anything was to be kept (the user, 2027-01-01) | KS-22 |
-| M2020 | A small chart that follows the big one drew blank room where its own data had not begun (the user, 2027-01-01) | KS-02 |
+| M1979 | A new indicator missing from the window it is added from: its family was none of the list's, and a check that presses the rows there are sees none missing | KS-24, KS-29 |
+| M1987 | A line that began on a later candle than its swing: the candle was looked up again by its price, and prices repeat | KS-16, KS-23 |
+| M2010 | Three months written in a condition and told since 2025, without a word | KS-44 |
+| M2011 | The words of a part stand over the border of its box where the chat is narrow | KS-04 |
+| M2012 | A row that is opened says other figures than the row; an explanation of another stock, type of broker or year than it names; Rewind and Branch where the history holds other questions than the page | KS-44 |
+| M2013 | The AI's instructions teach one thing twice and differently; a word means another thing by its spelling | KS-23 |
+| M2014 | Nearly every longer answer of the AI asked for twice, by a limit that was never measured again | KS-39 |
+| M2015 | The connector's limit held EDGE's own page too: three days answered with five | KS-24 |
+| M2017 | A check left out because another seemed to hold the same, and a suite grown up to its time limit | KS-29 |
+| M2018 | A question that narrows the marks above answered as a new one: the first condition gone; the days of one stock knew no order of events | KS-44, KS-24 |
+| M2019 | Whether a question is new or goes on settled by lists of words, in the rules and in the program | KS-44 |
+| M2020 | Sixteen defects of questions that go on and of Alt+S: a condition compared by a list of fields, a mark's name read without the word before it, one case of several built | KS-44, KS-24 |
+| M2021 | One state kept in two forms, and "within" read as two things: a link that is missing, or gives 1 of 17 days | KS-23, KS-44 |
+| M2022 | Two steps in a row were drawn as one candle | KS-21, KS-20 |
+| M2023 | A step met by its second alternative was shown, drawn and stored with the figures of the first | KS-24 |
+| M2024 | Right after its signal a row said that the trigger had passed | KS-21 |
+| M2025 | That an SMI cross did not happen was written as if it had | KS-21 |
+| M2026 | The count of a strategy could come from an engine that does not know its rule | KS-24 |
+| M2027 | A mistake in the entry of a strategy's file was taken without a word | KS-22 |
+| M2028 | The way back of the ten strategies would have left their open trades unwatched | KS-30 |
+| M2032 | A missing figure could let a signal through that came too late | KS-14 |
+| M2033 | A question over the period just picked answered of the marks taken off before it | KS-44 |
+| M2034 | A question read in part handed to the model as if whole: it thinks to the end of its room and is asked again | KS-44 |
+| M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
+| M2036 | "Which patterns are there" of two stocks answered as a filter: a column took numbers alone, and one stock was gone | KS-44 |
+| M2037 | A new question answered over the stocks of the list above it: two parts of one form denied each other, and nobody held them together | KS-44 |
+| M2038 | The columns a person chose on the Screener page never came: the sender named the parts it passes on, and a part added later was not among them | KS-44 |
+| M2039 | A split stock 64% under what its brokers paid: lots of before and after the split added together, in the one reader that did not ask for their basis | KS-19, KS-24 |
+| M2040 | A change made by hand in an answer lived in the open page alone: loaded again, gone back to or branched, the answer was the old one | KS-12, KS-24 |
+| M2041 | The stocks of a table taken off by hand, and with them the mark that leaves out stocks that stopped trading | KS-24, KS-44 |
+| M2042 | A condition changed by hand to the top 3, its two columns still of the top 6 | KS-24 |
+| M2043 | A Saturday told as the last day of the broker data, which goes on for a month | KS-21 |
+| M2051 | The page said "Signal already given" before any signal | KS-21 |
+| M2052 | The marks of "in the last 7 candles" stood on a candle on which the condition did not hold | KS-16 |
+| M2053 | The chart of a trade drew the liquidations of the other side under the mark of its signal | KS-24 |
+| M2054 | Five ways in which "Now", "Needs", "Waiting" and "Time left" said something else than the rule | KS-21, KS-15 |
+| M2055 | Triggers that have to begin on the candle of the signal were told as conditions that only have to hold | KS-21 |
+| M2056 | Two moments between a signal and its trade in which Paper bought what it should leave out | KS-24 |
+| M2057 | A stop touched in a five-minute candle the publication lacks was missed | KS-24, KS-19 |
+| M2058 | Four small faults of the way in for a strategy from a file | KS-22, KS-26, KS-30 |
+| M2059 | The last condition of a long list was cut where the list scrolls | KS-03 |
+| M2060 | RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come | KS-45 |
+| M2061 | A strategy could signal one candle late where the figure of the candle before was missing | KS-14 |
+| M2062 | A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged | KS-45, KS-14 |
+| M2069 | An alert of the price against Buy VWAP · Anchored was saved, shown as active, and never read | KS-45, KS-29 |
+| M2070 | The alert engine held every stock's broker data all day for alerts that read it once | KS-39 |
+| M2071 | Another view of the same figures ended an alert's following, and a message said so wrongly | KS-21 |
+| M2073 | An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height | KS-41, KS-24 |
+| M2074 | No line could be drawn in the pane of an indicator whose first line is off | KS-24 |
+| M2077 | What brokers paid read the disk in thousands of small pieces: a blink on the agent's machine, 14 seconds on the service's volume over a network | KS-39, KS-13 |
+| M2078 | A column of the RSI of 10 candles stood under "RSI 9", and went to the Screener as the RSI of 9: the reader of a figure's name knew its choices, not the number beside them | KS-21, KS-24 |
+| M2079 | PPGL stood in the Screener page's list and not in the answer in words: whether an undecided split lies within the days was judged by the days asked for in one place and by the first day with a deal in the other | KS-21 |
+| M2080 | A past asked for while the worker had just started was counted on 300 days and passed for all of it | KS-45, KS-14 |
+| M2081 | On a phone two words of a strategy's card ran together | KS-01 |
+| M2082 | One question for the top brokers read 24,542 small pieces of the disk while nobody else was answered (18.6 s), and what it read stood as 0.9 GB of memory for 17 minutes | KS-39, KS-13 |
+| M2083 | The connector's instructions named the loaders' line, which the connector refuses: one text for two readers, one of whom has less | KS-24, KS-23 |
+| M2084 | "The menu could not be opened. Try again." on a page older than the site, whose file was gone for good | KS-26, KS-27 |
+| M2085 | The names beside the loaders' line were those of the day before, where prices and broker data end on one day: one reading told three columns and kept the names of its last step | KS-21, KS-23 |
+| M2087 | The Heatmap of Liquidation Levels counted all levels again at every change of the price scale, and drew them as a thousand pieces a frame: a zoom held a slow computer up 135 ms; the first cure was told as enough on one run | KS-13, KS-29 |
+| M2088 | The list of who may read a coin's contract ended one indicator early; the test that holds it had been skipped without a database and read as passed | KS-24, KS-29 |
+| M2089 | At 360 px the legend of Liquidation Levels had no room for its two distances: looked at with one day's figures, at 390 px | KS-01 |
+| M2091 | A trade put back where its rule has it was still called "adjusted" | KS-21 |
+| M2092 | A chip's menu waited for the way to the service and back at each press, and twice after each choice, though all of it was known before | KS-13 |
+| M2093 | The menu of MACD in rupiah: ten numbers with a unit that is none, six without theirs, two rows or choices of one name; a column of MACD rounded to 0 | KS-21, KS-07 |
+| M2094 | A card began with the last choice of its filter and the AI's menu with the first; candles offered that are always refused; starting numbers that pick nothing out; settings that change nothing | KS-21, KS-23 |
+| M2111 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
+| M2112 | A press on an empty spot asked to sign in: the guard stood round the whole page (the user, 2027-01-01) | KS-22 |
+| M2113 | The first letter in a window's search field asked to sign in, before anything was to be kept (the user, 2027-01-01) | KS-22 |
+| M2114 | A small chart that follows the big one drew blank room where its own data had not begun (the user, 2027-01-01) | KS-02 |
 
 ### Checker findings with no ERRORS entry
 

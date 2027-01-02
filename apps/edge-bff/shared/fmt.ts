@@ -38,6 +38,8 @@ export function rp(v: number | null | undefined, signed = false): string {
   const a = Math.abs(v), s = signed ? sign(v) : v < 0 ? MINUS : '';
   return s + 'Rp ' + (scaled(a, u => (u === 'T' ? 2 : 1)) || nf(0).format(Math.round(a)));
 }
+/** a figure without a unit that runs into the millions (a score, a push of volume): "−2.8M", "25.90T" */
+export const millions = (v: number): string => rp(v).replace('Rp ', '');
 /** a short amount inside a tile or a bar row: "+1.23T", "−523B"; under Rp 1 million "0"; null → "—" */
 export function amount(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return '—';

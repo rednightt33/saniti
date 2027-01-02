@@ -81,7 +81,7 @@ export function validateBody(b: unknown): unknown {
   if (!frames.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${frames.join(', ')}.` } };
   try {
     const c = checkConditions(b.conditions, undefined, isAsset(b.ticker), rolls(b.ticker, b.timeframe as string));
-    if (readsShare(c.conditions) && !SHARE_FRAMES.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_CONDITION', field: 'timeframe', message: `a breakout of a stock is counted on its days: timeframe is one of ${SHARE_FRAMES.join(', ')} (right: "1D"; wrong: "15m").` } };
+    if (readsShare(c.conditions) && !SHARE_FRAMES.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_CONDITION', field: 'timeframe', message: `this indicator of a stock is counted on its days: timeframe is one of ${SHARE_FRAMES.join(', ')} (right: "1D"; wrong: "15m").` } };
     return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, reads_contract: contractNeed(c.conditions) !== null, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };

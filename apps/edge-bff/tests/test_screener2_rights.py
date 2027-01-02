@@ -8,6 +8,7 @@ Screener2Latest, app/preferences.py), decided by plan rows that a test changes a
 - a visitor and a Free account: the example, one for everyone, from memory; the live routes refuse;
 - the saved screens counted where they are kept, and never in the way of removing one.
 The service is the fake of tests/test_screener2.py with the real list (apps/screener-table/catalog.json) and made-up stocks, no market data."""
+import asyncio
 import copy
 import gzip
 import json
@@ -20,6 +21,7 @@ from fastapi.testclient import TestClient
 from app import examples as examples_module, releases, screener2_rights as rights, served
 from app.main import create_app
 from app.principal import beta_only
+from app.screener2 import Screener2
 from conftest import FakeOrc
 from test_beta_live_site import db, live_of
 from test_edge import ORIGIN, login
@@ -172,6 +174,8 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
              lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN),
              # stocks left out, and conditions joined in part (UD946)
              lambda x: x['uni'].update({'not': {'sec': ['Energy']}}), lambda x: x['conds'][0].update(g='g1'), lambda x: x['uni'].update(radar={'S1': 'Loose'}, radar_min=0), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
+             # a number none of the choices has, and two days (EXEC UD1175)
+             lambda x: x['conds'][0].update(x={'who': 6}), lambda x: x['conds'][0].update(dates={'from': '2026-11-02', 'to': '2026-11-27'}),
              lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
              # what is left out is no filter to the service, not the page's own start
              lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),
@@ -255,6 +259,38 @@ def test_a_visitor_and_a_free_account_read_one_example_and_nothing_else(site, st
     service.answers['/v1/meta'] = (500, {'error': {'code': 'X', 'message': 'no'}}, {})
     now[0] += 61
     assert read(h)['index']['as_of'] == '2026-12-24'
+
+
+def test_the_example_leaves_a_service_alone_whose_table_is_of_the_newest_publication(settings, service, monkeypatch):   # noqa: F811
+    """EXEC UD1183: every look at the service keeps it awake, and the site looked once a minute day and night."""
+    now, at = [1000.0], ['2026-12-23T11:00:00Z']
+    monkeypatch.setattr(examples_module.time, 'monotonic', lambda: now[0])
+    service.answers.update({'/v1/catalog': (200, CATALOG, {}), '/v1/meta': (200, {**META, 'published': at[0]}, {}), '/v1/screen': (200, ANSWER, {})})
+
+    async def published():
+        return at[0]
+
+    async def go():
+        s = Screener2(with_service(settings, service))
+        latest = examples_module.Screener2Latest(s, lambda: None, published)
+
+        async def asked(minutes):
+            n = len(service.calls)
+            for _ in range(minutes):
+                now[0] += 61
+                await latest.current(None)
+            return len(service.calls) - n
+        try:
+            assert await asked(1) == 3 and await asked(5) == 0, 'made once, then left alone'
+            at[0] = '2026-12-24T11:00:00Z'
+            assert await asked(3) == 3, 'asked every minute until the table is of the new publication'
+            service.answers['/v1/meta'] = (200, {**META, 'table': 't2', 'price': '2026-12-24', 'published': at[0]}, {})
+            assert await asked(1) == 3 and latest.held()['index']['as_of'] == '2026-12-24' and await asked(5) == 0
+            at[0] = None
+            assert await asked(2) == 2, 'not known whether there is a newer one: asked as before'
+        finally:
+            await s.aclose()
+    asyncio.run(go())
 
 
 def test_without_a_table_the_example_is_not_ready_and_a_paid_account_has_none(site, store, service):   # noqa: F811

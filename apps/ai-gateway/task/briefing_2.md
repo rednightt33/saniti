@@ -22,9 +22,7 @@ This is short-term trading. Hold a position for 48 hours at most (`hold_hours` 4
 
 Combine three timeframes: 15m, 1h, and 4h. One entry rule can read all of them: it is judged at the close of its shortest timeframe, and each condition may name a longer one. Research which role each timeframe should play.
 
-Stay with flow-driven momentum. For you, this replaces the general instruction that the theme is only a starting point and may be left.
-
-This applies to new research. Your four running strategies that trade against the push (`squeeze_gagal_short`, `short_crush_oi_naik_lit`, `short_crush_habis`, `long_habis_dorongan_kedua_pump`) keep running. Manage and review them as usual.
+Momentum adalah fokus utama riset Anda, bukan pagar. Bila riset Anda menemukan strategi bagus yang melawan dorongan, strategi itu boleh diluncurkan selama memenuhi syarat pemilik, baik strategi lama maupun baru.
 
 ## 2. Available Indicators
 

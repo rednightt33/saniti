@@ -57,7 +57,7 @@ export const MEASURED: Readonly<Record<string, string | null>> = { dv_cvd_future
 const windowFor = (key: string, p: any): Window => p.ref === undefined ? USUAL : { avg: +p.ref_avg || USUAL.avg, len: +p.ref_len || USUAL.len };
 function lineOf(key: string, p: any): Line | null { const k = MEASURED[key]; return !k ? null : p.ref === 'Standard deviation' ? { k, by: 'sd', at: +p.ref_sd } : p.ref === 'Percentile' ? { k, by: 'percentile', at: +p.ref_pct } : null }
 const PERIOD_DAYS: Record<string, number> = { Session: 1, Week: 7, Month: 30.4, Quarter: 91.3, Year: 365.25, Decade: 3652.5, Century: 36525 };
-const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout']);
+const NOT_PER_CANDLE = new Set(['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout', 'dv_liq_levels']);
 
 /** the output that is the indicator's own figure: the first that is no band, signal or middle line by the registry's own word for it, else the middle line */
 const BESIDE = new Set(['boundary_line', 'signal_line', 'center_line']);
@@ -67,6 +67,7 @@ function ownOf(r: any, outs: readonly Out[]): string | undefined {
 }
 const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])), ...READ_AS[r.key] });
 function item(r: any, source: Item['source']): Item {
+  if (source === 'price') r = { ...r, params: (r.params ?? []).filter((q: any) => !q.drawn) };      // how it is drawn on a chart is no setting of a figure
   const settings = source === 'price' ? readParams(r.key, r.params ?? []) : r.params ?? [], one = settings.find((q: any) => q.k === 'timeframe');
   const outs: Out[] = [];
   for (const o of r.outs) {

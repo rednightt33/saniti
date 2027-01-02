@@ -72,6 +72,7 @@
 "I58": {},
 "I61": {},
 "I64": {},
+"I69": {},
 "I65": {
 "sma": [
 "{\"sma_length\":20}",
@@ -1333,5 +1334,13 @@
 "{\"scope\":\"selected\",\"brokers\":[\"@retail:FD\"],\"investors\":[\"Foreign\",\"Domestic\"]}"
 ]
 },
-"FL901": {}
+"FL901": {},
+"FL905": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+}
 }

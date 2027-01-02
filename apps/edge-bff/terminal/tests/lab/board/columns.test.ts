@@ -21,7 +21,7 @@ describe('the board\'s columns', () => {
     }
   });
   it('have the Terminal\'s settings, by its names and with its first values; the few of the board\'s own are said here', () => {
-    const PCT = { ref:'Percentile', ref_pct:95, ref_len:300 }, SD = { ref:'Standard deviation', ref_sd:2, ref_len:100 }, first: Record<string, any> = { ...Object.fromEntries(['dv_open_interest', 'dv_long_short', 'dv_short_interest', 'dv_ls_top', 'dv_oi_flow', 'dv_strength'].map(k => [k, PCT])) };
+    const PCT = { ref:'Percentile', ref_pct:95, ref_len:300 }, SD = { ref:'Standard deviation', ref_sd:2, ref_len:100 }, first: Record<string, any> = { ...Object.fromEntries(['dv_open_interest', 'dv_long_short', 'dv_short_interest', 'dv_ls_top', 'dv_oi_flow', 'dv_strength'].map(k => [k, PCT])), ...Object.fromEntries(['dv_taker_futures', 'dv_taker_spot'].map(k => [k, { show:'Flow share', ref:'Percentile', ref_pct:95, ref_len:100 }])) };
     const own: Record<string, any> = { alpha_price_structure_v2:{ show:'Resistance', ref_avg:20, ref_pct:95, ...SD }, ema:{ ref_avg:20, ref_pct:95, ...SD }, price_action_buy:{ dir:'Up', level:'A or B' }, price_structure_break:{ dir:'Swing High' }, rsi:{ over:70, under:30 }, stochastic:{ over:80, under:20 } };
     for (const key of COLUMNS) {
       const theirs = rowOf(key).params.filter(q => q.type !== 'fixed' && !(q as any).drawn && (isContract(key) || !q.of)); expect(defaultsOf(key), key).toEqual({ ...Object.fromEntries(theirs.map(q => [q.k, q.def])), ...first[key], ...own[key] });

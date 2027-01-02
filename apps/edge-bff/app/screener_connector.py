@@ -149,7 +149,7 @@ def left_out(xs, now, every=False):
         return []
     most = 4 if every else 12
     some = lambda ys, f: ', '.join(map(f, ys[:most])) + (f' and {len(ys) - most} more' if len(ys) > most else '')        # noqa: E731
-    idle, torn = [x for x in xs if x['why'] == 'trade'], [x for x in xs if x['why'] == 'price']
+    idle, torn = [x for x in xs if x['why'] == 'trade'], [x for x in xs if x['why'] in ('price', 'lots')]
     return ['Left out' + ('' if every else ', though the figure they have would match') + ': ' + '; '.join(
         [*([f'no trade on {now}: ' + some(idle, lambda x: f'{x["t"]} (last {x["day"]})')] if idle else []), *(['the price is not adjusted for a split, bonus or rights issue: ' + some(torn, lambda x: f'{x["t"]} ({x["day"]})')] if torn else [])]) + '.']
 

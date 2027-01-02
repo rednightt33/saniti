@@ -109,13 +109,16 @@ export const GAP_OFF = 'Above By, Below By and Above or Below By read a price ag
 export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
 /** why a running sum is asked for its moves alone (ERRORS M1769) */
 export const RUNNING_OFF = 'A running total has no fixed height: it is counted from the first candle loaded. Ask how far it moves, or turn on its reference line.';
+/** a Flow output that counts days in a row (Net Buy Streak): the engine measures no move of it (ERRORS M2069) */
+const counts = (s: Source, unit: string | null | undefined): boolean => s.kind === 'flow' && unit === 'days';
+export const COUNT_OFF = 'A count of days goes up by one or starts again: use Crossing or Greater Than with the number of days.';
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
     tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
 export function lineOps(s: Source, unit: string | null | undefined, lines: boolean | string = true): { op: LineOp; label: string; off: string | null }[] {
   const pos = positive(s, unit);
   return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
-    off: running(s) && o.op !== 'moving_up' && o.op !== 'moving_down' ? RUNNING_OFF : (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
+    off: running(s) && o.op !== 'moving_up' && o.op !== 'moving_down' ? RUNNING_OFF : counts(s, unit) && MOVE_OPS.includes(o.op) ? COUNT_OFF : (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
       : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : typeof lines === 'string' ? lines : !lines ? GAP_NO_LINE : null) : null }));
 }
 
@@ -299,7 +302,7 @@ export function withSrc<C extends object>(cond: C, used: readonly { source: Sour
   const refs: SrcRef[] = [];
   for (const at of sourcePaths(cond)) {
     const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
-    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && sdGapAt(cond, at) ? { bands: true as const } : {}), ...(u.source.kind === 'contract' && u.says ? { says: u.says.slice(0, 200), out: u.out } : {}) });
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && (sdGapAt(cond, at) || u.source.kind === 'flow' && refTestOf(u.source.output)) ? { bands: true as const } : {}), ...(u.source.kind === 'contract' && u.says ? { says: u.says.slice(0, 200), out: u.out } : {}) });
   }
   const { src: _old, ...rest } = cond as C & { src?: unknown };
   return (refs.length ? { ...rest, src: refs } : rest) as C;
@@ -371,9 +374,17 @@ export const retitled = (text: string, was: string, now: string) => !was || was 
 /** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
     title under other settings. */
 export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string; bands?: Bands | null }
+/** the mark, in `outs`, of a test against the STD band the value is drawn with: its alert names it with `bands` and follows that band, whatever Reference line is chosen beside it */
+export const OWN_BAND = '#band';
 /** whether a condition holds a number in its source's own unit (a level, a move in points); a percent has none, and a drawn line stands where the chart shows it */
 const holdsLevel = (c: unknown): boolean => { const see = (x: unknown): boolean => isRec(x) && !(isRec(x.metric) && x.metric.fn === 'change_pct') && Object.entries(x).some(([k, v]) => (k === 'value' || k === 'value2') && typeof v === 'number' || k !== 'args' && k !== 'params' && see(v));
   return isRec(c) && c.kind === 'test' && see(c.test) };
+/** Whether a number given to this source counts something else under other settings: of the alert list's own indicators (lab/deriv/alertOutputs.ts) when the output's unit or name is another, which says it exactly; of any other when one of the
+    settings that say what is counted changed (MEANING). By the settings' names alone, a change of view (Imbalance, Net ...) of the same figures ended the following (ERRORS M2071) */
+function otherNumber(was: Source & { params: Record<string, unknown> }, now: Record<string, unknown>): boolean {
+  if (was.kind === 'contract' && derivHooks.alerts) { const of = (p: Record<string, unknown>) => derivHooks.alerts!.outputs(was.indicator, p).find(o => o.k === was.output), a = of(was.params), b = of(now); if (a && b) return a.unit !== b.unit || a.label !== b.label }
+  return Object.keys(now).some(q => MEANING.test(q) && JSON.stringify(now[q]) !== JSON.stringify(was.params[q]));
+}
 /** the numbers the conditions compare with, in their order (a signal's 0.5 is none) */
 export function levelsOf(conditions: readonly unknown[]): number[] {
   const out: number[] = [], signal = (s: unknown) => isRec(s) && (s.kind === 'event' || ['event', 'state', 'category'].includes(kindOf(s as Source)));
@@ -406,12 +417,13 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow' && was.kind !== 'contract')) continue;
       const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
       // a test against a Reference line that is off now: the series it reads (UD545, followedRef)
-      const now = live.outs.get(id + was.output) ?? (test ? live.outs.get(id + test.of) : undefined);
+      const own = !!test && !!r.bands, off = (p?: Record<string, unknown>) => own && p ? { ...p, ref: 'off' } : p;
+      const now = live.outs.get(id + was.output + (own ? OWN_BAND : '')) ?? (test ? off(live.outs.get(id + test.of)) : undefined);
       if (!now) continue;
       const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);
       if (!params) continue;
       // what its number counts would change under it: the alert stays as it was made, and the person is told (ERRORS M1782)
-      if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && Object.keys(params).some(q => MEANING.test(q) && JSON.stringify(params[q]) !== JSON.stringify(was.params![q]))) { kept?.(a); continue }
+      if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && otherNumber(was as Source & { params: Record<string, unknown> }, params)) { kept?.(a); continue }
       conditions = conditions.map((x, j) => { if (j !== k) return x; const y = replacedAt(x, r.at, { ...was, params }) as Record<string, unknown>, t0 = live.titleOf(was.params!), t1 = live.titleOf(params);
         return y.src ? { ...y, src: (y.src as SrcRef[]).map(q => q.at === r.at && q.says ? { ...q, says: retitled(q.says, t0, t1).slice(0, 200) } : q) } : y });
       // the title before and after, each under the settings the alert holds (a start date it keeps while the chart's follows the view)
@@ -436,9 +448,11 @@ export function drawingOps(kind: string): { op: string; label: string }[] {
   if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
   return [];
 }
-export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number) {
-  return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }) } };
+export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number, height?: readonly [number, number] | null) {
+  return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }), ...(height && (height[0] !== 1 || height[1] !== 0) ? { height: [...height] } : {}) } };
 }
+/** a height in a pane as the figure that stands there (ERRORS M2073: sold is drawn below zero, a part of a hundred around its middle) */
+export const asFigure = (v: number, height?: readonly [number, number] | null): number => height ? (v - height[1]) / height[0] || 0 : v;
 
 /* ---- names and messages ------------------------------------------------------------------------------------------ */
 

@@ -78280,7 +78280,7 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1716"
   },
   {
-   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2; the live site runs a copy of it on its own commit, f2f7c047d (the Screener's rows with seven columns)",
+   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2",
    "recheck_action": "After the deploy, read the service's memory by the minute over a scheduled scan (11:00, 15:00, 20:30 WIB): it must stay under 250 MB. A screen, the page's opening, the candles beside the pointer and the AI Screener's patterns answer as before; no process is left behind (ps).",
    "run": "",
    "open_row": "",
@@ -78301,7 +78301,7 @@
    "from": "fix",
    "status": "waiting",
    "finding": "The user, 2026-12-30: \"coba cek EDGE BFF live service deh ini nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2\". Railway metrics: 150 MB at the start, +200 MB in the minutes of each scheduled pattern scan, 870 MB after two days.",
-   "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB); on the services at the slot of 20:30 WIB, 2026-12-30: the beta 172 to 196 MB, the live site without it 160 to 366; the live site with it, 31 December: 145 to 149 MB over two scans",
+   "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1715"
   },
   {
@@ -85048,7 +85048,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -85068,6 +85068,622 @@
    "author_test": "By its author only: tests/unmet.test.ts, and three questions on the figures of 23 December.",
    "recheck_action": "Ten questions of two moving averages crossing (SMA and EMA, several pairs, one stock and a list): each is read, with the fast and the slow one in their places.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1973"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "key": "feature/ai-screener-rows-open",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "finding_id": "AI-SCREENER-ROWS-OPEN",
+   "title": "A row of the calculator opens to its days and its brokers, and a figure is told of one stock first (the user 2027-01-01: \"4 kalau bisa langsung di keluarin aja dengan cara klik\", \"Pasang & bangun mockup\")",
+   "finding": "On the AI Screener page and in the Terminal's chat (1440, 390, the panel at 315 px, light and dark): weeks, months, periods, the turning points and the highest days open and close in their place by pointer and keyboard; the days add up to the row; the brokers are those behind the figure (whose clients, which type, the top 3) against Broker activity; \"untuk ARTO apa artinya\" begins with ARTO's own figures, its range line has no label over another; opened from the history it is worked out anew. The connector gives no broker behind a figure.",
+   "errors": [],
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "apps/screener-table/src behind.ts, inside.ts, reading.ts; ai_screener/src inside.ts, talk.ts, measure-words.ts",
+   "author_test": "tests/inside.test.ts of the engine (4) and of the page, browser tests at 1440, 390 and beside a chart, the real figures of 23 December against the mock-up",
+   "recheck_action": "Open ten rows of five questions and add up their days and brokers from Broker activity; ask \"untuk X apa artinya\" after five kinds of answers.",
+   "evidence": "EXEC.md UD1159"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "key": "feature/ai-screener-rewind-branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "finding_id": "AI-SCREENER-REWIND-BRANCH",
+   "title": "Rewind and Branch under every answer (the user: \"opsi to rewind chat and create branch maybe?\", \"Pasang & bangun mockup\" 2027-01-01)",
+   "finding": "On the AI Screener page and in the Terminal's chat: Rewind drops what came after an answer, on the page, in the history and on the chart; Undo brings all of it back until something is asked; Branch makes a conversation of its own, the one it is from stays whole, the branch stands under it in History and says where it left when it is opened again; two tabs on one conversation; an answer pressed for (no question of the history) between two others; Delete and its Undo of a parent and of a branch.",
+   "errors": [],
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "apps/edge-bff/app/ai_screener_history.py cut, rewind, unwind, branch; ai_screener/src talk.ts, history.ts trees, beside-chart.ts gone",
+   "author_test": "tests/test_ai_screener.py (two tests on Postgres), browser tests at 1440, 390 and beside a chart",
+   "recheck_action": "Walk through the list above with two tabs open, and read the rows of edge_bff.ai_screener_history between the steps.",
+   "evidence": "EXEC.md UD1150"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/1",
+   "finding_id": "1",
+   "title": "A stretch of time of a figure without a choice of one day",
+   "finding": "A question with two days written in it ended in no answer for a figure that has no choice \"1 day\" (FL23): refused twice with \"Over the last is 1. Send a number that is none of its choices\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Five questions with a stretch of time about a broker's built-up position, asked of a model on the beta: each is answered, in one call.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/2",
+   "finding_id": "2",
+   "title": "How many days a week, opened",
+   "finding": "\"How many days a week did broker X buy\": a week of 1 day opened to \"Mon 19 Oct 0\", the price change of that day under the head Times.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks and months of a table of how often and of a share, with brokers in the condition: no day stands there with a figure, the brokers do.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/3",
+   "finding_id": "3",
+   "title": "The change of the price by the week, opened",
+   "finding": "A week of +4.3% opened to \"Mon 19 Oct +491.0%\": the price written as a percent; of the value the value.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks of the change of price, value and an index: the days multiply to the week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/4",
+   "finding_id": "4",
+   "title": "The types of broker by name",
+   "finding": "Of a figure of Mixed or Niche brokers \"untuk ARTO apa artinya\" said \"broker ritel\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what the figure means after each of the four types, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/5",
+   "finding_id": "5",
+   "title": "Two stocks named",
+   "finding": "\"kalau untuk T007 dan T006 apa artinya\" under a table of T005 was told of T005.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask of two, of three and of no stock under tables of one and of many.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/6",
+   "finding_id": "6",
+   "title": "A year on other candles",
+   "finding": "\"dalam setahun terakhir\" of an RSI on 1h candles was of two months, on weekly ones of nearly five years.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what an RSI means on 15m, 1h, 4h, 1D, weekly and monthly candles and count the days between low and high.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/7",
+   "finding_id": "7",
+   "title": "A request kept from before",
+   "finding": "After an answer from before M2010 with a stretch in its condition every next question failed with INVALID_SCREEN, and the history said that one of its conditions is no longer there.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open conversations of 2026-12-31 and 2027-01-01 from the history, press their parts and ask on in them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/8",
+   "finding_id": "8",
+   "title": "Brokers over the days of the figure",
+   "finding": "A week of net buying over 20 days, -1.2%, opened to \"Through OD +1.42B, DX +1.00B\": buyers alone.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks and months of figures of 5, 20 and 50 days and add the brokers up by hand over the days the line names.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/9",
+   "finding_id": "9",
+   "title": "A short stretch and what it means",
+   "finding": "After an RSI of 10 days \"untuk T007 apa artinya\" had nothing of T007.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what a figure means after answers of 1, 2 and 6 weeks and of a stock listed for less than a month.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/10",
+   "finding_id": "10",
+   "title": "Two things explained at once",
+   "finding": "\"Untuk ARTO apa artinya RSI dan broker inventory\" stood as two paragraphs \"Secara umum: ...\" without their names.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask of two and of three things, on the page and in the Terminal, at 315 px.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/11",
+   "finding_id": "11",
+   "title": "Rewind and Branch after a question that was stopped",
+   "finding": "Q1, Q2, Q3 stopped: Rewind to Q1 was refused with \"changed in another tab\"; with Q2 stopped it stayed in the history.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Stop questions before, between and after answers, cut the connection, then go back, undo, branch and open the history again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/12",
+   "finding_id": "12",
+   "title": "A question sent while Undo is under way",
+   "finding": "Undo and Enter at once: \"Reading your question...\" stayed and the answer paid for was lost.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Undo and Branch on a slow connection, a question typed meanwhile, another conversation opened meanwhile.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/13",
+   "finding_id": "13",
+   "title": "The drawings of the conversation a branch is from",
+   "finding": "After Branch in the Terminal the conversation it is from was opened again with its later drawings hidden.",
+   "fix_commits": [
+    "135712449",
+    "d629977fd"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Three answers with drawings, one kept on the chart; branch at the first, open the first conversation again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/14",
+   "finding_id": "14",
+   "title": "A conversation longer than the history holds",
+   "finding": "In a chat of 45 questions Rewind to the third said \"later must be the questions after the answer, at most 40\"; in one deleted and asked on in \"changed in another tab\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Both, with Undo after them, and a branch from an answer that is no longer kept.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/15",
+   "finding_id": "15",
+   "title": "A split on a day without trade",
+   "finding": "The day after such a split could stand as a fall of about 80% (read in the code).",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open the weeks of the splits of the last two years, of stocks that were suspended over them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/16",
+   "finding_id": "16",
+   "title": "Undo beside another tab",
+   "finding": "Undo could write over a question that another tab was writing down at that moment (read in the code).",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Two tabs on one conversation: Undo in one while the answer of the other arrives.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "agent_20270101-six",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2010"
+   ],
+   "key": "agent_20270101-six/M2010",
+   "finding_id": "M2010",
+   "title": "Two days written in a condition",
+   "finding": "\"kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F\", asked on the beta: \"24 kali sejak 2025, total 49 hari\", after 47 seconds; the three months were left out without a word.",
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "ERRORS M2010",
+   "author_test": "By its author only: tests/whole.test.ts, with and without a chart, a window and two stretches.",
+   "recheck_action": "Ten questions with a stretch of time and brokers, asked of a model on the beta: the answer is of that stretch, each day by itself, and no second call is made for it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2010"
+  },
+  {
+   "run": "agent_20270101-six",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2011"
+   ],
+   "key": "agent_20270101-six/M2011",
+   "finding_id": "M2011",
+   "title": "The words of a part stand over the border of its box",
+   "finding": "\"Net buying by type (Institutions, Foreign clients, All markets)\" ran out of its box at the right at 315 and 390 px.",
+   "fix_commits": [
+    "14777afb6",
+    "9b956e183"
+   ],
+   "fix_note": "ERRORS M2011",
+   "author_test": "By its author only: measured at 315 and 430 px, and tests/test_ai_screener_beside_chart.py.",
+   "recheck_action": "The parts of ten answers of the calculator at 300, 315, 360 and 390 px, light and dark: every word inside its box, no part taller than two lines.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2011"
+  },
+  {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1975"
+   ],
+   "key": "user_20270101-pictures/M1975",
+   "finding_id": "M1975",
+   "title": "A stretch of time over a chart",
+   "finding": "\"kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F\": 8 days of the last 21 told for three months, without a word.",
+   "fix_commits": [
+    "9cda9bc6d",
+    "f5ac75c96"
+   ],
+   "fix_note": "ERRORS M1975",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and two questions on BBRI on the figures of 23 December.",
+   "recheck_action": "Ten questions over a chart with a stretch of time (whose clients, several brokers, prices, patterns): every day of the stretch is told and marked, or the answer says what is not looked at.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1975"
+  },
+  {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1976"
+   ],
+   "key": "user_20270101-pictures/M1976",
+   "finding_id": "M1976",
+   "title": "A week of net buying, and \"weekly\" of a broker",
+   "finding": "ARTO \"minggu 14 – 18 Des jual bersih Rp 5,10 miliar\" was the sum of 20 days; \"KZ Foreign membeli on weekly basis\" was not answered.",
+   "fix_commits": [
+    "9cda9bc6d"
+   ],
+   "fix_note": "ERRORS M1976",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and four questions on ARTO on the figures of 23 December.",
+   "recheck_action": "Net buying by week and by month for five stocks against the daily sums; five ways of asking for a broker by the week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1976"
+  },
+  {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1978"
+   ],
+   "key": "user_20270101-pictures/M1978",
+   "finding_id": "M1978",
+   "title": "A question after an answer",
+   "finding": "After \"5 periode ARTO serupa\" the brokers \"dalam periode2 tsb\" were told of the one period picked; \"untuk ARTO apa artinya\" had none of its figures.",
+   "fix_commits": [
+    "9cda9bc6d"
+   ],
+   "fix_note": "ERRORS M1978",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and three questions on ARTO on the figures of 23 December.",
+   "recheck_action": "After an answer with several periods ask for the brokers in all of them, and after a card of the calculator what its figure means for that stock.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1978"
   },
   {
    "run": "agent_20261231-five",
@@ -86261,6 +86877,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1979",
+   "finding_id": "M1979",
+   "title": "Trapped Buyers was nowhere in the Indicators window",
+   "errors": [
+    "M1979"
+   ],
+   "finding": "The search \"trapp\" in the Indicators window of the beta says \"No indicators match.\", though the indicator is installed.",
+   "fix_note": "ERRORS M1979, Solution",
+   "author_test": "By its author only: `tests/data/ind_menu.test.ts`, `derivatives_check.mjs` path 25.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1979",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "48b62210a"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1972",
    "finding_id": "M1972",
    "title": "An empty Trapped Buyers said \"nothing to measure here\" where it lacked history",
@@ -86340,6 +86983,3047 @@
     "61e2fb83b"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1990",
+   "finding_id": "M1990",
+   "title": "The Terminal's dates were cut under the events' row while one chart had the whole height",
+   "errors": [
+    "M1990"
+   ],
+   "finding": "The Terminal's dates were cut under the events' row while one chart had the whole height.",
+   "fix_note": "ERRORS M1990, Solution",
+   "author_test": "By its author only: terminal_check.mjs at six panes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1990",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "a8f71abb1"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1991",
+   "finding_id": "M1991",
+   "title": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable",
+   "errors": [
+    "M1991"
+   ],
+   "finding": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable.",
+   "fix_note": "ERRORS M1991, Solution",
+   "author_test": "By its author only: confirm.mjs, crawl.mjs, test_a_box_comes_from_below_and_back_closes_it_before_the_page.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1991",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1992",
+   "finding_id": "M1992",
+   "title": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled",
+   "errors": [
+    "M1992"
+   ],
+   "finding": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled.",
+   "fix_note": "ERRORS M1992, Solution",
+   "author_test": "By its author only: shell_steps.mjs and the same browser test.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1992",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1993",
+   "finding_id": "M1993",
+   "title": "Broker P&L on a phone that lies showed its filters and nothing else",
+   "errors": [
+    "M1993"
+   ],
+   "finding": "Broker P&L on a phone that lies showed its filters and nothing else.",
+   "fix_note": "ERRORS M1993, Solution",
+   "author_test": "By its author only: confirm.mjs lying, lying_windows at 800x330.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1993",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1994",
+   "finding_id": "M1994",
+   "title": "Three pages that could not read their data had no way to ask again",
+   "errors": [
+    "M1994"
+   ],
+   "finding": "Three pages that could not read their data had no way to ask again.",
+   "fix_note": "ERRORS M1994, Solution",
+   "author_test": "By its author only: confirm.mjs again.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1994",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1995",
+   "finding_id": "M1995",
+   "title": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector",
+   "errors": [
+    "M1995"
+   ],
+   "finding": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector.",
+   "fix_note": "ERRORS M1995, Solution",
+   "author_test": "By its author only: confirm.mjs hold; the broker rows of the Terminal not tried.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1995",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1996",
+   "finding_id": "M1996",
+   "title": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page ",
+   "errors": [
+    "M1996"
+   ],
+   "finding": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect.",
+   "fix_note": "ERRORS M1996, Solution",
+   "author_test": "By its author only: test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history, red without its parts; no real phone.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1996",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1997",
+   "finding_id": "M1997",
+   "title": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the store",
+   "errors": [
+    "M1997"
+   ],
+   "finding": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening.",
+   "fix_note": "ERRORS M1997, Solution",
+   "author_test": "By its author only: pattern_scan check.mjs S6.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1997",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1998",
+   "finding_id": "M1998",
+   "title": "The new Screener's menus stood without their phone form when their file failed at the first asking",
+   "errors": [
+    "M1998"
+   ],
+   "finding": "The new Screener's menus stood without their phone form when their file failed at the first asking.",
+   "fix_note": "ERRORS M1998, Solution",
+   "author_test": "By its author only: test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1998",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1999",
+   "finding_id": "M1999",
+   "title": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red",
+   "errors": [
+    "M1999"
+   ],
+   "finding": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red.",
+   "fix_note": "ERRORS M1999, Solution",
+   "author_test": "By its author only: the two pages' bundle tests, confirm.mjs screener_boxes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1999",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "3077e4737"
+   ],
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/watchlist-phone-list",
+   "finding_id": "watchlist-phone-list",
+   "title": "The Watchlist on a phone is a compact list",
+   "finding": "On a phone: a line a stock, its figures from below at a press, sort, filter, add, remove with Undo, lists under the three dots; the desktop's page as before.",
+   "fix_commits": [
+    "562982626"
+   ],
+   "fix_note": "EXEC EXEC-MOBILE-LOOK, Watchlist di HP",
+   "author_test": "By its author only: verification/mobile_look/watchlist_check.mjs; no real phone.",
+   "recheck_action": "On a phone or a browser of its size, with lists of your own of 0, 1, 10 and 50 stocks: is every stock a line, does each press do what it says (open, sort twice, filter, remove and Undo, new, rename, delete), and is the desktop's page as it was?",
+   "evidence": "EXEC.md EXEC-MOBILE-LOOK"
+  },
+  {
+   "key": "errors/M1987",
+   "finding_id": "M1987",
+   "title": "A level of Breakout Quality was drawn from a later candle than the swing it stands on",
+   "errors": [
+    "M1987"
+   ],
+   "finding": "With the level \"V2 Structure\" the line of a broken resistance or support begins some candles to the right of its peak or bottom (BBRI, 15 minutes): 62 of 283 lines on nine daily series, by up to 28 candles.",
+   "fix_note": "ERRORS M1987, Solution",
+   "author_test": "By its author only: tests/calc/breakout.test.ts, tests/calc/alpha_price_structure_v3.test.ts, the count on nine real series before and after.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1987",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "167747398"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1160",
+   "finding_id": "UD1160",
+   "title": "EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener",
+   "errors": [],
+   "finding": "Check what EXEC UD1160 says: the swings and breaks are V2's; held after 5 candles without a close back inside, failed with the first one, the retest within 20 candles; the drawing keeps clear of candles, words and the legend on a computer and a phone; the title's sentence on any candle; the settings that only draw change no alert; the alerts ring on the candle the chart shows, on every timeframe; the Screener's nine filters on daily and intraday candles and the words that find them, for shares and coins.",
+   "fix_note": "EXEC UD1160",
+   "author_test": "By its author only: `tests/calc/alpha_price_structure_v3.test.ts`, `apps/alert-worker/tests/coins.test.ts`, the 36 test files of `apps/screener-table`, `derivatives_check.mjs` path 30, and the pictures of the mock-up compared to the pixel.",
+   "recheck_action": "Count the breaks, the retests and the structure of one share and one coin from their candles; make its alerts and read when they ring; ask the Screener for what held, failed or was retested and look at a stock it names.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1160",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "167747398"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1165",
+   "finding_id": "UD1165",
+   "title": "EDGE Price Structure V3: each broken level says Held or Failed, a ring where it was retested",
+   "errors": [],
+   "finding": "Check what EXEC UD1165 says: every broken level in view has one word, Held or Failed, and no other; a ring where the price came back to the level, a dot where it did not; no word while the break is less than \"Held after\" candles old; a word never lies on a candle, another word, the legend or the price's own name tag, on a computer and a phone, on live prices too; \"Broken levels\" Held and Off take the words with them; the formula, the alerts and the Screener unchanged.",
+   "fix_note": "EXEC UD1165",
+   "author_test": "By its author only: `tests/calc/alpha_price_structure_v3.test.ts`, `derivatives_check.mjs` path 30, a stand-in of live prices (BBRI, 15 minutes, 1 hour and daily, 1440 and 390 px), and the real candles of RAYUSDT.",
+   "recheck_action": "Open V3 on a coin of 5 minutes and a share of a day; read each level against its candles; drag, zoom and turn a phone.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1165",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "d14cd2e81"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2013",
+   "finding_id": "M2013",
+   "title": "The AI Screener's instructions taught one thing twice and differently",
+   "errors": [
+    "M2013"
+   ],
+   "finding": "The system prompt, the lines the program puts before a question and the traders' dictionary say different things of the same word or figure (ERRORS M2013, twenty rows and the spellings); a question for the stocks three brokers bought most over 3 days took 27 to 60 seconds.",
+   "fix_note": "ERRORS M2013, Solution",
+   "author_test": "By its author only: tests/brokers-said.test.ts, the 38 engine suites; not with the model.",
+   "recheck_action": "Read the whole prompt once more for two rules of one thing; ask the questions of n12 again with the model and compare time and tokens; try each respelt word.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2013",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2014",
+   "finding_id": "M2014",
+   "title": "Nearly every longer answer of the AI was asked for twice",
+   "errors": [
+    "M2014"
+   ],
+   "finding": "130 of 134 answers that took over 4.2 s were asked for twice, and the call given up was charged with a fixed US$ 0.001.",
+   "fix_note": "ERRORS M2014, Solution",
+   "author_test": "By its author only: tests/chat.test.ts with a model that writes bit by bit.",
+   "recheck_action": "Read tries, first_ms and gap_ms of some 50 questions in the log; stop a stream in the middle and see one second call and its charge.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2014",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490",
+    "dc769aa8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2015",
+   "finding_id": "M2015",
+   "title": "Three days of a broker answered with five on EDGE's own page",
+   "errors": [
+    "M2015"
+   ],
+   "finding": "The connector's limit of 5 trading days for a named broker held the AI Screener too.",
+   "fix_note": "ERRORS M2015, Solution",
+   "author_test": "By its author only: tests/brokers-said.test.ts, history, service, given.",
+   "recheck_action": "Ask the page for a broker over 1, 3 and 4 days; ask the connector the same, as a figure, a condition, a ranking, by sector and one stretch less another: no figure under 5 days may come out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2015",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2018",
+   "finding_id": "M2018",
+   "title": "A question that narrows the marks above answered as a new one",
+   "errors": [
+    "M2018"
+   ],
+   "finding": "\"remark tradeflow BBRI beralih dari negatif ke positif\", then \"sekarang hanya remark ketika sebelumnya BBRI baru tembus EMA26\": the second answer marked every break of EMA 26 and had nothing of the first; it also said that EMA 26 is not offered, which it is.",
+   "fix_note": "ERRORS M2018, Solution",
+   "author_test": "By its author only: tests/one-after.test.ts, the engine's suites, the page's.",
+   "recheck_action": "On the chart of a share and of a coin: mark something, narrow it with \"sebelumnya\", \"setelah itu\", \"hanya\", \"juga\", three and more questions in a row, with another question in between; count the days by hand from each condition alone. Ask a new mark that leans on nothing: nothing of the old one may stay.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2018",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "e6deaae78"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2019",
+   "finding_id": "M2019",
+   "title": "Whether a question is new or goes on was settled by its first words",
+   "errors": [
+    "M2019"
+   ],
+   "finding": "The rules taught the model by opening words (\"sekarang cari ...\", \"saham yang ...\", \"buang ...\") whether a question is new, the program turned its form round by word lists of its own, and of the answers above it saw four, with no word of what they had given: \"yang nomor 64 itu\" and \"yang RSI tadi\" pointed at nothing.",
+   "fix_note": "ERRORS M2019, Solution",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites, the page's, the browser tests.",
+   "recheck_action": "Write pairs of questions that begin alike and mean two things, in Indonesian and English, after a list, marks on a chart, a table, the calculator and a test, of a share and of a coin; point at an answer two, five and nine further up, and at a numbered day (\"kenapa yang nomor 1 itu naik?\"). Hold what comes back against each condition asked for alone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2019",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "baed43139"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2021",
+   "finding_id": "M2021",
+   "title": "The link \"Only the new one\" missing, or of the newest 20 days alone; \"setelah itu\" after a signal looked one day far",
+   "errors": [
+    "M2021"
+   ],
+   "finding": "Under \"remark tradeflow BBRI beralih dari negatif ke positif\" and \"sekarang hanya remark ketika sebelumnya BBRI baru tembus EMA26\" no link stands; where it does, its press gives the breaks of the last 20 days alone; \"setelah itu X\" after a marked signal holds on the next day only.",
+   "fix_note": "ERRORS M2021, Solution",
+   "author_test": "By its author only: tests/one-after.test.ts, the engine's suites.",
+   "recheck_action": "Mark a state, a signal and a number, go on from each with \"sebelumnya\" and \"setelah itu\", press the link both ways, and count the days by hand against each condition alone, on a share and a coin.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2021",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "add995724"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2033",
+   "finding_id": "M2033",
+   "title": "A question about the period just picked answered of the marks taken off before it",
+   "errors": [
+    "M2033"
+   ],
+   "finding": "BBRI, S1 and S2 asked about, taken off, 29 Oct to 30 Dec picked with Alt+B: \"broker yang membeli di yang saya remark?\" is answered of S1 and S2 (\"1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S\").",
+   "fix_note": "ERRORS M2033, Solution",
+   "author_test": "By its author only: tests/marked.test.ts, the engine's suites.",
+   "recheck_action": "Ask over marks, take them off, pick a period or mark another day, and ask the same again: brokers, why it moved, foreign net buying, an average price; then by the name of one taken off, and with nothing on the chart.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2033",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "caf2abe74"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/1",
+   "finding_id": "1",
+   "title": "A new condition is dropped as a duplicate of one above",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/one-after.ts:25, important: Above: net buy above 0 and RSI between 30 and 50; \"yang RSI antara 30 dan 40 saja\" with same true gives the old two, the new range is gone, for `same` compared a few fields only.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Narrow marks and a list with every field a condition has (a range, a change, its own past, a number of days, another broker, two figures together): each must stand in \"Understood as\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/2",
+   "finding_id": "2",
+   "title": "A follow-up about brokers jumps to the marked days",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:36, important: S1 and S2 stand on the chart; after \"siapa yang paling banyak beli 10 hari terakhir?\" the question \"kalau yang paling banyak jual?\" is answered for S1 and S2.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "With marks on the chart ask brokers over 10 days, over two dates and with no days, then go on from each; then ask a new one with no time: that is of the marks.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/3",
+   "finding_id": "3",
+   "title": "\"Since S1\" is answered for the day of S1 alone",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/shared/day-marks.ts:14, important: \"tandai net buy asing sejak S1\" says \"tidak pernah mengalaminya di chart ini, 10 Nov sampai 10 Nov\", though 5 of the 6 days come after S1.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "sejak, sesudah, sebelum, sampai, dari ... sampai, N hari sesudah, in Indonesian and English, for marks, the calculator, brokers, a figure and \"kenapa\", on daily, weekly and hourly candles; count the days by hand.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/4",
+   "finding_id": "4",
+   "title": "The link under a list of a past day gives today's list",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/other-reading.ts:38, important: List as of 2026-10-16, link pressed: the request has no `as_of`, the prices go to 2026-10-27, no model is called.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Press both links under lists of a past day, and ask two lists of different days in a row: no link there.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/5",
+   "finding_id": "5",
+   "title": "The note that another indicator stands in is removed",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/numbers-asked.ts:37, important: \"WMA 20 tidak ada, jadi dipakai EMA 20.\" came back empty, for every number in it is a setting of the form.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask for indicators EDGE has not (WMA, VWMA, HMA, a party) with a length it has: the answer must name the stand-in.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/6",
+   "finding_id": "6",
+   "title": "An average price fails where the newest mark has no broker data",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/chat.ts:707, important: S1 within the broker data, S2 on the newest candle: \"harga rata-rata beli broker berapa?\" is \"unread\" after two model calls.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Marks before, within and after the broker data, for an average price, whose trades and \"net asing di S1 dan S2\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/7",
+   "finding_id": "7",
+   "title": "Why another stock moved at a mark told its newest day",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:25, important: On INDY's chart \"kenapa BBRI naik di S1?\" gives the card of its last trading day, with no word about it.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask it of another stock, with and without the name of a mark, then open that chart.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/8",
+   "finding_id": "8",
+   "title": "A mark that is not there is answered with the others",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:35, important: S2 taken off, S1 left: \"siapa yang beli di S2?\" tells the brokers of S1.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Names of no mark for brokers, \"kenapa\", a figure, a coin; one that is there beside one that is not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/9",
+   "finding_id": "9",
+   "title": "Opening \"Lalu ...\" ties the conditions above",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/one-after.ts:30, important: \"Lalu kalau RSI di bawah 30?\" with same false becomes net buy above 0 and RSI below 30 after it.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Questions that open with lalu, terus, kemudian, then, and real orders with the same words in the middle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/10",
+   "finding_id": "10",
+   "title": "Why at a marked coin candle said only \"no big candle\"",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/coin.ts:237, important: A candle that fell 1.6% where a usual one moves 1%: \"Tidak ada jam besar di BTC\", no table, nothing drawn.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "A marked candle and a picked stretch of BTC, quiet and large, on 1h, 4h and 1D; hold the move, the liquidations and the net taker against the indicators.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/11",
+   "finding_id": "11",
+   "title": "Suggested S2 questions broke without the marks",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:14, important: An answer over S1, B and S2 opened again elsewhere: \"Kalau di S2 saja?\" is a name that nobody can turn into a day.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Open such a conversation on the AI Screener page, in another browser and after the marks were taken off; press every suggestion.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/12",
+   "finding_id": "12",
+   "title": "Table headings counted as rows told to the model",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/ai_screener/src/gave.ts:13, important: \"12 rows, from the top: Top accumulators, CC, YP, ...\": \"broker nomor 2\" is the first broker.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Read `told` of every table with headings of its own; ask for \"nomor 2\" of each.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/13",
+   "finding_id": "13",
+   "title": "Alt+S on a longer candle removed several marks at once",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/terminal/src/app/lab/chat/index.ts:84, important: S1 on 10 Nov and S3 on 20 Nov, monthly chart, Alt+S over November: both gone.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Marks of days, weeks and candles on every timeframe, a share and a coin: one press never changes more than one mark.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/14",
+   "finding_id": "14",
+   "title": "In a grid, marks vanished from charts not in front",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/terminal/src/app/lab/chat/index.ts:48, important: INDY with S1 and S2, BBCA beside it: a click on BBCA takes INDY's lines off.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Two and four charts, the same and other tickers, another timeframe, a chart closed and opened, marks taken off in one of them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/15",
+   "finding_id": "15",
+   "title": "Why of one day failed on weekly and monthly charts",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/ai_screener/src/beside-chart.ts:156, important: S1 on Tuesday 10 Nov, chart on 1W: \"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\"; for a Sunday: no data for this indicator.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "The same day on 1D, 1W, 1M and on minutes, holidays, a day before the chart and after it; marks, the calculator and states over a picked stretch too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/16",
+   "finding_id": "16",
+   "title": "Why at a mark dropped the note on missing data",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/chat.ts:703, important: \"kenapa naik di S1, dan PER-nya berapa?\" has an empty note.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask a second thing EDGE has not beside every kind of answer over marks.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1163-link",
+   "finding_id": "UD1163-link",
+   "title": "The link beside \"Understood as\": the other reading of a question, without a model",
+   "errors": [],
+   "finding": "Check that \"Only the new one\" and \"Add the ones above\" give what the same question asked afresh would give, in the chat beside a chart (share and coin) and on the AI Screener page, desktop and phone; that it stands beside the newest answer alone, comes back with a conversation opened again, costs nothing, is counted in the log without the question's words, and is not there where a figure was changed or conditions stand in groups.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1163",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites, the page's, the browser tests.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1163",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "baed43139"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1164",
+   "finding_id": "UD1164",
+   "title": "Alt+S marks a day on the chart, and the AI chat answers about the marks",
+   "errors": [],
+   "finding": "Check that Alt+S marks the candle under the pointer in the price pane and in an indicator's, on daily, weekly and minute candles of a share and on a coin, and takes it off again; that the marks stay after a reload and a change of ticker, and nothing is marked while another field is typed in. Ask who bought most with one, three and ten marks, a mark inside the period of Alt+B, a mark before the broker data: hold the total and every column against the raw rows, each day once. \"di S2 saja\" is S2 alone, a time of its own leaves the marks out, \"dari S1 sampai S2\" is the stretch between them, \"kenapa\" and an average price are of one mark and say which. The connector must have no way to them.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1164",
+   "author_test": "By its author only: tests/marked.test.ts, the engine's suites, the page's, the browser tests, chat_check.mjs, real rows of INDY against the mockup.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1164",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "0fb527390"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2029",
+   "finding_id": "M2029",
+   "title": "The engine passed over a field of a rule it did not know",
+   "errors": [
+    "M2029"
+   ],
+   "finding": "Of ten strategies handed in, four gave other trades on the engine as it stood, and nothing said that two fields of their conditions had been left out.",
+   "fix_note": "ERRORS M2029, Solution",
+   "author_test": "By its author only: `tests/alarm.test.ts`, `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2029",
+   "run": "",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 1: the code before 0ad5b616b accepts `trigger` and a slip without a word, the code now refuses them by name (repro.ts on both)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b",
+    "2093fbc6e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2030",
+   "finding_id": "M2030",
+   "title": "Setups still asked a profit factor of 1.3",
+   "errors": [
+    "M2030"
+   ],
+   "finding": "The count of a coin said \"No\" where only a profit factor of 1.3 was short, which the owner asks for no more since 2027-01-01; edge-bff (2/2) was red on main for it.",
+   "fix_note": "ERRORS M2030, Solution",
+   "author_test": "By its author only: `test_the_figures_are_those_the_ai_trader_page_counts`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2030",
+   "run": "",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: a coin with factor 1.22 passes now and did not before; `meets` equals the AI trader's own rule in 30,000 random cases."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "2093fbc6e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2031",
+   "finding_id": "M2031",
+   "title": "The chart of a row that signals could show it as if it had not",
+   "errors": [
+    "M2031"
+   ],
+   "finding": "The row said Buy and 100, its chart a line still to be broken, read from the candle after the signal's.",
+   "fix_note": "ERRORS M2031, Solution",
+   "author_test": "By its author only: `tests/setups.test.ts`, the chart of a row that signals",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2031",
+   "run": "",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: at every signal looked at, over all ten, the row signals with 100 and the chart agrees with the stored facts."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1170",
+   "finding_id": "UD1170",
+   "title": "The owner's own ten strategies of HYPE on the Setups table",
+   "errors": [],
+   "finding": "Check what EXEC UD1170 says: the ten rows give the trades of the research (verification/strategy_monitor/rp/match.ts); a signal comes at the candle its marked triggers begin and never later; the percentile among 300 candles; each condition's Now, Needs and how near in figures, not yes and no; 'Trigger passed'; the filter, the card without an AI's logo, the remark; 1% risk and one trade of each strategy; the door for a strategy from a file (a changed rule under an old number refused); the search beside the strategies at every width.",
+   "fix_note": "EXEC UD1170",
+   "author_test": "By its author only: `tests/alarm.test.ts`, `tests/setups.test.ts`, `tests/test_strategy_added.py`, the look parts own and ownwide, `verification/strategy_monitor/rp/match.ts` and `real_check.py`.",
+   "recheck_action": "Take two of the files, count their signals from the candles by hand or with code of your own, and lay them beside the rows and the trades; read every sentence of a row against its rule.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1170",
+   "run": "",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Three checkers. Signals: written anew from the words of the research, 8,472 closes of each strategy and 14,400 of J, no difference to the engine; the 105 signals of the beta in 56 days identical. Trades: 73 followed on the real 5-minute candles, entry, stop, target, end and price equal in every one that had ended; 261 older ones equal. 20 findings, each a row of its own; none of a wrong signal or trade with whole data."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "checked",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b",
+    "2093fbc6e"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1172",
+   "finding_id": "UD1172",
+   "title": "Aggressive buying against selling in four views: Imbalance, Flow share, Value, Net",
+   "errors": [],
+   "finding": "Check what EXEC UD1172 says, for a share (FL58) and a coin (DV13, DV14): Imbalance, Flow share, Value and Net are the same two amounts; the strength of an Imbalance bar is its money against the last 100; a dot stands exactly where the bar of Net is full; the normal range is 2 standard deviations over 100 (a share's of the days before, a coin's with the candle itself, as their reference lines are); what was sold stands below zero in Value; nothing stands behind the title of Imbalance; the four choices fit on a phone. Charts, alerts and board columns saved as \"Buyers %\" go on. The Screener's, the Backtest's and the AI traders' figures are as they were; FL905 in the new Screener, its AI and the connector equals the chart's Net.",
+   "fix_note": "EXEC UD1172",
+   "author_test": "By its author only: `tests/calc/flow_views.test.ts`, `derivatives_check.mjs` path 31, `own.test.ts` and `coins.test.ts`; the net and its range of 70 real stocks equal a query of the database, and the connector's 22 stocks of 2026-12-23 too; RATU's real days drawn beside the mock-up.",
+   "recheck_action": "Open the four views on a liquid share, a thin one and a coin of 5 minutes; compare a day with the raw rows; change the window, the reference line and the plot; make an alert on Net of a coin; ask the AI Screener for \"HAKA tidak wajar\".",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1172",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "c215c8efc"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/1",
+   "finding_id": "1",
+   "title": "Two steps in a row are shown as one candle",
+   "errors": [
+    "M2022"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:187, important: Three of the ten strategies show two successive steps as one joined step under \"On one candle, in the last 12\", although the second must come on a later candle. The heading built here depends only on `within`, and the page joins neighbours whose heading is the same; RP C, E and G have two nested setups with the same `within` (3 and 3, 2 and 2, 12 and 12). Fix: give each step of the rule a group of its own (its depth beside the words) and join by that in `steps.ts` `bar`, `list` and `waiting`. RP Hijau Sapu: a close under the SMA Band at 23:00, then short liquidations at 00:00. The row draws both as one joined candle and the list says \"On one candle, in the last 12\" over \"Met 23:00\" and \"Met 00:00\", so the owner reads another rule than the one that trades.",
+   "fix_note": "ERRORS M2022, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2022.",
+   "recheck_action": "Open RP C, E and G: two steps, each with its own time, and \"In the last 12 candles\" over a step of one condition.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2022",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: RP C, E and G show two headings with their own times; steps.test.ts passes."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214",
+    "0077ec29f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/2",
+   "finding_id": "2",
+   "title": "A met setup shows the wrong alternative's figure",
+   "errors": [
+    "M2023"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:190, important: A setup step that was met by its second alternative is shown with the figures of the first. For a step that is over, `one` is null, so `alt` falls to 0 whatever held, and the chart then draws that alternative's series too. Fix: for a step that is over take `by` of `m.judges[x.d].at(stood[x.d])`. RP RSI Bangkit's liquidation step is met by long liquidations in their top 5%. The list says Met, but its hint reads \"Met with\" the short side's figure (for example top 62%), and the pane draws short liquidations, which never reached the line, with the step's mark on them.",
+   "fix_note": "ERRORS M2023, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2023.",
+   "recheck_action": "Find a step with \"or\" that was met by its second alternative: the card, the pane and the mark tell that one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2023",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: the card, the row's chart and the signal's follow the side that held; the chart of a trade opened later did not (P3, ERRORS M2053, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/3",
+   "finding_id": "3",
+   "title": "A signal stores its mark from the wrong alternative",
+   "errors": [
+    "M2023"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:264, important: The facts stored with a signal take the height of a mark, and its pane, from a condition's first alternative even when another one held. `facts` reads `s.c` and `s.q` of the spot and never the alternative `told` found, and a stored signal is never rewritten. Fix: use the alternative that held (`x.alts[i]`) here as `chart` does, after the step-over case above is right. RP Masuk Kembali signals after long liquidations. The stored mark carries the short side's value, so the trade's chart shows the step's number at a height that did not meet the condition, for good.",
+   "fix_note": "ERRORS M2023, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2023.",
+   "recheck_action": "Read the stored marks of a signal whose step was met by its second alternative against the indicator at that candle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2023",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: the side is right; the candle of the mark was not for \"in the last N\" (P2, ERRORS M2052, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/4",
+   "finding_id": "4",
+   "title": "A missing figure can let a late signal through",
+   "errors": [
+    "M2032"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/alarm.ts:187, important: A rule with marked triggers can signal although its trigger began earlier. `rings` sets `before` from `opened(i)` whenever `x.known`, and a candle counts as known when any other condition is false for sure, even while a trigger's own figure is missing; `opened` then reads the missing figure as \"did not stand\". Fix: renew `before` only where the marked conditions themselves are known, and use the same in `Room.check` (`was`) and in `told` (`passed`). RP Panik Sesaat: the triggers stand from 10:00, the liquidation figure of 11:00 is missing and Stochastic is not oversold. At 12:00 the figure is back and Stochastic is oversold: a signal and a trade come two candles late, which the rule forbids.",
+   "fix_note": "ERRORS M2032, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2032.",
+   "recheck_action": "Take a figure of a trigger away at one candle and bring another condition true after it: no signal. Do it with an indicator of price and with one of the contract.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2032",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 1: the failure as found is gone; its twin, a trigger that begins in the hole, was not (S2, ERRORS M2061, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/5",
+   "finding_id": "5",
+   "title": "An older engine's wrong count is stored unnoticed",
+   "errors": [
+    "M2026"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/app/strategy_added.py:196, important: Adding a strategy while an older asset-indicator-worker runs stores the count of another rule. `counted_on` posts the rule to `/v1/replay` and takes the answer as it is; the guard for fields the engine does not know is applied only to `exchange`. Fix: in `add_own`, refuse when `fields_of(rule['entry'])` is not within the fields the running engine told at the last exchange. ADD_OWN runs before the new worker, or after it was put back. The old engine passes over `trigger` and `window`, counts other trades for RP Panik Sesaat and RP Hijau Sapu, and those figures stay on the card after the right engine runs.",
+   "fix_note": "ERRORS M2026, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2026.",
+   "recheck_action": "Add a strategy with `trigger` against an engine that tells no fields: refused, nothing counted.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2026",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: the code before counted and took rp_4 against an engine that tells no fields, now it is refused and nothing is counted."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/6",
+   "finding_id": "6",
+   "title": "The entry of a strategy file is not checked",
+   "errors": [
+    "M2027"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/app/strategy_added.py:183, important: A mistake in a strategy file's `entry` is taken without a word. `own` checks only that it is an object, and neither it nor the worker's `ruleOf` looks for a field nobody reads or for the limits of `risk_pct`; the AI traders' gateway does both for its own rules. Fix: refuse entry fields outside a known set, and check `risk_pct` against `LIMITS`, `side`, `timeframe` and `one_at_a_time`. A file says `\"one_at_a_tme\"`, `\"cooldown_hours\": 24` or `\"risk_pct\": 50`. The first two are passed over and the strategy trades by another rule than was written; the last opens trades at 50% risk, above the 10% the settings allow.",
+   "fix_note": "ERRORS M2027, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2027.",
+   "recheck_action": "Write a file with a wrong field, a risk of 50 and a wrong side: all three named.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2027",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: a wrong key, a risk of 50 and a wrong side were taken before and are all named now; a repeated key and the hours are findings of their own (T4, T6)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/7",
+   "finding_id": "7",
+   "title": "After a signal the row says \"Trigger passed\"",
+   "errors": [
+    "M2024"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/strategy_monitor/src/steps.ts:41, important: Right after a strategy has signalled, its row says \"Trigger passed, waits for a new one\" in place of \"Signal already given\". The worker marks the triggers as passed on every candle after the one they began on, the signal's own included, and this line comes before the old wording. Fix: have the worker tell whether the passed trigger gave a signal, and keep \"Signal already given\" for it. RP Panik Sesaat signals at 11:00 and Telegram says so. At 11:10 the page says the trigger passed, which the documentation explains as \"no signal\", so the owner thinks the signal was lost. It concerns the four strategies with marked triggers.",
+   "fix_note": "ERRORS M2024, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2024.",
+   "recheck_action": "Look at a row with marked triggers in the hours after its signal, and after a trigger that gave none.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2024",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: 1,859 moments after 115 triggers, `given` wrong in none."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214",
+    "0077ec29f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/8",
+   "finding_id": "8",
+   "title": "The way back leaves open RP trades unwatched",
+   "errors": [
+    "M2028"
+   ],
+   "finding": "code-review 2027-01-01, EXEC.md:32365, important: The way back written here does not hold for open trades. It says to remove the `rp_` rows, put the versions before back, and that an open trade is followed to its end, but the edge-bff before this change knows only `ai_` as added and asks the strategy-worker about an `rp_` trade. Fix: say that edge-bff goes back only when no `rp_` trade is open, or bring the `is_added` change to the beta in a step before. The ten rows are removed with two RP trades open and edge-bff is put back. The strategy-worker does not know `rp_4`, so the stop and target of those trades are watched by nobody until somebody notices the message about a trade that cannot be followed.",
+   "fix_note": "ERRORS M2028, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2028.",
+   "recheck_action": "Read the way back against `is_added` of the edge-bff before.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2028",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: both documents say that edge-bff goes back only with no rp_ trade running; nothing in the program enforces it."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/9",
+   "finding_id": "9",
+   "title": "A negated SMI cross reads as the opposite",
+   "errors": [
+    "M2025"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setup-words.ts:109, important: A condition that an SMI cross did not happen is written as if it must happen. The new branch takes every SMI flag whose label begins with \"SMI\" and puts \"not\" only before \"overbought\" or \"oversold\"; the labels of the crosses say \"ABOVE OB\" and \"BELOW OS\", so nothing is replaced. Fix: use this branch only where the replacement changes the label, and leave the others to the line below, which writes \"not:\". A rule with `alpha_smi_mtf.x12_ob` below 0.5 shows \"SMI 1h cross SMI 4h ABOVE OB\" on the Setups table, the opposite of what it asks; before this change it said \"not: ...\".",
+   "fix_note": "ERRORS M2025, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2025.",
+   "recheck_action": "Read the sentence of every yes-or-no output of SMI, both ways round.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2025",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: every SMI flag both ways and 115 flags of the catalog, no negation reads as the plain statement."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P1",
+   "finding_id": "P1",
+   "title": "Medium (highest). \"All active · Signal already given\" when no signal was given (rp_6, rp_9, rp_10)",
+   "errors": [
+    "M2051"
+   ],
+   "finding": "Medium (highest). \"All active · Signal already given\" when no signal was given (rp_6, rp_9, rp_10).\n- Breaks: STRATEGY_FORMULAS.md section 9, \"Syarat yang saat ini benar tetapi candle-nya belum tutup diberi tanda ✓ ... ia masih bisa batal\".\n- What happens: every condition holds on the running candle. \"Active\" conditions count as met before the close, so `waiting()` falls to its last line. The row shows score 99, each line \"Active\", no ✓, and \"Signal already given\".\n- Example: rp_6 at 12-03 13:35. The last signal was 10-08 19:00, and this one came at 14:00.\n- How often (every 5 minutes, 11-01 to 12-31):\n\n| Strategy | Moments | Candles | Candles that did signal at their close |\n|---|---|---|---|\n| rp_6 | 27 | 5 | 3 |\n| rp_9 | 57 | 19 | 3 |\n| rp_10 | 216 | 32 | 13 |\n\n- Run: `t6.ts rp_6`, `t6.ts rp_10`, `t6.ts rp_9`, and `show.ts rp_6 2026-12-03T13:35`.\n- Place: `edge-bff/strategy_monitor/src/steps.ts:48`, with `met` for active conditions in `asset-indicator-worker/src/setups.ts:189`.",
+   "fix_note": "ERRORS M2051, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2051.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2051",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P2",
+   "finding_id": "P2",
+   "title": "Medium. Marks of \"in the last N\" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2052"
+   ],
+   "finding": "Medium. Marks of \"in the last N\" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10).\n- Breaks: `facts` is meant to be \"where the conditions of a row stood, or of a signal\".\n- What happens: the mark is put on the candle that completed the step (`c.at`), not the candle where the condition held (`ago` candles earlier).\n- Example: the rp_10 signal of 11-15 04:00 stores \"RSI under 35\" as 47.3 at candle 02:00.\n- How often, in the stored signals of live.json:\n\n| Strategy | Pane marks that fail the condition | Candle marks on a candle not beyond the SMA band |\n|---|---|---|\n| rp_2 | 7 of 11 | 4 of 11 |\n| rp_8 | 4 of 5 | 0 of 5 |\n| rp_10 | 22 of 26 | 3 of 13 |\n\n- Run: `t9.ts` (and `t8.ts rp_10 30`).\n- Place: `setups.ts:265`, `const j = s.d ? closedBy(r.b.t, r.s, c.at!) : m.p`. Class: same as M2023.",
+   "fix_note": "ERRORS M2052, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2052.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2052",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P3",
+   "finding_id": "P3",
+   "title": "Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8)",
+   "errors": [
+    "M2053"
+   ],
+   "finding": "Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8).\n- Breaks: code review rp/2 (\"the pane draws short liquidations ... with the step's mark on them\").\n- What happens: `chart()` picks the alternative from the moment it is asked, but the page's `tradeView` places the stored marks of the signal on those panes.\n- Example: the rp_5 signal of 11-04 05:00, chart 2 h later. The stored mark is 0.334 (long side, needs under 5), but the pane shows the short series: 77.3 at that candle, reference line 95. The pane name does not say which side.\n- How often: mark not on the drawn line in 4 of 9 looks (rp_5), 6 of 9 (rp_6), 14 of 24 (rp_8), at 2, 6 and 24 h after the signal.\n- Run: `t15.ts`.\n- Place: `setups.ts:190` (alternative of the current moment), used at `setups.ts:281`; `edge-bff/strategy_monitor/src/view.ts` `tradeView`.",
+   "fix_note": "ERRORS M2053, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2053.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2053",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P4",
+   "finding_id": "P4",
+   "title": "Medium. \"Needs\" of a crossing reads as met when it is not (rp_3, rp_5, rp_8)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. \"Needs\" of a crossing reads as met when it is not (rp_3, rp_5, rp_8).\n- What happens: \"RSI down through 60\" shows Now 58.1, Needs \"under 60\". \"RSI up through 40\" shows Now 71.7, Needs \"over 40\". Neither holds, since nothing says it must cross.\n- How often: rp_3 6268, rp_5 6427, rp_8 6427 of 8448 closes (about 75%).\n- Run: `t4.ts rp_3`, lines \"reads as met but is not\".\n- Place: `setup-words.ts:126-137` (`figures` ignores `cross`).",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P5",
+   "finding_id": "P5",
+   "title": "Medium. \"Needs over 0%\" or \"under 0%\" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. \"Needs over 0%\" or \"under 0%\" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10).\n- What happens: the rule is \"more than 1% above/under its average\", but the row shows Now \"1 candle ago\", Needs \"under 0%\", which reads as merely under the average.\n- How often: of the closes where the condition holds, rp_2 1232 of 4541, rp_8 283 of 3362, rp_10 1145 of 4204.\n- Run: `t19.ts`.\n- Place: `setups.ts:190` passes `price: null` when `one.ago > 0`, so `setup-words.ts:133` prints the distance form.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P6",
+   "finding_id": "P6",
+   "title": "Medium. The Waiting column says \"3 on one candle\" for events that may be candles apart (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. The Waiting column says \"3 on one candle\" for events that may be candles apart (rp_2, rp_8, rp_10).\n- Breaks, rp_8: \"Keduanya di candle yang sama atau bersebelahan, urutannya bebas\".\n- Breaks, rp_10: \"Dalam 7 candle yang sama, urutannya bebas, ada ketiganya\".\n- Shown instead: \"3 on one candle / SMA Band, SMA Band, Liquidations\" (rp_8 is a pair, listed as three) and \"3 on one candle / SMA Band, RSI, Liquidations\" (rp_10).\n- How often (every 15 minutes, 11-01 to 12-31, 5852 moments), \"N on one candle\": rp_2 3701, rp_8 3169, rp_10 4421.\n- Run: `t18.ts rp_10 rp_2 rp_8`.\n- Place: `steps.ts:44`.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P7",
+   "finding_id": "P7",
+   "title": "Medium. rp_1 \"time left\" and \"N candles ago\" are wrong (`left` of an \"in the last 13\" condition)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. rp_1 \"time left\" and \"N candles ago\" are wrong (`left` of an \"in the last 13\" condition).\n- Breaks: \"paling jauh 12 candle\".\n- (a) The running candle carries the last closed candle's figures, so `ago` is 0 one candle too early.\n  - \"Time left\" is 1 h too long in 432 of 3656 moments. Example: 11-02 02:05 shows 12h55; the window really closes at 14:00, so 11h55.\n  - \"This candle\" is shown 356 times for liquidations, and all 356 were the previous closed candle's.\n- (b) With \"A or B\", the age is that of the first alternative that held, not the newest.\n  - Example: 01-15 02:00 says \"11 candles ago\" while long liquidations were this candle.\n  - Closed candles affected: rp_1 611 of 5471 (9 of them signals), rp_8 17 of 1783. In rp_1 this also cuts \"time left\" short (11-02 07:05: 6h55 shown, 11h55 true).\n- Run: `t12.ts` and `t13.ts`.\n- Place: `setups.ts:82` (`carried`) and `:191` (`end`); `alarm.ts:172-174` (`by`, `ago`).",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P9",
+   "finding_id": "P9",
+   "title": "Low. \"Now top 5% · Needs top 5%\" or \"Now lowest 49% · Needs lowest 50%\" while not met",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Low. \"Now top 5% · Needs top 5%\" or \"Now lowest 49% · Needs lowest 50%\" while not met.\n- Cause: the page shows the rounded middle place, while the rule judges the strict edge. The daily SMI has many equal values, which widens the gap.\n- Examples of counts: rp_1 condition 4, 175 closes; rp_4 liquidations, 86.\n- Also: a printed percentile is one point off the true place in about 4 to 10% of percentile figures, because it is rounded twice.\n- Run: `t4.ts <id>`. Place: `setup-words.ts` `placeWords`.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P8",
+   "finding_id": "P8",
+   "title": "Medium. rp_1 and rp_4 marked triggers are drawn as \"Active at the signal\"",
+   "errors": [
+    "M2055"
+   ],
+   "finding": "Medium. rp_1 and rp_4 marked triggers are drawn as \"Active at the signal\".\n- Breaks: both packages' 03_PASANG_DI_EDGE.md 2c, \"Syarat bertanda `trigger` digambar sebagai pemicu, bukan 'harus aktif'\".\n- What happens: before \"Passed\" appears, nothing says they must begin on the signal candle (rp_4: \"Nomor 1 sampai 3 baru terpenuhi di candle ini\"; rp_1: \"Baru lengkap\"). The card says \"Active now. It must still be active at the signal\".\n- Evidence: all conditions of both rows are `active: true` in live.json.\n- Place: `setups.ts:56`, `trigger = ... S.length > 1 && (...)`, so rules without a setup never draw a trigger.",
+   "fix_note": "ERRORS M2055, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2055.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2055",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T1",
+   "finding_id": "T1",
+   "title": "A signal is bought although the strategy's position was still open at the signal's close. Proven",
+   "errors": [
+    "M2056"
+   ],
+   "finding": "A signal is bought although the strategy's position was still open at the signal's close. Proven.\n- Rule broken (01_STRATEGI.md): \"Satu posisi per strategi. Sinyal yang muncul saat posisinya masih terbuka dilewati.\"\n- Case: rp_4 is open, its stop is touched 100 s after the close of a new rp_4 signal (running candle), and that signal is read after the touch.\n- Result: the old trade closes, then the new one is `entering`. The count of the past would skip it (replay.ts `walked`, `close < free`).\n- Where: apps/edge-bff/app/strategy.py. `keep` runs `follow` before `signals`, and `skip` looks only at what is open when the signal is processed.\n- Run: test_zz_a3_probe.py, `test_signal_while_the_position_was_still_open_at_its_close`. It printed the old trade closed at 1798431700 and the second signal (close 1798431600) `entering`.\n- Real data: of 43 stop or target exits followed on 5m candles, 4 fell in the first 5 minutes of a rule candle, and none had a signal at that close (narrow.py).",
+   "fix_note": "ERRORS M2056, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2056.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2056",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T2",
+   "finding_id": "T2",
+   "title": "The daily loss limit is not checked again at the entry. Proven",
+   "errors": [
+    "M2056"
+   ],
+   "finding": "The daily loss limit is not checked again at the entry. Proven.\n- Sentence (STRATEGY_FORMULAS.md, about line 92): \"Tidak dibeli kalau ... rugi hari itu (WIB) sudah mencapai batas.\"\n- Case: rp_6 signals, then rp_4 and rp_5 stop out before rp_6 goes in.\n- Output (test_zz_a3_more.py): `closed_today -70.0 | limit -50.0 | ... ('rp_6','open',None)`.\n- Where: strategy.py `follow`/`one`. At entry, `shut` re-checks only `signals_only` and `paused`.\n- All ten trade HYPE, so stops can cluster in those 5 to 10 minutes. It may be an intended choice (decided at the signal), but no document says so.",
+   "fix_note": "ERRORS M2056, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2056.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2056",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T3",
+   "finding_id": "T3",
+   "title": "A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars",
+   "errors": [
+    "M2057"
+   ],
+   "finding": "A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars.\n- Rule broken (01_STRATEGI.md): \"Keluar di yang pertama terjadi\".\n- Where: apps/asset-indicator-worker/src/live.ts `join` (`if (last !== null && x.b <= last) continue`) and the `follow` loop in setups.ts.\n- Run: hole.ts. The published files lack candle 3, Redis has it with low 97 against stop 98. Output: `gap false candles 0,1,2,4,5,6 | follow: ... \"price\":103,\"why\":\"target\"`.\n- Real data: 0 holes in 17,568 HYPE 5m candles. ERRORS M1907 shows a publication can lack a candle.",
+   "fix_note": "ERRORS M2057, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2057.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2057",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T4",
+   "finding_id": "T4",
+   "title": "A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven.\n- Case: `\"stop_atr\": 2, \"stop_atr\": 0.5` and `\"risk_pct\": 1, \"risk_pct\": 10`.\n- Result: `DUP accepted with stop_atr 0.5 risk_pct 10` (test_zz_a3_probe.py, `test_duplicate_keys_and_odd_values`).\n- Where: scripts/strategy/ai_strategy_job.py `run` uses plain `json.loads`.\n- Also: `own()` puts no bound on `hold_hours`. 1e12 is accepted with the fake engine (test_zz_a3_odd.py), and 0 is stopped only by the database check there.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T5",
+   "finding_id": "T5",
+   "title": "An own-research file with `one_at_a_time: \"coin\"` is accepted. Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "An own-research file with `one_at_a_time: \"coin\"` is accepted. Proven.\n- Spec (03_PASANG_DI_EDGE.md, 2b): \"`one_at_a_time` sengaja diisi `\\\"strategy\\\"`, bukan `\\\"coin\\\"`\".\n- Result: rp_6 is skipped `coin_held` while rp_4 is open, with the words \"its AI trader keeps one trade a coin, and another strategy of it has one open on this coin.\" That does not fit an own strategy.\n- Where: strategy_added.py `own` and strategy.py `SKIP_WORDS['coin_held']`.\n- Run: test_zz_a3_probe.py, `test_an_own_file_with_one_trade_a_coin`. All ten installed files say `strategy`.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T6",
+   "finding_id": "T6",
+   "title": "A typo in a condition field gets a refusal that points the wrong way. Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "A typo in a condition field gets a refusal that points the wrong way. Proven.\n- Case: `levl` instead of `level`.\n- Message: \"The engine that runs does not know levl ... Deploy the asset-indicator-worker that does, then add it.\"\n- Where: strategy_added.py `add_own`, which pre-empts the engine's own better message (\"levl is nothing a condition has\").\n- AGENTS.md asks a refusal to say where the problem is and how to fix it.\n- Run: test_zz_a3_before.py.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T7",
+   "finding_id": "T7",
+   "title": "The documents say 1h or 4h candles, but RP J runs on 15m",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "The documents say 1h or 4h candles, but RP J runs on 15m.\n- STRATEGY_FORMULAS.md section 9: the table row \"Candle\" and the paragraph on past figures (\"diikuti per candle 1 jam atau 4 jam\").\n- The RP subsection says they work the same as the AI strategies.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S1",
+   "finding_id": "S1",
+   "title": "High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle",
+   "errors": [
+    "M2060"
+   ],
+   "finding": "High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle\n- Breaks: 01_STRATEGI.md (short) C, \"BTC di atas SMA 50 pada candle 4 jam terakhir yang sudah tutup\". STRATEGY_FORMULAS.md section 9, \"Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada.\"\n- Code: apps/asset-indicator-worker/src/setups.ts:128-130. It waits only until some coin has been read after T+120 s, and never checks the age of the other coin's candle. The AI-alarm path does check (room.ts:213 `there()`).\n- Made-up market (a1/live2.ts): BTC rows 13 h and 60 h old. Setups still gives 2 of 2 signals after that BTC candle, `errors {}`, BTC condition met. `Room.check` of the same rule judges 0 closes.\n- Real data (a1/btc_engine.ts): close 2026-07-27 12:00. With BTC's 12:00 candle (close 65100.79 < SMA50 65122): no signal. With it not yet there (the 08:00 one, 65221.99 > 65114): SHORT signal.\n- Frequency on real data (a1/btc_stale.py, since 13 Jan): BTC one candle late at the 4h boundaries only: 1 wrong and 1 lost. One candle old at every close: 2 wrong, 10 lost.\n- Nothing tells it: `got.tickers` holds only the rules' and trades' coins (setups.ts:249), so edge-bff's stopped-engine check never sees BTC (read in code, not run).\n- Class: KS-45 (an old value read as now).",
+   "fix_note": "ERRORS M2060, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2060.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2060",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S2",
+   "finding_id": "S2",
+   "title": "High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing",
+   "errors": [
+    "M2061"
+   ],
+   "finding": "High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing\n- Breaks: 01 (long) D, \"Nomor 1 sampai 3 baru terpenuhi di candle ini. Di candle sebelumnya belum ketiganya.\" J, \"Candle pertama saat nomor 1 sampai 3 terpenuhi bersama.\"\n- Mechanism: figure missing at k, where the rule first becomes true. At k it is read as \"not standing\", so at k+1 it \"begins\". alarm.ts:186-187 (`tells` null, falls back to an earlier candle) and alarm.ts:201 (`before` renewed only when `x.known`).\n- Minimal case (a1/repro.ts, both \"twin\" lines): full data gives [] (marked trigger) and [5] (no trigger); with the figure of the first candle missing, both give [6].\n- Real values with one hole at a time (a1/missing.ts rp_4 dv_liquidations, and rp_9):\n  - rp_4: 11 extra signals in 8,473 holes, all 1 candle after the hole, e.g. hole 2026-01-20 23:00 gives a signal 01-21 00:00 instead of 23:00.\n  - rp_9: 12 extra in 14,401 holes, 9 of them 1 candle after, e.g. hole 2026-08-07 17:30 gives 17:45.\n- Live effect: this needs the figure still missing at the next close (15 min for J, 1 h for D). After the refill, the k+1 row only gets `gone_at` and its trade stays; k appears late (strategy.py:502-517, read only).\n- How often: 0 candles without a liquidation figure in this data since the series began (1h and 15m), so it takes a live dark spell plus a late refill.\n- Class: KS-14.",
+   "fix_note": "ERRORS M2061, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2061.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2061",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S3",
+   "finding_id": "S3",
+   "title": "Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current",
+   "errors": [
+    "M2062"
+   ],
+   "finding": "Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current\n- a1/live3.ts, with the hour t-1h..t unrecorded (previous hour 184,011, threshold above 100,000): the row says `Now 184K ✓` at 40 s and still at 20 min after the close, with 0 signals and `errors {}`.\n- Because the 5-minute candles after the hole have the figure, `contracts` is fresh again (newest 23:15), so the \"futures late\" message cannot fire.\n- Code: setups.ts:82 `carried` = raw(p-1) ?? raw(p-2).\n- If the refill comes, the signal appears late (paper skips it after 10 min). If it never comes, the signal is lost and no message or page note tells it. I found no sentence in the documents that says so.\n- Class: KS-45 / KS-14.",
+   "fix_note": "ERRORS M2062, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2062.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2062",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S4",
+   "finding_id": "S4",
+   "title": "Low, proven: the spec's 150 s wait for liquidations does not exist",
+   "errors": [
+    "M2062"
+   ],
+   "finding": "Low, proven: the spec's 150 s wait for liquidations does not exist\n- Breaks: EDGE_RP_Long_HYPE/03_PASANG_DI_EDGE.md section 3, \"Kalau data likuidasinya belum datang, ditunggu paling lama 150 detik\".\n- room.ts:121 waits only for open interest and the long/short accounts. a1/live4.ts: open interest missing gives \"waited for until 150 s\"; liquidation missing gives \"nothing is waited for\".\n- Effect on which signals come: none that I found, since it judges again when the figure arrives. The difference is in the wording and in what the row shows meanwhile.",
+   "fix_note": "ERRORS M2062, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2062.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2062",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2059",
+   "finding_id": "M2059",
+   "title": "The last condition of a long list was cut where the list scrolls",
+   "errors": [
+    "M2059"
+   ],
+   "finding": "RP Dorongan Habis at 1152 to 1440 px: the last row in sight was cut through its words, and so for some of the AI traders' rows in a low window.",
+   "fix_note": "ERRORS M2059, Solution",
+   "author_test": "By its author only: the look check, parts own and ownwide.",
+   "recheck_action": "RP Dorongan Habis at 1152, 1366 and 1440 px: the list ends on a whole row; scroll it and wait for new figures.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2059",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1173",
+   "finding_id": "UD1173",
+   "title": "A column may be any indicator, one without a number too, told in words",
+   "errors": [],
+   "finding": "Check in the AI Screener, in the chat beside a chart and on the Screener page that a question after a list (\"ada pola apa saja?\", \"pola candle apa saja\") adds columns and takes no stock away, and that \"yang bull flag saja\" still takes stocks away. Hold the words against the raw data for each kind: a chart pattern (name, stage, \"+1\" where there are more), a candlestick pattern and a signal (when it last came, no more than 20 candles back), a state, a line (above or below, and \"—\" where there is no figure), on daily, weekly and minute candles. Golden cross, OBV and RSI side by side for three stocks; the same by sector (how many, and the share). Sort by a column of words both ways, open the list in the Screener with its columns, add a word column by hand there. A ranking by what has no number is refused in words that help.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1173",
+   "author_test": "By its author only: apps/screener-table/tests/word-cells.test.ts, the engine's suites, the pages', pictures on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1173",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2036",
+   "finding_id": "M2036",
+   "title": "\"ada patter apa saja\" after a list became a filter, and a stock was gone",
+   "errors": [
+    "M2036"
+   ],
+   "finding": "PWON and MDIY stand in a list; \"ada patter apa saja\" is answered with the filter \"Any bullish pattern\": MDIY is dropped and bearish patterns are not looked for. 11.6 s and 3,382 tokens (\"Kalau seandainya user minta atau nanya pattern, langsung keluarin aja template. Table biasa.\").",
+   "fix_note": "ERRORS M2036, Solution",
+   "author_test": "By its author only: tests/word-cells.test.ts, columns.test.ts, figures.test.ts, the engine's suites; both pages' tests.",
+   "recheck_action": "Ask the same after a list of two and of ten stocks, in the AI Screener and beside a chart, and the same of candlestick patterns, of signals and of lines; then ask to keep those that have one. Every stock of the list must stay in the first, and the count of tokens must be below 3,382.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2036",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2037",
+   "finding_id": "M2037",
+   "title": "A new question answered over the stocks of the list above it",
+   "errors": [
+    "M2037"
+   ],
+   "finding": "\"sektor yg paling banyak dibeli asing 5 hari terakhir\" under a list of six stocks gives one sector with 6 stocks, under the chip \"Only YULE, RELI, AMOR, TRIM, PANS, PADI\"; \"Gabungkan dengan syarat di atas\" gives the same.",
+   "fix_note": "ERRORS M2037, Solution",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites.",
+   "recheck_action": "Ask questions of the whole market under a list of three to ten stocks: by sector, by day, a ranking, a list with conditions. Then the same \"dari saham itu\", with the codes written out, and with two stocks by their everyday names. Press both links each time and hold the stocks against the chip.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2037",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "c898fdcf2"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2038",
+   "finding_id": "M2038",
+   "title": "The Screener page never showed a column of an indicator",
+   "errors": [
+    "M2038"
+   ],
+   "finding": "An indicator chosen under \"Columns\" on the Screener page counts in the button and stands nowhere in the table; nothing is said.",
+   "fix_note": "ERRORS M2038, Solution",
+   "author_test": "By its author only: screener2/tests/live.test.ts, six columns in a browser on the figures of 23 December.",
+   "recheck_action": "On the page: add a figure, a pattern and a signal under Columns, change their settings with the gear, sort by them, reload, save the screen and open it again; open a list of the AI Screener with columns, saved and not saved. An account of a plan that does not hold an indicator must not get it as a column.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2038",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "eb80a458f",
+    "111884b50"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2039",
+   "finding_id": "M2039",
+   "title": "A split stock stood 64% under what its brokers paid in the Screener",
+   "errors": [
+    "M2039"
+   ],
+   "finding": "PRDA (1 for 5 on 18 December 2026) reads −64% against its buyers' average price in the new Screener and the AI Screener: lots of before and after the split are added together.",
+   "fix_note": "ERRORS M2039, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and PRDA on the figures of 23 December.",
+   "recheck_action": "For three stocks with a split, a bonus share or a rights issue within 120 days: hold \"Gap to buy price\", \"Cost of shares still held\" and \"Average trade size\" of the Screener against the Terminal's chart and the raw rows. One whose action is not decided yet must have no price paid, and be named under the list.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2039",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4759c7a6f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2040",
+   "finding_id": "M2040",
+   "title": "What was changed by hand in an answer was gone after loading again, Rewind and Branch",
+   "errors": [
+    "M2040"
+   ],
+   "finding": "A condition taken off an answer of the AI Screener is back after the conversation is opened again from the history, and a question that goes on from it goes on from the old list.",
+   "fix_note": "ERRORS M2040, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener.py on a real Postgres, and the browser test of the chips.",
+   "recheck_action": "Change three answers by hand (a list, a table, the calculator), one of them twice, load the page again, go back to one, branch from one: each stands as it was left, its line \"Changed by you\" says first to now, Reset gives the first version.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2040",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b7f4eebbc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2041",
+   "finding_id": "M2041",
+   "title": "A table whose stocks were taken off counted stocks that no longer trade",
+   "errors": [
+    "M2041"
+   ],
+   "finding": "A table over named stocks, its stocks taken off by hand: the whole market with stocks that stopped trading in it, and none of them named as left out.",
+   "fix_note": "ERRORS M2041, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts.",
+   "recheck_action": "Hold the table after the stocks were taken off against the same question asked without them: the same rows, the same figures, the same stocks named as left out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2041",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "49aaada39"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2042",
+   "finding_id": "M2042",
+   "title": "A condition of the loaders changed by hand, its two columns still of the brokers before",
+   "errors": [
+    "M2042"
+   ],
+   "finding": "\"Gap to loaders line\" changed from top 6 to top 3 by its menu: the columns \"Loaders line\" and \"Loaders\" beside it are still of six brokers.",
+   "fix_note": "ERRORS M2042, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, apps/edge-bff/ai_screener/tests/view.test.ts, and the page on the figures of 23 December.",
+   "recheck_action": "Ask for stocks under the loaders line; change brokers, investor, top and days by the menu, one after another, and take the condition off: the line and the names are always those of the condition, for three stocks held against the raw rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2042",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "7a25eb007"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2043",
+   "finding_id": "M2043",
+   "title": "A Saturday told as the last day of the broker data",
+   "errors": [
+    "M2043"
+   ],
+   "finding": "A question over \"2 sampai 28 November\" says \"Dihitung sampai 27 Nov, hari terakhir data broker\", with broker data to 23 December.",
+   "fix_note": "ERRORS M2043, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/by-broker.test.ts.",
+   "recheck_action": "Ask with an end on a Saturday, on a holiday, on a trading day and after the newest day of the data, as a list and as a table, in both languages: the sentence gives the true reason or stays away.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2043",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "7a25eb007"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2077",
+   "finding_id": "M2077",
+   "title": "What brokers paid took up to 14 seconds on the beta and two years of it held everybody up",
+   "errors": [
+    "M2077"
+   ],
+   "finding": "\"Gap to loaders line\" for every stock takes 3.5 to 14 s on the beta the first time; over all days since January 2025 the service answers nobody for two minutes and starts again. After such questions the service keeps 140 MB more than before them.",
+   "fix_note": "ERRORS M2077, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and nine questions against the old code with every piece of the disk made to take 1.5 ms.",
+   "recheck_action": "On the beta, without a model (verification/screener/new_screener/payers_live.py): 5, 20, 40 days and all days since January 2025, the first time and again; ask /health while the longest runs; read the memory of the service before, during and after.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2077",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "e3455aa24",
+    "a00bc31d8",
+    "ea7ab9138",
+    "2d305981d"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1174",
+   "finding_id": "UD1174",
+   "title": "Every chip of \"Understood as\" has a menu and a cross, without the model",
+   "errors": [],
+   "finding": "Check in the AI Screener (wide, phone) and in the chat beside a chart, in lists, in every kind of table and in the calculator: each chip opens its menu, each choice gives the same figures as the same question asked in words, a number of one's own too; what cannot be worked out is not offered or says why and leaves the answer as it was. An older answer changed: the answers under it say \"Uses the version before your change\", the next question goes on from the right one and the model is told which was changed last; a conversation of more than ten answers; a question sent while a change is worked out. \"Changed by you\" says first to now, Reset puts it back.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1174",
+   "author_test": "By its author only: the engine's and the page's suites, the browser tests on two widths, pictures against the five of the mock-up, on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1174",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "49aaada39",
+    "b7f4eebbc",
+    "7a25eb007"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1175",
+   "finding_id": "UD1175",
+   "title": "What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words",
+   "errors": [],
+   "finding": "Check in the AI Screener and in the chat beside a chart: the ten indicators of average prices by types of brokers, by codes with their own clients, by foreign or domestic clients, top 1 to 10 and any days or two dates. Hold three stocks of each against the raw broker rows and against the same indicator on the Terminal's chart; the Loaders line against the box \"Loaders\" there. A stock split inside the stretch; a stock with fewer brokers than asked for. The connector for Claude offers none of it, by no wording. The Screener page shows none of it yet, and such a list has no \"Open in Screener\" and no \"Save\".",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts by hand from the rows, and a trial on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "59def8998",
+    "4759c7a6f",
+    "343d9874b",
+    "7a25eb007"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1175-plus",
+   "finding_id": "UD1175",
+   "title": "The \"+\" at the end of the chips, \"Use as\", and the menu of what brokers paid with two days and chosen brokers",
+   "errors": [],
+   "finding": "Check in the AI Screener (wide, phone) and in the chat beside a chart at 260, 315 and 520 px: the \"+\" finds every indicator by any of its words, and stocks, sectors and indices by name; in a list what is added picks the stocks, \"Only show\" makes it a column and back, with the same stocks as the same question in words; in every kind of table it is a column. The Loaders menu: below or up to so much above, types of brokers, brokers by their codes each with whose clients, none chosen, two days in either order, a day outside the data. Changed by you, Reset, loading again, Rewind and Branch hold each of them; no model is asked. What a table does not take is refused in plain words.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (every indicator on every kind of table), the page's suites, the browser tests on two widths and three widths of the panel, pictures against the two of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a81b9f6a4"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD641",
+   "finding_id": "UD641",
+   "title": "Alerts on the five Trade Flow indicators and on the band of Institutional vs Retail Net",
+   "errors": [],
+   "finding": "Check what EXEC UD641 and UD1176 say: each of FL58 to FL62 offers its drawn lines, the sides of its reference line, Unexplained Move the sides of its level, Net Ratio its five figures and its normal range; FL34 its STD band above, below, outside; each rings once a data day, when both files of that day are there; the alert follows the indicator and, of FL34, the band and not the Reference line.",
+   "fix_note": "EXEC UD641",
+   "author_test": "By its author only: `trade_alerts.test.ts`, `shares.test.ts` (day by day), `derivatives_check.mjs` path 32, `run_trade.mjs` against `count_trade.py` on four real shares.",
+   "recheck_action": "Make one of each on the beta from the indicator, change its settings and its view, and compare a day that rang with the chart and the raw rows.",
+   "evidence": "EXEC.md UD641",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2069",
+   "finding_id": "M2069",
+   "title": "An alert of the price against an Anchored line was saved and never rang",
+   "errors": [
+    "M2069"
+   ],
+   "finding": "Price Crossing Buy VWAP · Anchored was taken, shown as active and could not be read; Above By and Moving on it were refused.",
+   "fix_note": "ERRORS M2069, Solution",
+   "author_test": "By its author only: `dialog-contract.test.ts` M2069.",
+   "recheck_action": "Every condition on FL18 to FL20, FL23, FL44, FL45: saved, then read; the line against the chart, day for day.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2069",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: mesin",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2070",
+   "finding_id": "M2070",
+   "title": "The alert engine held the broker data of every stock with a Flow alert all day",
+   "errors": [
+    "M2070"
+   ],
+   "finding": "100 alerts on 100 stocks held 397 MB though each reads its data once a day.",
+   "fix_note": "ERRORS M2070, Solution",
+   "author_test": "By its author only: `loop.test.ts` and `market.test.ts` M2070, a measurement with 100 stocks.",
+   "recheck_action": "The engine's memory before and after an evening's files; a new alert on a stock whose data was let go; a file that comes late.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2070",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: mesin",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2071",
+   "finding_id": "M2071",
+   "title": "Another view of the same figures ended an alert's following, with a wrong message",
+   "errors": [
+    "M2071"
+   ],
+   "finding": "With an alert \"Net > 8\" on Taker Buy/Sell, choosing another view said the alert keeps its settings, and it followed nothing from then on.",
+   "fix_note": "ERRORS M2071, Solution",
+   "author_test": "By its author only: `alertCoin.test.ts` M2071, `derivatives_check.mjs` path 32.",
+   "recheck_action": "An alert with a number on DV13, DV05, DV04, DV06 and FL58; change view, unit, period and window.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2071",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2073",
+   "finding_id": "M2073",
+   "title": "An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height",
+   "errors": [
+    "M2073"
+   ],
+   "finding": "A line at −Rp 73.3B in Net Ratio's view Net was compared with the Imbalance in %; the same in the coins' panes, and beside what is drawn below zero.",
+   "fix_note": "ERRORS M2073, Solution",
+   "author_test": "By its author only: `shares.test.ts` M2073, `pane_height.test.ts`, `derivatives_check.mjs` path 33 on twelve panes.",
+   "recheck_action": "Draw a horizontal and a trend line in each pane with views or a side; the figure offered, its level in words, and a day it rings.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2073",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2074",
+   "finding_id": "M2074",
+   "title": "No line could be drawn in the pane of an indicator whose first line is off",
+   "errors": [
+    "M2074"
+   ],
+   "finding": "Share · Volume set to Sell alone: the line tool stays armed and a click draws nothing.",
+   "fix_note": "ERRORS M2074, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 33.",
+   "recheck_action": "Side Sell on FL01 to FL05, FL13, FL32, FL33: draw, switch the side, reload; the drawing stays.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2074",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2078",
+   "finding_id": "M2078",
+   "title": "A column of a number none of the choices has was called by the nearest choice",
+   "errors": [
+    "M2078"
+   ],
+   "finding": "A column \"RSI 10\" asked of the AI Screener holds the RSI of 10 candles under the head \"RSI 9\"; \"Foreign net buying, 7 days\" says \"5 days\". Opened in the Screener the column is the RSI of 9.",
+   "fix_note": "ERRORS M2078, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/columns.test.ts, apps/edge-bff/screener2/tests/choice.test.ts.",
+   "recheck_action": "Ask for columns with a number of their own (RSI 10, SMA 60, net buying of 7 days, a price change of 13 days) in the AI Screener and beside a chart; compare head and figure with the Terminal; open the list in the Screener and read both again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2078",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2079",
+   "finding_id": "M2079",
+   "title": "A stock whose split is not decided stood in the Screener page's list and not in the answer in words",
+   "errors": [
+    "M2079"
+   ],
+   "finding": "\"Gap to loaders line, Institutions + Individual, Top 6, 2 to 27 November, below 2%\" finds 198 stocks in the AI Screener and 199 on the Screener page; the one more is PPGL, whose corporate action of 3 November is not decided.",
+   "fix_note": "ERRORS M2079, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts.",
+   "recheck_action": "Ask figures of broker prices between two dates in the AI Screener, open them in the Screener and compare the two lists stock by stock, over stretches that begin just before an undecided corporate action.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2079",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b730e7da4"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2082",
+   "finding_id": "M2082",
+   "title": "One question for the top brokers held everybody up for 18.6 seconds and left 0.9 GB of memory standing",
+   "errors": [
+    "M2082"
+   ],
+   "finding": "\"Top brokers of BBCA\" asked of the beta for the first time takes 18.6 s; in that time every other question ends with \"The Screener cannot be reached\"; the memory of the service goes from 212 to 1,118 MB and stays for 17 minutes.",
+   "fix_note": "ERRORS M2082, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, flows.test.ts, and 1,826 answers of the old code against the new.",
+   "recheck_action": "On the beta: ask for the top brokers of a stock, of a sector and of every stock, each for the first time, while /health is asked without pause; read Railway's memory of the service a minute and 30 minutes after; compare the brokers and their amounts with the Terminal's broker panel.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2082",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "2d305981d",
+    "ea8022c8a",
+    "f0b8da759"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2083",
+   "finding_id": "M2083",
+   "title": "The connector's instructions named the loaders' line, which it refuses",
+   "errors": [
+    "M2083"
+   ],
+   "finding": "how_to_ask of the connector tells to use FL39 with brokers, investor and top for \"loaders\"; a screen written so is refused.",
+   "fix_note": "ERRORS M2083, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/said.test.ts.",
+   "recheck_action": "Call how_to_ask on the connector of the beta, then find_indicators for every indicator it names, and ask for what it refuses: brokers by name, by type, loaders.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2083",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "0174c72dd"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2084",
+   "finding_id": "M2084",
+   "title": "A page that stood open over a deploy said \"The menu could not be opened. Try again.\"",
+   "errors": [
+    "M2084"
+   ],
+   "finding": "A press on a chip of \"Understood as\" says the menu could not be opened, every time; the page was opened before the last deploy and its file is gone.",
+   "fix_note": "ERRORS M2084, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py, test_screener2_browser.py (older_than_the_site).",
+   "recheck_action": "Open the AI Screener and the Screener, deploy, and press every control that fetches a file (chips, \"+\", Columns, Show all, Save, the history, the presets) without loading the page again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2084",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "6585e398d"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2085",
+   "finding_id": "M2085",
+   "title": "The names beside the loaders' line were those of the trading day before",
+   "errors": [
+    "M2085"
+   ],
+   "finding": "\"Loaders\" beside \"Loaders line\" names, for RISE over 20 days as of 23 December, a broker that had sold its last share that day, and leaves out the one the line counts.",
+   "fix_note": "ERRORS M2085, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and every stock on the figures of 23 December by hand.",
+   "recheck_action": "Ask for loaders over 5 and 20 days as of a past day whose broker data is there, and on an evening when prices and broker data end on the same day; compare the names and their order with the Terminal's Loaders box over the same days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2085",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "096e9f22a"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2092",
+   "finding_id": "M2092",
+   "title": "A menu of a chip did not open at once: every press waited for the way to the service and back",
+   "errors": [
+    "M2092"
+   ],
+   "finding": "\"klik satu, membuka drop down sedikit ada lambat, tidak langsung instan\" (the user, over the menu of \"Gap to loaders line\").",
+   "fix_note": "ERRORS M2092, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py (test_a_menu_is_there_when_its_chip_is_pressed), apps/screener-table/tests/parts.test.ts.",
+   "recheck_action": "On the beta: open chips of the newest answer, of an older one and after a choice, and look at the requests the page sends: none for the menu by the press itself; the same beside a chart of the Terminal and on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2092",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2093",
+   "finding_id": "M2093",
+   "title": "The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike",
+   "errors": [
+    "M2093"
+   ],
+   "finding": "\"sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"\" (the user, over the menu of MACD).",
+   "fix_note": "ERRORS M2093, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (two guards over every filter of every indicator), and all 464 menus drawn in a browser.",
+   "recheck_action": "Read the menus of twenty indicators of every part of the catalog against what a trader expects: unit, usual number, names, choices; a column of MACD for stocks under Rp 200 shows decimals; the same on the card of the new Screener.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2093",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2094",
+   "finding_id": "M2094",
+   "title": "A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages",
+   "errors": [
+    "M2094"
+   ],
+   "finding": "Adding \"Breakout quality\" on the Screener starts with a strong breakout DOWN and Sector rotation with Lagging, the AI Screener with Up and Leading; every chart pattern offers 1W and 1M; \"Supports: above 3\" where 3 or more is meant; scores of billions as a condition \"above 0\".",
+   "fix_note": "ERRORS M2094, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, and all menus and cards read again in a browser.",
+   "recheck_action": "Add twenty indicators on the Screener and through the \"+\" of an answer: the same filter, side, number and choice on both; change a choice with the number untouched and typed; open a screen saved before with \"Big-trade score: Score\" or \"Far from average: Upper limit\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2094",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4cfb61042",
+    "88412c32c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1175-card",
+   "finding_id": "UD1175",
+   "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",
+   "errors": [],
+   "finding": "Check on the Screener page (wide, phone, dark): the four settings on the ten indicators of what brokers paid, in the card and in the Add window; brokers by their codes, none chosen, the window closed without a choice; the same settings give the same stocks as the AI Screener. \"Open in Screener\" and \"Save\" of an answer with the top 6, two days, several types or brokers with whose clients: the card says and asks them until another choice is made, the line and the names beside it go along, and leave with the condition. Screens saved before 2 January 2027 (one broker, each ready-made one) give the figures they gave. The connector has none of it.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/edge-bff/screener2/tests/choice.test.ts and say.test.ts, apps/edge-bff/tests/test_screener2_browser.py, apps/screener-table/tests/paid.test.ts, a picture against the third of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2080",
+   "finding_id": "M2080",
+   "title": "A past asked for while the worker had just started was counted on 300 days and passed for all of it",
+   "errors": [
+    "M2080"
+   ],
+   "finding": "Short bayar on RAY had 17 trades since 8 March 2026 where the table showed 26 since December 2024, asked seconds after the asset-indicator-worker had started; the same question minutes later gave 26. No error was told.",
+   "fix_note": "ERRORS M2080, Solution",
+   "author_test": "By its author only: `tests/replay.test.ts` (fails on the code before), and all 25 rows counted on real data right after a start.",
+   "recheck_action": "Start a copy of the worker and ask POST /v1/replay and GET /v1/past?since=count at once, for a coin and for a rule that names another: 404 STARTING, then the whole past. Look for another reader of the room that takes \"not read yet\" for \"has none\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2080",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "c968d2672"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2081",
+   "finding_id": "M2081",
+   "title": "On a phone two words of a strategy's card ran together",
+   "errors": [
+    "M2081"
+   ],
+   "finding": "\"Private research, version 1HYPE since Jan 2026\" in the card of a strategy at 390 px.",
+   "fix_note": "ERRORS M2081, Solution",
+   "author_test": "By its author only: look parts own and ownwide.",
+   "recheck_action": "Read the card of an AI strategy and of one of the own research at 390 and 360 px.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2081",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2091",
+   "finding_id": "M2091",
+   "title": "A trade put back where its rule has it was still called \"adjusted\"",
+   "errors": [
+    "M2091"
+   ],
+   "finding": "The user moved the stop of an open trade, pressed \"Back to the rule\" and saved: the list of open trades went on saying \"Long terjebak, adjusted\".",
+   "fix_note": "ERRORS M2091, Solution",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, the look parts levels and tradeviews.",
+   "recheck_action": "Move a level of an open trade, save, press Back to the rule, save: the word goes at once, in the list and on the chart; do it again with a move that held for some candles, and read the sentence over Stats when the trade is over.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2091",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "822fe8f6c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1177",
+   "finding_id": "UD1177",
+   "title": "What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty)",
+   "errors": [],
+   "finding": "Check what EXEC UD1177 says: one sentence under the name of each strategy, true to its rule; Stats counts the past up to the moment Paper began and Paper from then on, no trade twice or left out, and follows by itself when a trade ends; each figure of it against the trades in edge_bff.strategy_past and strategy_trades; the tab Thesis on the ten strategies of the own research alone, its words true to the rule, its stop, target and time those that trade; Pine empty for all.",
+   "fix_note": "EXEC UD1177",
+   "author_test": "By its author only: `tests/report.test.ts`, `tests/thesis.test.ts`, `tests/thesis_texts.test.mjs`, `tests/test_strategy_added.py`, `tests/replay.test.ts`, the look parts stats, statswide and thesis.",
+   "recheck_action": "Take three strategies, count their figures anew from the trades with code of your own, and read every sentence of their thesis against the rule file.",
+   "evidence": "EXEC.md UD1177",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc",
+    "c968d2672"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1179",
+   "finding_id": "UD1179",
+   "title": "The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted",
+   "errors": [],
+   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten. And the views of the strategy on the Trades tab, and Confidence in Stats: a 95% range of each figure and its curve, the same range of the expectancy as in the list of the AI traders' strategies, the chance of profit, the trades needed.",
+   "fix_note": "EXEC UD1179",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide. For Confidence `tests/sure.test.ts`, the look parts sure and surewide, and `verification/strategy_monitor/confidence_install/sure_real.test.ts` on the real trades.",
+   "recheck_action": "Move the stop of two open trades on the beta, one nearer and one farther, follow both to their end on candles of your own, and count Original and Adjusted anew from the three tables.",
+   "evidence": "EXEC.md UD1179",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "938feeaf3",
+    "81f3529a5"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1178",
+   "finding_id": "UD1178",
+   "title": "Liquidation Levels for coins: Zones, Profile, Heatmap",
+   "errors": [
+    "M2087",
+    "M2088",
+    "M2089"
+   ],
+   "finding": "Check what EXEC UD1178 says: a long stands at entry x (1 - 1/L) / 0.995, a short at entry x (1 + 1/L) / 1.005; every rise of open interest is one of each at the row's middle price, every fall takes the same part off all; a level ends at the candle that reaches it or when it is older than the days asked; what a candle shows does not depend on what came after it; the three views speak of the same levels; the legend's nearest zones are the nearest of those shown; nothing calls a size an amount of money.",
+   "fix_note": "EXEC UD1178",
+   "author_test": "By its author only: `tests/calc/liq_levels.test.ts`, `derivatives_check.mjs`, the pictures of the approved mock-up on the same rows, and after the install the lines of verification/asset_door/liquidation_install/CRITERIA.md (RESULT.md beside it), the live figures of five coins against a count written apart among them.",
+   "recheck_action": "On a liquid coin and a small one, 5 minutes to a month: count one zone by hand from open interest and the candles; change leverage, days and view; zoom and drag; a phone; a coin without futures; another coin and back. On a slow computer zoom the Heatmap at 30 days and four leverages: nothing is held up, and its rows are as fine as on a page opened anew once it stands still.",
+   "evidence": "EXEC.md UD1178",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "96ed50fec",
+    "90e0c858c"
+   ],
+   "from": "feature"
   },
   {
    "key": "feature/UD1047-depth-mark",

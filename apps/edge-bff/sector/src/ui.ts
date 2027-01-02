@@ -259,7 +259,7 @@ export function closeRange(focus = false) {
 export function openRange(btn: HTMLElement, o: { title: string; cur: M.Range; min: string; max: string; note?: string; noteOf?: (r: M.RangeCheck) => string; single?: boolean; check: (a: string, b: string) => M.RangeCheck; apply: (r: M.Range) => void }) {
   if (popFor?.btn === btn && pop && !pop.hidden) { closeRange(true); return }
   if (!pop) {
-    pop = document.createElement('div'); pop.className = 'pop sx-rpop'; pop.setAttribute('role', 'dialog'); pop.hidden = true; document.body.appendChild(pop);
+    pop = document.createElement('div'); pop.className = 'pop sx-rpop pf-win'; pop.setAttribute('role', 'dialog'); pop.hidden = true; document.body.appendChild(pop);
     pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeRange(true) } else if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); apply() } });
   }
   closeRange();

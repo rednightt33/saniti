@@ -67,6 +67,7 @@
 :is(#app,#pop,#layer,.oldwin) .vrow>input.inp{flex:none!important;width:85.3px!important;height:34.7px!important;margin:-4.3px -21.3px -4.3px 0!important;padding:0 8px!important;transform:scale(.75)!important}:is(#app,#pop,#layer,.oldwin) .qv .vrow>input.inp{transform:scale(.8125)!important;width:88.6px!important;height:39.4px!important;margin:-3.7px -16.6px -3.7px 0!important;padding:0 4.9px 0 12.3px!important}
 #acq{flex:none!important;width:calc((100% - 24px)/.875)!important;margin-right:calc((100% - 24px)*-.1429);transform:scale(.875)!important}}}
 .rs .tbl th.cc .hv{justify-items:end}.rs .tbl th.cc .hv .ic{width:12px;height:12px}   /* clear of the sort mark of the column before */
+.rs .tbl th.cc.l .hv{margin-left:-20px}   /* a column of words: its head starts where its words do, the gear stands in the gap before it */
 /* Screen now (the user 2026-12-26, as on main): green when there is something to screen; one width for its three words */
 .btn.now{width:158px;justify-content:center;color:var(--text-3);background:var(--surface-2)}.btn.now.ready,.btn.now.ready:hover{background:var(--green-600);border-color:var(--green-600);color:#fff}.btn.now.ready:hover{background:var(--green-700)}.btn.now .ic{width:14px;height:14px}
 .pg .head .btn kbd{display:inline-grid;place-items:center;line-height:1;margin-left:2px;height:18px;padding:0 5px;border:0;border-radius:var(--r-xs);background:var(--sel);color:inherit;font-size:var(--fs-xs)}.pg .head :is(.ready,.go) kbd{background:color-mix(in srgb,currentColor 20%,transparent)}

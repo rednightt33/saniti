@@ -585,10 +585,10 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /* ---------- public ---------- */
   /** a message in the plot area (the bars loading or refused; no pattern). With `row`, that row's own lines are written
       (never a former row's); without, the card is emptied. */
-  function message(text: string, row?: Row, tf?: Tf) {
+  function message(text: string, row?: Row, tf?: Tf, again = false) {
     if (raf) { cancelAnimationFrame(raf); raf = 0 }
     endDrag(false); S = null; closeMenu(); host.querySelector(':scope > svg')?.remove();
-    E.msg.hidden = false; E.msg.textContent = text; E.ohlc.innerHTML = '';
+    E.msg.hidden = false; E.msg.textContent = text; if (again) E.msg.insertAdjacentHTML('beforeend', '<button class="btn sm" type="button" data-again>Try again</button>'); E.ohlc.innerHTML = '';
     host.dataset.view = ''; host.dataset.tf = ''; host.dataset.handle = ''; host.dataset.target = '';
     if (!row) { chosen = null; clearTexts(); return }
     choose(row, tf ?? row.tf); E.note.hidden = true;

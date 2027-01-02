@@ -4,10 +4,11 @@
 import { DAY, unitOf } from './keys.ts';
 import type { Catalog, Cond, Filter, Ind } from './api.ts';
 import { esc } from '../../screener/src/format.ts';
-import { step } from './tf.ts';
+import { step, low } from './tf.ts';
 import { ranks, sideOf } from '../../shared/screen-parts.ts';
+import { brokersT, choiceT, datesT, pays, spans } from './choice.ts';
 
-const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 4 }), b = (t: string) => `<b>${esc(t)}</b>`, low = (t: string) => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 4 }), b = (t: string) => `<b>${esc(t)}</b>`;
 const BIG: Record<string, string> = { M: ' million', B: ' billion', T: ' trillion' }, ONE: Record<string, string> = { days: 'day', brokers: 'broker', lots: 'lot', shares: 'share', points: 'point' };
 /** a number in the unit of its figure, as it is said */
 const amount = (x: number, u: string) => { if (u.startsWith('Rp')) return `${x < 0 ? '−' : ''}Rp ${plain(Math.abs(x))}${BIG[u[3]] ?? ''}`; if (u === '%') return `${plain(x)}%`; const w = u === '×' ? 'times' : u === 'pts' ? 'points' : u; return w ? `${plain(x)} ${Math.abs(x) === 1 ? ONE[w] ?? w : w}` : plain(x) };
@@ -17,8 +18,13 @@ const span = (t: string) => t === '1 day' ? 'today' : /^This /.test(t) ? `${low(
 export function sayOf(c: Cond, i: Ind, cat: Pick<Catalog, 'say'>, broker: string): string {
   const f = i.f.find(x => x.k === c.f)!, S = cat.say, chart = i.id.startsWith('cp_'), own = S?.f[chart ? i.id.startsWith('cp_any') ? 'cp_any' : 'cp' : `${i.id}.${f.k}`]; if (!S || !own) return '';
   const day = c.tf === DAY, d = step(c.tf), dn = ['lt', 'xd', 'be', 'bot'].includes(c.op), mid = c.op === 'bt' || c.op === 'no' && !c.past, used = new Set<string>();
-  const opt = (k: string) => { used.add(k); const p = i.p.find(p => p.k === k); return p?.o[c.p[k]] }, word = (t: string) => S.w[t] ?? low(t), time = () => span(opt(i.p.some(p => p.k === 'window') ? 'window' : 'period')?.t ?? '');
+  const opt = (k: string) => { used.add(k); const p = i.p.find(p => p.k === k); return p?.o[c.p[k]] }, word = (t: string) => S.w[t] ?? low(t), time = () => { const k = i.p.some(p => p.k === 'window') ? 'window' : 'period', o = opt(k); return c.dates ? `from ${datesT(c.dates, ' to ')}` : span(c.x?.[k] !== undefined ? choiceT(c, i, i.p.find(p => p.k === k)!) : o?.t ?? '') };
+  /** whose price it is, of a figure of what was paid: the largest ones, among which brokers, by whose clients */
+  const who = (): string => { const top = i.p.find(p => p.any && !spans(p))!, of = i.p.find(p => p !== top && p.o.some(o => o.b)), inv = i.p.find(p => p.sum && p !== of), t = choiceT(c, i, top), m = /^Top (\d+)(?: (buyer|seller)s?)?$/.exec(t); for (const p of [top, of, inv]) if (p) used.add(p.k);
+    const o = of?.o[c.p[of.k]], some = !of || !c.p[of.k] ? '' : !o!.b ? word(o!.t) : `${/@/.test(c.br) ? '' : c.br.includes('+') ? 'brokers ' : 'broker '}${brokersT(i, c.br)}`, side = inv && c.p[inv.k] ? `${low(inv.o[c.p[inv.k]].t)} clients only` : '', as = side ? ` (${b(side)})` : '';
+    return m ? `${b(m[1] === '1' ? `the biggest ${m[2] ?? 'buyer'}` : `the ${m[1]} biggest ${m[2] ?? 'buyer'}s`)}${some ? ` among ${b(some)}` : ''}${as}` : `${b(some || word('All brokers'))}${as}` };
   const slot = (k: string): string => {
+    if (k === 'who' && pays(i)) return who(); if (k === 'since' && (c.dates || c.x?.since !== undefined)) { used.add(k); return b(c.dates ? `from ${datesT(c.dates, ' to ')}` : `since ${choiceT(c, i, i.p.find(p => p.k === k)!)}`) }
     if (k === 'over') { const t = time(); return /^the /.test(t) ? `over ${b(t)}` : b(t) } if (k === 'span') return b(time()); if (k === 'sided') return b(opt('side')!.t === 'Buying' ? 'bought' : 'sold'); if (k === 'side') return b(opt(k)!.t === 'Buying' ? 'buy' : 'sell');
     if (k === 'two') return b(i.p[0].o[c.two].t); if (k === 'pick') return b(word(f.pick?.find(p => p.v === c.pick)?.t ?? '')); if (k === 'name') return esc(i.n); if (k === 'v') return b(amount(Math.abs(c.v ?? 0), unitOf(i, f, c.p)));
     if (k === 'grp' && c.p.who === 0) { used.add('who'); return '' } const o = opt(k === 'grp' ? 'who' : k); return !o ? '' : o.b ? b(`broker ${broker}`) : b(word(o.t)) };

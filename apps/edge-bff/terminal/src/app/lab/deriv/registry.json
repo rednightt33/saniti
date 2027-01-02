@@ -2833,6 +2833,38 @@
 "colorRule": "distinct_lines",
 "outs": [
 {
+"k": "imb",
+"label": "Imbalance",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#c2e5df",
+"#73c6b9"
+],
+"palette": [
+"#c2e5df",
+"#73c6b9",
+"#089981",
+"#fccdd2",
+"#f9909b",
+"#f23645"
+],
+"paletteFrom": "mtone",
+"paletteLabels": [
+"Buyers ahead, small money",
+"Buyers ahead",
+"Buyers ahead, large money",
+"Sellers ahead, small money",
+"Sellers ahead",
+"Sellers ahead, large money"
+],
+"dotFrom": "dot"
+},
+{
 "k": "share",
 "label": "Buyers",
 "r": "histogram",
@@ -2906,6 +2938,46 @@
 ]
 },
 {
+"k": "net",
+"label": "Net",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "ntone",
+"paletteLabels": [
+"Net bought",
+"Net bought, outside the normal range",
+"Net sold",
+"Net sold, outside the normal range"
+]
+},
+{
+"k": "imb_l",
+"label": "Imbalance",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
 "k": "share_l",
 "label": "Buyers",
 "r": "line",
@@ -2942,6 +3014,32 @@
 "cond": "",
 "colors": [
 "#f23645"
+]
+},
+{
+"k": "net_l",
+"label": "Net",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#171717"
+]
+},
+{
+"k": "net_v",
+"label": "Net",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#171717"
 ]
 },
 {
@@ -2995,6 +3093,66 @@
 "cond": ""
 },
 {
+"k": "money",
+"label": "money",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "size",
+"label": "size",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "mtone",
+"label": "mtone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ntone",
+"label": "ntone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "dot",
+"label": "dot",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "score",
+"label": "score",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
 "k": "up",
 "label": "Upper line",
 "r": "line",
@@ -3034,14 +3192,26 @@
 "k": "show",
 "label": "Show",
 "type": "enum",
-"def": "Buyers %",
+"def": "Imbalance",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Buyers %",
-"Value (USDT)"
+"Imbalance",
+"Flow share",
+"Value (USDT)",
+"Net (USDT)"
 ],
-"hint": "The buyers' part of the volume, or both sides in USDT",
-"control": "segment"
+"hint": "How lopsided it is, the buyers' part, both sides in USDT, or what is left of them",
+"control": "segment",
+"was": [
+{
+"k": "show",
+"v": "Buyers %",
+"set": {
+"show": "Flow share",
+"ref": "Percentile"
+}
+}
+]
 },
 {
 "k": "plot",
@@ -3070,7 +3240,7 @@
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
-"def": "Percentile",
+"def": "Standard deviation",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Off",
@@ -3078,7 +3248,7 @@
 "Percentile",
 "Standard deviation"
 ],
-"hint": "What a value is read against"
+"hint": "What a value is read against. In Imbalance and Net it is the normal range of the net"
 },
 {
 "k": "ref_avg",
@@ -3123,6 +3293,29 @@
 "renamed": "big_len"
 },
 {
+"k": "money_pct",
+"label": "Large money from the percentile",
+"type": "number",
+"def": 80,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"max": 99.9,
+"step": 1,
+"hint": "80: larger than on 80 % of the candles it is compared with",
+"drawn": true
+},
+{
+"k": "money_len",
+"label": "Money compared over (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 10,
+"step": 1,
+"hint": "Candles up to this one, never later ones",
+"drawn": true
+},
+{
 "k": "legend",
 "label": "Colour legend",
 "type": "enum",
@@ -3141,10 +3334,19 @@
 ],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Siapa yang agresif di futures: pembeli (HAKA) atau penjual (HAKI).",
-"info": "Taker Buy/Sell Futures menunjukkan bagian volume yang dibeli agresif (HAKA) di kontrak perpetual Binance. Di atas 50% pembeli unggul, di bawah 50% penjual unggul. Pilihan Value menampilkan nilai beli dan jual agresif dalam USDT. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
+"tip": "Beli agresif (HAKA) dibanding jual agresif (HAKI) di futures: berat sebelahnya, besar uangnya, dan apakah di luar batas normal.",
+"info": "Taker Buy/Sell Futures membandingkan beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Imbalance: selisihnya dibagi jumlahnya, dari −100% sampai +100%. Warna pekat berarti uangnya besar dibanding candle-candle terakhir, pucat berarti kecil. Titik hitam: kombinasi Imbalance dan uangnya (Net) di luar batas normal. Flow share: bagian yang dibeli, 50% berarti seimbang. Value: nilai beli dan jual dalam USDT, garis hitam selisihnya. Net: beli dikurangi jual dalam USDT, dengan batas normal abu-abu menurut Reference line; batang pekat keluar dari batas itu. Di luar batas bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fills": [
+{
+"a": "up",
+"b": "lo",
+"color": "#78808c",
+"opacity": 0.1,
+"with": "net"
+}
+]
 },
 {
 "id": "DV14",
@@ -3161,6 +3363,38 @@
 "colorRule": "distinct_lines",
 "outs": [
 {
+"k": "imb",
+"label": "Imbalance",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#c2e5df",
+"#73c6b9"
+],
+"palette": [
+"#c2e5df",
+"#73c6b9",
+"#089981",
+"#fccdd2",
+"#f9909b",
+"#f23645"
+],
+"paletteFrom": "mtone",
+"paletteLabels": [
+"Buyers ahead, small money",
+"Buyers ahead",
+"Buyers ahead, large money",
+"Sellers ahead, small money",
+"Sellers ahead",
+"Sellers ahead, large money"
+],
+"dotFrom": "dot"
+},
+{
 "k": "share",
 "label": "Buyers",
 "r": "histogram",
@@ -3234,6 +3468,46 @@
 ]
 },
 {
+"k": "net",
+"label": "Net",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "ntone",
+"paletteLabels": [
+"Net bought",
+"Net bought, outside the normal range",
+"Net sold",
+"Net sold, outside the normal range"
+]
+},
+{
+"k": "imb_l",
+"label": "Imbalance",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
 "k": "share_l",
 "label": "Buyers",
 "r": "line",
@@ -3270,6 +3544,32 @@
 "cond": "",
 "colors": [
 "#f23645"
+]
+},
+{
+"k": "net_l",
+"label": "Net",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#171717"
+]
+},
+{
+"k": "net_v",
+"label": "Net",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#171717"
 ]
 },
 {
@@ -3323,6 +3623,66 @@
 "cond": ""
 },
 {
+"k": "money",
+"label": "money",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "size",
+"label": "size",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "mtone",
+"label": "mtone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ntone",
+"label": "ntone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "dot",
+"label": "dot",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "score",
+"label": "score",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
 "k": "up",
 "label": "Upper line",
 "r": "line",
@@ -3362,14 +3722,26 @@
 "k": "show",
 "label": "Show",
 "type": "enum",
-"def": "Buyers %",
+"def": "Imbalance",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Buyers %",
-"Value (USDT)"
+"Imbalance",
+"Flow share",
+"Value (USDT)",
+"Net (USDT)"
 ],
-"hint": "The buyers' part of the volume, or both sides in USDT",
-"control": "segment"
+"hint": "How lopsided it is, the buyers' part, both sides in USDT, or what is left of them",
+"control": "segment",
+"was": [
+{
+"k": "show",
+"v": "Buyers %",
+"set": {
+"show": "Flow share",
+"ref": "Percentile"
+}
+}
+]
 },
 {
 "k": "plot",
@@ -3398,7 +3770,7 @@
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
-"def": "Percentile",
+"def": "Standard deviation",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Off",
@@ -3406,7 +3778,7 @@
 "Percentile",
 "Standard deviation"
 ],
-"hint": "What a value is read against"
+"hint": "What a value is read against. In Imbalance and Net it is the normal range of the net"
 },
 {
 "k": "ref_avg",
@@ -3451,6 +3823,29 @@
 "renamed": "big_len"
 },
 {
+"k": "money_pct",
+"label": "Large money from the percentile",
+"type": "number",
+"def": 80,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"max": 99.9,
+"step": 1,
+"hint": "80: larger than on 80 % of the candles it is compared with",
+"drawn": true
+},
+{
+"k": "money_len",
+"label": "Money compared over (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 10,
+"step": 1,
+"hint": "Candles up to this one, never later ones",
+"drawn": true
+},
+{
 "k": "legend",
 "label": "Colour legend",
 "type": "enum",
@@ -3469,10 +3864,19 @@
 ],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Siapa yang agresif di spot: pembeli (HAKA) atau penjual (HAKI).",
-"info": "Taker Buy/Sell Spot sama dengan Taker Buy/Sell Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
+"tip": "Beli agresif (HAKA) dibanding jual agresif (HAKI) di spot: berat sebelahnya, besar uangnya, dan apakah di luar batas normal.",
+"info": "Taker Buy/Sell Spot membandingkan beli agresif (HAKA) dan jual agresif (HAKI) dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Imbalance: selisihnya dibagi jumlahnya, dari −100% sampai +100%. Warna pekat berarti uangnya besar dibanding candle-candle terakhir, pucat berarti kecil. Titik hitam: kombinasi Imbalance dan uangnya (Net) di luar batas normal. Flow share: bagian yang dibeli, 50% berarti seimbang. Value: nilai beli dan jual dalam USDT, garis hitam selisihnya. Net: beli dikurangi jual dalam USDT, dengan batas normal abu-abu menurut Reference line; batang pekat keluar dari batas itu. Di luar batas bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fills": [
+{
+"a": "up",
+"b": "lo",
+"color": "#78808c",
+"opacity": 0.1,
+"with": "net"
+}
+]
 },
 {
 "id": "DV15",
@@ -5996,5 +6400,28 @@
 "hint": "What the colours mean, at the bottom left of the pane"
 }
 ]
+},
+{
+"id": "DV22",
+"cat": "Derivatives",
+"name": "Liquidation Levels",
+"key": "dv_liq_levels",
+"short": "Liquidation Levels",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [],
+"params": [],
+"guides": [],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Perkiraan harga tempat posisi long atau short akan ditutup paksa oleh bursa.",
+"info": "Perkiraan harga tempat bursa akan menutup paksa posisi long (oranye, di bawah harga) dan short (biru, di atas harga). Makin tebal warnanya, makin banyak posisi di sana. Dihitung dari kenaikan open interest dan leverage yang kamu pilih, karena Binance tidak membuka leverage siapa pun. Zona hilang setelah harga menyentuhnya. Ini bukan petunjuk arah: harga tidak lebih sering datang ke zona besar daripada ke harga lain yang sama jauhnya.",
+"display": "",
+"position": "On price"
 }
 ]

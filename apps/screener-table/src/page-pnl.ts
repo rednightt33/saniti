@@ -34,11 +34,16 @@ function shownOf(stocks: Table | undefined, sides: Table | undefined): { all: Ma
 /** where the lots of a stock's broker rows change their basis, as the publisher measured it: the ones before `ex` times `factor` stand in the shares of the published prices (shared/price-basis.ts; the same decisions as a stock's own file has, for all stocks in one) */
 function stepsIn(b: { columns?: string[]; rows?: unknown[][] } | undefined): Record<string, LotStep[]> { const out: Record<string, LotStep[]> = {}, [t, ex, factor, status] = ['t', 'ex', 'factor', 'status'].map(c => b?.columns?.indexOf(c) ?? -1); if ([t, ex, factor, status].some(k => k < 0)) return out;
   for (const r of b!.rows ?? []) { const f = r[factor]; if (r[status] === 'terms' && typeof f === 'number' && f > 0 && f !== 1 && typeof r[ex] === 'string') (out[r[t] as string] ??= []).push({ ex: r[ex] as string, factor: f }) } return out }
+/* read as the steps are: every row that waits for nothing */
+function settledIn(b: { columns?: string[]; rows?: unknown[][] } | undefined): Record<string, string[]> { const out: Record<string, string[]> = {}, [t, ex, status] = ['t', 'ex', 'status'].map(c => b?.columns?.indexOf(c) ?? -1); if (t < 0 || ex < 0 || status < 0) return out; const waits = openBasis(b as never); for (const r of b!.rows ?? []) if (!waits.get(r[t] as string)?.some(x => x.ex === r[ex])) (out[r[t] as string] ??= []).push(String(r[ex])); return out }
+/** the actions whose basis was decided, a change of the lots or none */
+export const settled = (docs: Record<string, Record<string, unknown>> | undefined): Record<string, string[]> => (docs?.[FAMILY]?.[META] as { settled?: Record<string, string[]> } | undefined)?.settled ?? {};
+export const openActions = (docs: Record<string, Record<string, unknown>> | undefined): Record<string, { ex: string }[]> => (docs?.[FAMILY]?.[META] as { open?: Record<string, { ex: string }[]> } | undefined)?.open ?? {};
 export const lotSteps = (docs: Record<string, Record<string, unknown>> | undefined): Record<string, LotStep[]> => (docs?.[FAMILY]?.[META] as { steps?: Record<string, LotStep[]> } | undefined)?.steps ?? {};
 export const brokerPnl: Page = {
   day: 'broker', kind: 'flow',
   files: inds => [META, ...[...new Set(inds.flatMap(periods))].flatMap(at => [stocksOf(at), sidesOf(at)])],
-  read: (name, x) => name === META ? { open: Object.fromEntries([...openBasis(x?.basis)].map(([t, xs]) => [t, xs.map(({ ex, type }) => ({ ex, type }))])), steps: stepsIn(x?.basis) } : ({ ...columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS), from: x.from ?? null }),
+  read: (name, x) => name === META ? { open: Object.fromEntries([...openBasis(x?.basis)].map(([t, xs]) => [t, xs.map(({ ex, type }) => ({ ex, type }))])), steps: stepsIn(x?.basis), settled: settledIn(x?.basis) } : ({ ...columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS), from: x.from ?? null }),
   series(inds, docs, tickers) {
     const out: Series[] = [], read = new Map<string, ReturnType<typeof shownOf>>();
     for (const i of inds) for (const [period, at] of periods(i).entries()) { if (!read.has(at)) read.set(at, shownOf(docs[stocksOf(at)] as Table, docs[sidesOf(at)] as Table)); const { all, broker } = read.get(at)!;

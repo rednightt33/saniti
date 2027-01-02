@@ -6,7 +6,7 @@ import asyncio
 import importlib.util
 import json
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -158,3 +158,100 @@ def test_what_is_missing_is_named_with_the_log_that_says_why():
         except ValueError:
             continue
         raise AssertionError(bad)
+
+
+def rest(until, script, site='beta', start=T0, other=False, market=None, step=300):
+    """An engine that may sleep, looked after for `until` seconds. `script(t)`: (the newest publication, the engine's /health or None) at a
+    moment; returned: the seconds at which it was read, and the messages."""
+    clock, reads, posts = [start], [], []
+
+    def service(request):
+        reads.append(int(clock[0] - start)); a = script(clock[0] - start)[1]
+        if a is None:
+            raise httpx.ReadTimeout('no', request=request)
+        return httpx.Response(200, json=a)
+
+    def telegram(request):
+        posts.append(json.loads(request.content)['details']['event'])
+        return httpx.Response(200)
+    s = SimpleNamespace(site=site, screener_table_url='http://screener-table.invalid:8080', telegram_notify_url='http://tm.invalid/notify', telegram_support_secret='s' * 40)
+    w = H.Watch(s, httpx.MockTransport(service), httpx.MockTransport(telegram), clock=lambda: clock[0], traded=market, **({'site': 'live', 'url': 'http://live.invalid:8080'} if other else {}))
+
+    async def published():
+        return script(clock[0] - start)[0]
+    w.published = published
+
+    async def go():
+        while clock[0] - start < until:
+            await w.tick(); clock[0] += step
+        await w.aclose()
+    asyncio.run(go())
+    return reads, posts
+
+
+def iso(seconds):
+    return datetime.fromtimestamp(T0 + seconds, timezone.utc).isoformat()
+
+
+OLD, NEW = iso(-5 * 3600), iso(3600)
+
+
+def resting(at, **more):
+    return {**WELL, 'rests': True, 'published_at': at, **more}
+
+
+def test_an_engine_at_rest_is_read_again_for_a_new_publication_until_it_rests_on_it_and_once_in_the_evening():
+    """EXEC UD1183: a reading wakes it. 18:00 to 08:00 the next morning; a publication comes at 19:00 and takes a quarter of an hour."""
+    def script(t):
+        if t < 3600:
+            return OLD, resting(OLD)
+        return NEW, resting(NEW) if t >= 4500 else resting(OLD) if t < 3700 else {**WELL, 'rests': False, 'calculating': True, 'published_at': OLD}
+    reads, posts = rest(14 * 3600, script)
+    assert reads == [3600, 3900, 4200, 4500, 7200] and posts == [], 'nothing at the start, the publication to its end, 20:00'
+
+
+def test_a_start_of_edge_bff_reads_an_engine_only_where_a_publication_may_not_be_done():
+    assert rest(3600, lambda t: (OLD, resting(OLD)))[0] == []
+    fresh = iso(-600)
+    assert rest(3600, lambda t: (fresh, resting(fresh)))[0] == [0]
+    # terminal-api was not read yet: nothing is known to be new
+    assert rest(1800, lambda t: (None if t < 900 else fresh, resting(fresh)))[0] == [900]
+    # the other site's engine, and one of a build that never says it rests, are read every time
+    assert rest(1500, lambda t: (OLD, WELL), other=True)[0] == [0, 300, 600, 900, 1200]
+    assert rest(1500, lambda t: (OLD, resting(OLD)), other=True)[0] == [0]
+    assert rest(1500, lambda t: (fresh, WELL))[0] == [0, 300, 600, 900, 1200]
+
+
+def test_what_is_wrong_is_told_all_the_same():
+    """An engine that fails on a publication, one that does not wake, and prices that stop coming."""
+    def fails(t):
+        return (OLD, resting(OLD)) if t < 3600 else (NEW, {**ILL, 'rests': False, 'published_at': OLD} if t < 7200 else resting(NEW))
+    reads, posts = rest(3 * 3600, fails)
+    assert posts == ['failing', 'normal'] and reads == list(range(3600, 7201, 300))
+    reads, posts = rest(3 * 3600, lambda t: (OLD, resting(OLD)) if t < 3600 else (NEW, None if t < 6000 else resting(NEW)))
+    assert posts == ['down', 'normal'] and reads[:3] == [3600, 3900, 4200]
+    # found at 20:00 by the evening's reading, not by the first who asks
+    reads, posts = rest(4 * 3600, lambda t: (OLD, None if t < 10000 else resting(OLD)))
+    assert posts == ['down', 'normal'] and reads[0] == 7200
+
+    async def today():
+        return date(2026, 12, 28)
+    yesterday = resting(OLD, table='2026-12-23-ae9ef50f5d1e')
+    reads, posts = rest(14 * 3600, lambda t: (OLD, yesterday), market=today)
+    assert posts == ['late'] and reads == [7200], 'told once; it is not read all night for that'
+    tries = []
+
+    async def away():
+        tries.append(1)
+        if len(tries) < 3:
+            raise ConnectionError
+        return date(2026, 12, 28)
+    reads, posts = rest(4 * 3600, lambda t: (OLD, yesterday), market=away)
+    assert posts == ['late'] and reads == [7200, 7500, 7800], 'the market day could not be read: the evening is read again'
+
+
+def test_a_rest_is_taken_only_from_an_engine_that_is_well():
+    assert H.reading_of({**ILL, 'rests': True}, T0).rests is False and H.reading_of({**WELL, 'rests': 1}, T0).rests is False
+    r = H.reading_of(resting(OLD), T0)
+    assert r.rests is True and r.published == OLD and H.reading_of(WELL, T0).rests is False
+    assert timedelta(seconds=H.HANDED_SECONDS) == timedelta(hours=1)

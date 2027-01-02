@@ -14,7 +14,7 @@ import { hasAlertKind, undrawn } from './alertModel';
    in shared/alert-output-kinds.json): Loaders (FL51, FL52) and the lab Chart Patterns (I68) have none */
 const alertable = (inst: any) => !inst.def.noAlert && !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow) && !inst.def.served?.(inst.params);   // UD664: a served display has no output an alert reads
 import { A_MARK } from './autoMark';
-import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
+import { DEFAULTS, DRAWINGS, F, SAYS, isN } from '../calc/indicators';
 import '../calc/edgeIndicators';      // I61-I68 in the same tables
 import { eyeSvg, initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
@@ -28,6 +28,9 @@ import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { derivHooks } from './derivHooks';
 import { putMarks } from './signMarks';
+import { StructurePrim } from './structureMarks';
+import { BarDots, DOT_INK, DOT_KEY } from './barDots';
+import { priceText } from '../data/priceText';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
 import { dayWords, isIntraday, isYearDefault, onCandles, periodsPerYear, tfLabel, UNIT, type Timeframe } from '../data/timeframe';
@@ -291,7 +294,9 @@ export function initIndicators(ctx: Ctx) {
       },
       // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams); a
       // list of ticks as "N of M", a choice the registry leaves out at one value (`title_omit`) not named then (typeChoice.ts)
-      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR)))
+      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR))),
+      /* an indicator with a sentence of its own (calc/indicators.ts SAYS): its name alone, then what it says, and none of its settings' numbers */
+      ...(SAYS[r.key] ? { title:() => r.short, noteOnly:true, noteAlways:true, noteClass:'dv-note', note:(i: number, raw) => SAYS[r.key](raw, i, priceText).slice(0, document.documentElement.classList.contains('ind-narrow') ? 1 : undefined) /* a phone has room for what it is; the prices stand on their chips */.map((x, k) => { const tag = k ? 'span' : 'b'; return x.ink ? `<${tag} style="color:var(--${x.ink === 'up' ? 'green' : x.ink === 'down' ? 'red' : 'text'})">${x.t}</${tag}>` : x.t }).join(' · ') } : {})
     };
   }
   /* UD664: an entry with a served display (app/heat.ts). In the public build the entry is that display; in the lab build it is
@@ -468,6 +473,8 @@ export function initIndicators(ctx: Ctx) {
     if(avoid && left < avoid[2] + 6 && left + bw > avoid[0] - 6 && top < avoid[3] + 6 && top + bh > avoid[1] - 6) top = Math.max(8, Math.min(host.clientHeight - bh - 8, y + 22));
     el.style.left = left + 'px'; el.style.top = top + 'px';
   }
+  /** what lies over this chart's plot: the legend's rows and its button, and the notes at its top right, in the page's coordinates */
+  const overlaid = (): [number, number, number, number][] => [...stage.querySelectorAll('.chart-legend > *, .tf-notes > *')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0).map(r => [r.left, r.top, r.right, r.bottom]);
   class DrawingPrim {
     d: any; views: any[]; chart: any; series: any; req: any; h = 0; w = 0;
     hot = null; sel = null; hits: any[] = []; names = new Map<number, number[]>(); tip = null; esc = null; el = null; onMove = null; onLeave = null; onClick = null; onDown = null;
@@ -717,7 +724,7 @@ export function initIndicators(ctx: Ctx) {
   };
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
-  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, spot:!!ctx.M.perpetual?.spot, keys:BARS.T, bars:() => BARS, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
     /* the coin's new futures figures (every 10 s, all of them at once): one indicator between two frames, so the pointer is answered in between (UD1044, ERRORS M1703). Asked again
        meanwhile, one that waits is computed once, with the newest figures; before the page is shown all of them, for its first picture */
     again:((life: unknown) => { const due = new Set<any>(), filled = new WeakSet<any>(); let walking = false;
@@ -979,7 +986,10 @@ export function initIndicators(ctx: Ctx) {
   const ownerOfKey = (v: string | null) => { const b = (v || '').split('|')[0]; return b === 'price' ? 'price' : /^ind:\d+$/.test(b) ? list[+b.slice(4)] ?? null : null };
   let maxMine: PanelName[] = [], holdingMax = false;        // the panels opened in the maximised pane before this life (its key)
   const layoutMax = (panes) => {
-    panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
+    /* the library draws every pane at least 2 px high and does not take that from the others: a share under it, the panes together stood lower than
+       their box and the dates were cut under the events' rail (six panes: 12 px of 28). So the others are given a little more than those 2 px */
+    const least = 2.5 / Math.max(120, document.getElementById('chart')?.clientHeight || 0);
+    panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : least));
     const text = (chart.options() as any).layout?.textColor || '#191919';
     panes.forEach((pn, k) => { if(!k) return; const c = k === maxPane ? text : 'rgba(0,0,0,0)';
       for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ textColor:c }) } catch(e) { /* no such scale */ } });
@@ -1188,7 +1198,7 @@ export function initIndicators(ctx: Ctx) {
   }
   /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
      kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
-  const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
+  const keyInk = (inst: any, k: string, i: number | null) => { if(k === 'dot') return inst.parts.some(pt => pt.o.dotFrom) ? DOT_KEY : null; const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
     return o.contrast ? alpha(i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0], o.alpha ?? 1) : i !== null && o.palette ? palInk(s, o, i) : s.color };
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
     const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params, inst.raw).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
@@ -1249,7 +1259,7 @@ export function initIndicators(ctx: Ctx) {
     const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
     if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
     const room = placeKeys(inst, er, sr, axis), low = room ? Math.min(.45, Math.max(.06, room / er.height)) : .06;
-    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow'),
+    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow') || !!inst.parts?.some((pt: any) => pt.dots) /* a dot past a bar's end is never behind the words (EXEC UD1172) */,
       boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
       strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
     if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01 || Math.abs((inst.lowMargin ?? .06) - low) > .01) { inst.topMargin = want; inst.lowMargin = low; const k = inst.series.getPane().paneIndex();
@@ -1537,6 +1547,7 @@ export function initIndicators(ctx: Ctx) {
           color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         setOptions(pt.series, { visible:vis });
+        if(pt.o.dotFrom) { if(!pt.dots) pt.series.attachPrimitive(pt.dots = new BarDots()); pt.dots.set({ v:a, on:inst.disp[pt.o.dotFrom] || [], color:alpha(DOT_INK, op), visible:vis }) }
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
            change a cell's shade); at least a faint cell for a value of 1 */
@@ -1631,6 +1642,11 @@ export function initIndicators(ctx: Ctx) {
         patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, op, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)), locked:new Set(cpLockedOf(st, CP_SCOPE)),
           on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
       if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus), lock:(pt: any, on: boolean) => cpLockPattern(inst, pt, on) }; cpChipOf(inst) }
+      /* the swings and levels of a price structure (app/structureMarks.ts), on the series the drawing sits on */
+      if(D?.structure || inst.structPrim) {
+        if(!inst.structPrim || inst.structHost !== host) { if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } } inst.structPrim = new StructurePrim(overlaid, () => ({ text:(host === ctx.candle ? ctx.mainTitle?.candle : ctx.mainTitle?.line) || '', at:ctx.pageLabels ? ctx.N - 1 : null })); host.attachPrimitive(inst.structPrim); inst.structHost = host }
+        inst.structPrim.set(D?.structure ?? null, { off, conv, op });
+      }
       paintCpChip(inst);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
@@ -1639,7 +1655,8 @@ export function initIndicators(ctx: Ctx) {
       const fixed = typeof f.value === 'number', toLevel = !!f.level || fixed;
       const lvl = fixed ? f.value : f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
       const pb = toLevel ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = toLevel ? A && A.map(() => lvl) : inst.disp[f.b];
-      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (toLevel || shown(pb)), o = (f.opacity ?? .12) * op;
+      /* `with`: only while that figure is the one drawn, as bars or as a line (EXEC UD1172: the normal range of Net, not the lines of the other views) */
+      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (toLevel || shown(pb)) && (!f.with || inst.parts.some(x => x.o.k === f.with || x.o.k === `${f.with}_l`)), o = (f.opacity ?? .12) * op;
       prim.set(on ? { breaks, a:A.map(v => v === null ? null : conv(v)), b:Bv.map(v => v === null ? null : conv(v)), color:alpha(f.color, o),
         ...(f.color2 ? { colors:A.map((v, i) => v === null || Bv[i] === null ? null : alpha(v >= Bv[i] ? f.color : f.color2, o)) } : {}) } : null);
     });
@@ -2383,10 +2400,10 @@ export function initIndicators(ctx: Ctx) {
          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
       const about = inst.def.noteOuts as string[] | undefined;
       /* ERRORS M1407 (B5-F4): with every output switched off in the Style tab there is nothing to explain, the user hid it */
-      if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
+      if((!h || about || late) && inst.def.note && inst.on && (inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden)) && (inst.def.box || inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
-      if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip">${n}</span>` }
+      if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
         h = `<span class="ind-keys">${inst.def.key(qp ? (v: number) => quadColor(inst.style.out[qp.o.k], qp.o, v) : null)}</span>` + h }   // EXEC-DQ-SIZE: the colour key (FL49) before the reading
       if(html(h)) b.title = b.textContent || '';          // QA R2-M4: the full value or note when the row is narrow
@@ -2543,6 +2560,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.box) inst.box.remove();
     if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
     closeBrokerAdd();
+    if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } }
     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
     if(inst.drawMarks) inst.drawMarks.detach();
     if(inst.guideHost) { chart.removeSeries(inst.guideHost); inst.guideHost = null }
@@ -2977,7 +2995,7 @@ export function initIndicators(ctx: Ctx) {
         extra([checkbox(st.guides.on, v => { st.guides.on = v; refresh(inst) }, 'Reference lines'), document.createTextNode('Reference lines')], t);
       }
       extra([document.createTextNode('Opacity')], sel([100, 75, 50, 25], st.opacity, v => { st.opacity = +v; refresh(inst) }, v => v + '%'));
-      extra([document.createTextNode('Offset (bars)')], numInput({ key:'offset', min:-100, max:100, def:0 }, st, false, true));
+      if(!inst.def.noOffset) extra([document.createTextNode('Offset (bars)')], numInput({ key:'offset', min:-100, max:100, def:0 }, st, false, true));
     }
     function paint() {
       closeCpop();
@@ -3163,7 +3181,9 @@ export function initIndicators(ctx: Ctx) {
   Ind.alertSources = () => list.filter(i => !i.def.noAlert && ((i.def.reg && !i.def.flow) || i.def.flow) && !i.def.served?.(i.params)).flatMap(i => {
     /* EXEC-COIN-ALERTS: of a futures indicator what the alert worker reads with these settings, each with its unit */
     const id = i.def.flow ? i.def.id : i.def.reg?.id, futures = derivHooks.alerts?.has(id) ? derivHooks.alerts.outputs(id, i.params) : null, share = !!futures && derivHooks.alerts!.share(id);
-    const outs = (futures ?? (i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
+    /* a Flow indicator of one side has no series of the other: it was offered, first even, and the engine refused it (ERRORS M2073) */
+    const made = (k: string) => Array.isArray(i.raw?.[k]), every = (i.outs || i.def.reg?.outs || []) as any[], sided = !!i.def.flow && !futures && every.some(o => made(o.k));
+    const outs = ((futures ?? every) as any[]).filter(o => o && o.k && !o.hidden && (!sided || o.refOf || made(o.k)));
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
     /* EXEC-ALERT-LAYOUTS L1: the indicator's id (made now when it has none; saved with the next save, at the latest when an
@@ -3175,12 +3195,17 @@ export function initIndicators(ctx: Ctx) {
     const lines = i.def.flow && !futures ? outs.filter(o => o.refOf && !o.bandOf) : [];
     const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
     const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
+    /* EXEC UD1173 (the user 2027-01-02: "insti dan indi band alert dibangun juga"): the STD band a value is drawn with, in the same tests and words; once where the Reference line is that very band */
+    const band = !futures && i.def.ownBand?.(i.params) || null, same = band && i.params.ref === 'sd' && Number(i.params.ref_sd) === band.ref_sd && Number(i.params.ref_sd_len) === band.ref_sd_len;
+    const bandTests = band && !same ? REF_TESTS.map(t => ({ k:`value_${t}`, id:`band_${t}`, label:refTestWords(`value_${t}`, band), band })) : [];
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
     const kept = share ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
-    return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
+    return [...outs, ...tests, ...bandTests].map((o: any) => ({ key:`${list.indexOf(i)}:${o.id ?? o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:kept.params, moves:kept.moves,
+      reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:o.band ? { ...kept.params, ...o.band } : kept.params, moves:kept.moves, ...(o.band ? { ownBand:true } : {}),
+      /* ERRORS M2073: where it stands in its pane: a Sell bar drawn downward, a line on the left scale beside a right one */
+      height:futures ? o.height : o.scale === 'left' && outs.some((x: any) => x.scale !== 'left' && x.r !== 'state') ? null : o.mirror ? [-1, 0] : [1, 0],
       ...(futures ? { unit:(o as any).unit as string } : {}), bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */

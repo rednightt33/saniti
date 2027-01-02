@@ -1,6 +1,7 @@
 """The settings, the door's pace and the checks of a decision, without a server."""
 import asyncio
 import json
+from datetime import timedelta
 
 import httpx
 import psycopg
@@ -179,7 +180,7 @@ def full_journal():
     s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None, 'launched': False}      # noqa: E731
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.', 'by_rule': None, 'ended_by_rule': None,
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
-    e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
+    e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average_net_pct': -10.55, 'average_r': 99.99}] * 12}
     h = {'created_at': t, 'saw': 's' * 4000, 'positions': 'p' * 2500, 'waiting_for': 'w' * 2000, 'ruled_out': 'o' * 2000, 'watch': [{'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 1., 'pct': 2}] * 12}
     more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'talk': [{'at': t, 'by': 'owner', 'words': 'w' * 4000, 'talk_id': 1}] * 12, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'note_id': 1, 'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
@@ -213,15 +214,46 @@ def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched
     j = full_journal()
     entry = {'side': 'long', 'coins': [f'CRYPTO:COIN{i}' for i in range(11)], 'timeframe': '1h', 'match': 'all', 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'percentile', 'op': 'above', 'level': 95., 'within': 24}] * 7, 'stop_atr': 2., 'target_atr': 4., 'risk_pct': 1.}
     one = j['strategies'][1]
-    j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'status': 'active', 'entry': entry, 'launched': i < launched, 'launched_on': None, 'held_back': None} for i in range(launched + watched)] + [s for s in j['strategies'] if s['status'] == 'retired']
+    j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'status': 'active', 'entry': entry, 'launched': i < launched, 'launched_on': None, 'held_back': None, 'held_by': None, 'held_because': None} for i in range(launched + watched)] + [s for s in j['strategies'] if s['status'] == 'retired']
     j['handoffs'] = [{**h, 'saw': 's' * said} for h in j['handoffs']]
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert len(text) < MOST_CHARACTERS
     assert 'w' * 2000 in text and 's' * said in text and 'o' * 2000 in text and '# What your owner told you' in text and 'Trades to judge' in text, 'the theme, the last handover, the owner and what is to be judged stand whole'
-    if launched <= 12:
-        assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)) and text.count('EDGE runs: long COIN0') >= launched, 'and every rule that runs'
-        assert '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text, 'with something of the rest'
-    assert 'read_journal with strategy "NAME" shows' in text and 'rule_' in text.split('are in use and not launched')[-1] if launched <= 12 else 'The journal is full' in text
+    assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)), 'every rule that runs has its row'
+    assert 'The journal is full' not in text and '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text and '# What the AI traders say to avoid' in text, 'and nothing else is left out for them (claude-2, 2027-01-02: 19 launched rules took the place of what the others say to avoid, of the tests and of the points)'
+    assert launched > 12 or text.count('EDGE runs: long COIN0') >= launched
+    assert 'read_journal with strategy "NAME" shows' in text and all(f'rule_{i} v1 (' in text or f'rule_{i}' in text.split('are in use and not launched')[-1] for i in range(launched + watched)), 'whatever finds no place stands by its name'
+
+
+def test_many_rules_are_told_short_and_what_is_held_without_a_reason_is_asked_for():
+    """the one with an open position stays whole; the oldest get short first, with what EDGE runs by and makes, then without the rule; of those that pass and are not launched each is named, whether it has a row or not"""
+    from app.tools import MOST_CHARACTERS, journal_text
+    j, one = full_journal(), None
+    entry = {'side': 'long', 'coins': ['CRYPTO:COIN0', 'CRYPTO:COIN1'], 'timeframe': '1h', 'match': 'all', 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'percentile', 'op': 'above', 'level': 95., 'within': 24}] * 5, 'stop_atr': 2., 'target_atr': 4., 'risk_pct': 1.}
+    one = {**j['strategies'][1], 'status': 'active', 'entry': entry, 'launched_on': ['CRYPTO:COIN0'], 'held_back': None, 'held_by': None, 'held_because': None}
+    now = one['created_at']
+    for launched, whole in ((5, 5), (20, None), (50, None)):
+        j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'launched': i < launched, 'created_at': now - timedelta(hours=i), **({'entry': {**entry, 'one_at_a_time': 'coin'}} if i % 2 else {}), **({'held_by': 'ai', 'held_because': 'Mungkin kebetulan.'} if i == launched else {})} for i in range(launched + 14)]
+        j['replayed'] = {i: ({'figures': {'coins': {'CRYPTO:COIN0': {'sums': [40, 12, 40, 60, 30]}, 'CRYPTO:COIN1': {'sums': [40, -14, 40, 30, 60]}}}, 'wrong': None, 'counted_at': now}, [], None) for i in range(launched + 14)}
+        j['traded'], j['must_extreme'] = {f'rule_{launched - 1}': [{'ticker': 'CRYPTO:COIN0', 'trades': 2, 'average_r': .5, 'open': [7]}]}, False
+        text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
+        assert len(text) < MOST_CHARACTERS and 'The journal is full' not in text
+        rows = {i: text.split(f'\n- rule_{i} v1 (LAUNCHED on COIN0, NOT on COIN1')[1].split('\n- rule_')[0].split('\n\n')[0] for i in range(launched)}
+        assert 'Your words: ' in rows[launched - 1] and 'EDGE runs: ' in rows[launched - 1], 'its trade is open'
+        told = sum('Your words: ' in r for r in rows.values())
+        assert told == (whole or told) and (whole or told < launched and "EDGE's count: COIN0 +0.30 R in 40." in rows[launched - 2])
+        assert launched < 50 or 'EDGE runs: ' not in rows[launched - 2] and 'long at the 1h close.' in rows[launched - 2]
+        asked = text.split("# PASS BY EDGE'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\n")[1].split('\n\n')[0]
+        assert all(f'rule_{i} (COIN0{"" if i % 2 else ", its positions stack"})' in asked for i in range(launched + 1, launched + 14)) and f'rule_{launched} (' not in asked
+        assert 'count_entry takes one position at a time' in asked, 'claude-2 saw the same rule pass in one place and fail in the other (2027-01-02)'
+
+
+def test_what_every_tool_refuses_is_not_offered():
+    """an indicator that is known a day late stood among those not tried yet (claude-3, 2027-01-02); one with a figure in time stays"""
+    from app.tools import untried_text
+    out = lambda k, **more: {'k': k, 'kind': 'figure', 'label': k, **more}        # noqa: E731
+    text = untried_text({'own': [], 'any': [], 'frames': None}, {'timeframes': ['1h'], 'indicators': [{'key': k, 'group': 'Contract', 'outs': o} for k, o in (('all_late', [out('a', late=True)]), ('half', [out('a', late=True), out('b')]), ('now', [out('a')]), ('none', []))]})
+    assert 'Contract: half, now\n' in text and 'all_late' not in text
 
 
 def test_what_lies_outside_of_a_test_is_told_by_its_side():
@@ -266,16 +298,16 @@ def test_what_the_task_says_is_what_the_gateway_does():
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
     for words in (f'Risk Reward minimal {comma(LEAST_REWARD)}:', f'sekurangnya {comma(LEAST_REWARD)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
-                  'adalah tiga nomor di SYARAT WAJIB STRATEGI BARU', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
-                  'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
+                  'hitungan EDGE (count_entry), koin per koin, dalam R dan bukan persen', f'dengan stop 2% adalah +{comma(round(3 / (2 + 2 * FEE_PCT), 1))}R, dengan stop 5% hanya +{comma(round(3 / (5 + 2 * FEE_PCT), 1))}R', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
+                  'Kendala sistem'):
         assert words in said, words
-    from app.replayed import LEAST_ABOVE, LEAST_CI, LEAST_FACTOR
+    from app.replayed import LEAST_ABOVE, LEAST_CI
     least = ' '.join((Path(__file__).parents[1] / 'task' / 'proof.md').read_text().split())
-    assert f'minimal {LEAST_ABOVE}% dari lebar confidence interval 90%-nya di atas nol' in least and f'Profit factor minimal {comma(LEAST_FACTOR)}.' in least and f'Kurang dari {LEAST_CI} trade di sebuah koin' in least and 'tidak digabung' in least
+    assert f'minimal {LEAST_ABOVE}% dari lebar confidence interval 90%-nya di atas nol' in least and 'Profit factor minimal' not in least and f'Kurang dari {LEAST_CI} trade di sebuah koin' in least and 'tidak digabung' in least
 
 
 def test_the_least_figures_are_asked_of_each_coin_by_itself():
-    """the user 2026-12-31: an average above zero with at least 80% of its 90% interval above zero, and a profit factor of 1.3, "for that coin"; in place of the figures of all its coins together"""
+    """the user 2026-12-31: an average above zero with at least 80% of its 90% interval above zero, "for that coin"; in place of the figures of all its coins together"""
     import random
     import statistics as st
 
@@ -290,12 +322,12 @@ def test_the_least_figures_are_asked_of_each_coin_by_itself():
         assert not unproven(x) and proof_said(x).startswith('MET: expectancy +0.')
     of = lambda win, w, lost: proof([w + lost, win * w - lost, win * win * w + lost, 1.5 * win * w, 1.5 * lost])          # noqa: E731
     assert of(2., 40, 60)['low'] < 0 and round(of(2., 40, 60)['above']) == 91 and unproven(of(2., 40, 60)) == [], 'a little below zero is alright'
-    assert unproven(of(2., 36, 64)) == ['66% of the interval is above 0, not 80%', 'the profit factor is 1.12, not 1.3']
-    assert unproven(of(1.2, 5400, 4600)) == [] and unproven(of(1.2, 5000, 5000)) == ['the profit factor is 1.20, not 1.3'], 'many trades prove a small edge, and it stays a small one'
+    assert unproven(of(2., 36, 64)) == ['66% of the interval is above 0, not 80%']
+    assert unproven(of(1.2, 5400, 4600)) == [] and unproven(of(1.2, 5000, 5000)) == [], 'a small edge that many trades prove is enough since 2027-01-01 (the user: "C"); until then a profit factor of 1.3 was asked for'
     assert unproven(of(2., 30, 70))[0] == 'the expectancy is not above 0' and 'interval' not in str(unproven(of(2., 30, 70)))
     # "3.0, not 3" (claude-8, 2026-12-31): a figure short of what is asked is never rounded up to it. The mean stands .6 of half the interval above zero at 80%
     at = lambda share: proof([100, 100 * (m := (2 * share - 1) * student(99, Z90) / 10), 99 + 100 * m * m, 129.96, 100.])          # noqa: E731
-    assert unproven(at(.7999)) == ['79% of the interval is above 0, not 80%', 'the profit factor is 1.29, not 1.3'] and unproven(at(.8001)) == ['the profit factor is 1.29, not 1.3']
+    assert unproven(at(.7999)) == ['79% of the interval is above 0, not 80%'] and unproven(at(.8001)) == []
     assert unproven(of(2., 4, 0)) == ['4 trades, too few for an interval (5 at least)'] and unproven(of(2., 9, 0)) == [] and proof(None) is None and proof([]) is None
     assert 'have it counted again' in proof_said(None) and proof_said(of(2., 4, 0)).startswith('NOT MET: 4 trades, too few')
-    assert coins_said({'CRYPTO:A': of(2., 40, 60), 'CRYPTO:B': of(2., 30, 70), 'CRYPTO:C': of(2., 1, 0)}).startswith('MET on A. NOT MET on B (the expectancy is not above 0, the profit factor is 0.85, not 1.3); C (1 trade, too few')
+    assert coins_said({'CRYPTO:A': of(2., 40, 60), 'CRYPTO:B': of(2., 30, 70), 'CRYPTO:C': of(2., 1, 0)}).startswith('MET on A. NOT MET on B (the expectancy is not above 0); C (1 trade, too few')

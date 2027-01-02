@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { F } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import { COLUMNS, Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
-import { ALERT_OUTPUTS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
+import { ALERT_OUTPUTS, TRADE_IDS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
 import REG from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import type { Published } from '../../asset-indicator-worker/src/files.ts';
 import { ASSET_TIMEFRAMES, BlindError, CoinSource, periodEndUtc } from '../src/coins.ts';
@@ -70,7 +70,18 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 21) /* 17 of a coin, 4 of a share (shares.test.ts) */;
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 22 + TRADE_IDS.length) /* 17 of a coin, 5 of a share and its Trade Flow indicators (shares.test.ts) */;
+});
+
+test('EDGE Price Structure V3: each break, and what became of it, rings on the candle the chart says it, on every timeframe (UD1160)', async () => {
+  const w = new World(); w.now = D0 + 7 * 3600 + 400; const E = ['break_high', 'break_low', 'held_high', 'held_low', 'failed_high', 'failed_low', 'retest_high', 'retest_low'], rang = new Set<string>(), { readCondition } = await import('../src/conditions.ts');
+  for (const tf of ['5m', '15m', '1h', '4h', '1D']) {
+    const f = (await w.source.frame(T, tf, null, w.now * 1000, new Map()))!, B = f.calc.bars, raw = (F as any).alpha_price_structure_v3({ C: B.C, O: B.O, H: B.H, L: B.L, V: B.V, T: f.keys }, {});
+    for (const k of E) { const cond = checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I69', output: k, params: {} }, op: 'crosses_above', rhs: { value: .5 } } } }]).conditions[0], got = Array.from(readCondition(f.calc, cond, 'c', { prev: {} }).signal), want = raw[k].map((v: number | null) => +(v === 1)); assert.deepEqual(got, want, `${tf} ${k}`); if (want.some(Boolean)) rang.add(k) }
+    /* the structure, and the price against the support of its chart */
+    for (const [lhs, op, value, on] of [[{ kind: 'indicator', indicator: 'I69', output: 'structure', params: {} }, 'gt', 1.5, (i: number) => raw.structure[i] === 2], [{ kind: 'price', field: 'close' }, 'lt', null, (i: number) => raw.swing_low[i] !== null && (B.C[i] as number) < raw.swing_low[i]]] as const) { const [c] = checkConditions([{ kind: 'test', test: { kind: 'state', lhs, op, rhs: value === null ? { kind: 'indicator', indicator: 'I69', output: 'swing_low', params: {} } : { value } } }]).conditions; assert.deepEqual(Array.from(readCondition(f.calc, c, 'c', { prev: {} }).signal), B.C.map((_: unknown, i: number) => +on(i)), `${tf} ${op}`) }
+  }
+  assert.equal(rang.size, E.length, [...rang].join());
 });
 
 test('a line in standard deviations that no candle can pass is refused, with what to change (UD1146)', () => {
@@ -79,6 +90,12 @@ test('a line in standard deviations that no candle can pass is refused, with wha
   for (const [i, o, p] of [['DV16', 'large_l', { ...BB, ref_avg: 5 }], ['DV17', 'large_s', { ...BB, ref_avg: 10, ref_sd: 3 }], ['DV05', 'long_beyond', { ...SD, ref_len: 5 }], ['DV01', 'above', { ...SD, show: 'Per candle', ref_len: 5 }]] as const) assert.match(ask(i, o, p), /which no candle can pass, so this could never ring: take more candles, or fewer standard deviations/, `${i}.${o}`);
 });
 
+test('Taker Buy/Sell in four views: each rings on its own figure, the net against its normal range; an alert saved as "Buyers %" reads the Flow share as before (EXEC UD1172)', () => {
+  const at = (output: string, params: any) => checkContract({ kind: 'contract', indicator: 'DV13', output, params }, 'c').ref, old = at('above', { show: 'Buyers %', ref: 'Percentile', ref_pct: 90 }); assert.equal(old.params.show, 'Flow share'); assert.deepEqual(old, at('above', { show: 'Flow share', ref: 'Percentile', ref_pct: 90 })); assert.ok(!('money_pct' in old.params), 'how strong a colour is, is no part of an alert');
+  const offered = (p: any) => ALERT_OUTPUTS.dv_taker_futures.filter(o => !o.when || o.when(p)).map(o => `${o.k}: ${o.named?.(p) ?? o.label}`), all = ['imb: Imbalance', 'pct: Flow share', 'net: Net, bought minus sold', 'buy: Taker buy', 'sell: Taker sell'], SD = { ref: 'Standard deviation', ref_sd: 2, ref_len: 100 };
+  const ofNet = [...all, 'above: Net above its normal range', 'below: Net below its normal range', 'outside: Net outside its normal range']; assert.deepEqual(offered({ show: 'Imbalance', ...SD }), ofNet); assert.deepEqual(offered({ show: 'Net (USDT)', ...SD }), ofNet); assert.deepEqual(offered({ show: 'Net (USDT)', ref: 'Off' }), all); assert.deepEqual(offered({ show: 'Net (USDT)', ref: 'Average' }).slice(5), ['above: Net above its reference line', 'below: Net below its reference line']);
+  assert.deepEqual(offered({ show: 'Flow share', ...SD }), [...all, 'above: Above its reference line', 'below: Below its reference line']); assert.deepEqual(offered({ show: 'Value (USDT)', ...SD }), [...all, 'buy_beyond: Taker buy beyond its reference line', 'sell_beyond: Taker sell beyond its reference line']);
+});
 test('Exhaustion: its switches are true or false, what only draws is no part of an alert, and it waits for the readings its signs are counted from', () => {
   const ref = (params: any = {}, output = 'mark_b') => ({ kind: 'contract', indicator: 'DV20', output, params }), read = (params?: any, output?: string) => checkContract(ref(params, output), 'c').ref;
   const own = read({ on_liq: false, marks: false, show: 'Signs', mark: 2 }); assert.equal(own.params.on_liq, false); assert.equal(own.params.mark, 2); assert.ok(!('marks' in own.params) && !('show' in own.params) && !('legend' in own.params));

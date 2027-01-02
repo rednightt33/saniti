@@ -1,7 +1,7 @@
 /* What the very way a position went in made on past candles, on its coin and on every coin EDGE reads, and how its AI weighed it (/ai/entry; apps/ai-gateway app/engine/replay.py `entered`). The agreed mock-up is
    verification/ai_trader/entry/entry.png (the user 2026-12-31: "Oke, tampilannya cocok"). No figure of it holds a trade back: what is enough is its AI's to say, and stands under the table. */
 import { num } from '../../shared/fmt.ts';
-import type { AiApi, AiEntry, AiEntryMade, AiEntryTold } from './ai-types.ts';
+import type { AiApi, AiEntry, AiEntryMade, AiEntryTold, AiTrade } from './ai-types.ts';
 import { day, sg, ud } from './model.ts';
 import { esc } from './tables.ts';
 
@@ -25,13 +25,13 @@ export function onEntry(got: AiEntry | null | undefined, coin: string): string {
     ${w ? `<div class="wgh"><b>${w.by === 'statistician' ? 'What the Statistician says' : 'How its AI weighed it'}</b><dl><dt>Cases it asks for</dt><dd>${w.cases_needed}. ${esc(w.why)}</dd><dt>Entries tried</dt><dd>${w.tried}</dd><dt>Decision</dt><dd>${esc(w.verdict)}</dd></dl></div>` : ''}</div>`;
 }
 
-/** EDGE's answers as they were read: one is asked for when it is first shown, and again after some minutes */
+/** EDGE's answers as they were read: one is asked for when it is first shown, after some minutes, and once its AI has written of the trade */
 export function entries(api: AiApi) {
-  const held = new Map<string, { at: number; got: AiEntry | null | undefined; was: string }>();
-  return (trader: string, trade: number, again: () => void): AiEntry | null | undefined => {
-    const k = `${trader}|${trade}`, now = Date.now(), h = held.get(k); if (h && now - h.at < (h.got && (!h.got.how || (h.got as AiEntryTold).all) ? AGAIN_MS : SOON_MS)) return h.got;
-    const next = { at: now, got: h?.got, was: h?.was ?? '' }; held.set(k, next);
-    api.aiEntry(trader, trade).catch(() => null).then(got => { const was = JSON.stringify(got); if (got === null && next.got) return; next.got = got; if (was !== next.was) { next.was = was; again() } });
+  const held = new Map<string, { at: number; of: number; got: AiEntry | null | undefined; was: string }>();
+  return (trader: string, x: AiTrade, again: () => void): AiEntry | null | undefined => {
+    const k = `${trader}|${x.trade_id}`, of = x.learned?.at ?? 0, now = Date.now(), h = held.get(k); if (h && h.of === of && now - h.at < (h.got && (!h.got.how || (h.got as AiEntryTold).all) ? AGAIN_MS : SOON_MS)) return h.got;
+    const next = { at: now, of, got: h?.got, was: h?.was ?? '' }; held.set(k, next);
+    api.aiEntry(trader, x.trade_id).catch(() => null).then(got => { const was = JSON.stringify(got); if (got === null && next.got) return; next.got = got; if (was !== next.was) { next.was = was; again() } });
     return next.got;
   };
 }
