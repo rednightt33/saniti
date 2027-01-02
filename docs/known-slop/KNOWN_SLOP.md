@@ -1834,6 +1834,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2085 | The names beside the loaders' line were those of the day before, where prices and broker data end on one day: one reading told three columns and kept the names of its last step | KS-21, KS-23 |
 | M2086 | A chip's menu waited for the way to the service and back at each press, and twice after each choice, though all of it was known before | KS-13 |
 | M2087 | The menu of MACD in rupiah: ten numbers with a unit that is none, six without theirs, two rows or choices of one name; a column of MACD rounded to 0 | KS-21, KS-07 |
+| M2088 | A card began with the last choice of its filter and the AI's menu with the first; candles offered that are always refused; starting numbers that pick nothing out; settings that change nothing | KS-21, KS-23 |
 
 ### Checker findings with no ERRORS entry
 

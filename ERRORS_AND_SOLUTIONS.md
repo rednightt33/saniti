@@ -29681,6 +29681,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2088 — A filter of the Screener began with its last choice ("Breakout quality: Down"), menus offered candles that are always refused, and what else two readers found odd in the filters of both pages (found 2027-01-02 by two sub-agents the user ordered and by the agent; fixed in `4cfb61042` and `88412c32c`, on the branch, not deployed)
+
+- **The user's words:** "Check juga di bagian new screener apakah ada yang aneh juga filternya spt case MACD tadi / Then List down ke saya, nama drop down di AI understood as dan di kolom2 / field new screener / then assign 2 subagents opus 5.6 sonnet medium to audit the list for a check... / After that audit, you check apakah indeed aneh spt MACD tadi, then fix it pada deployement selanjutnya".
+- **How:** every filter was read off both pages themselves: 464 menus of the service, 464 cards of the built page in a browser, with the spread of each figure over 861 stocks. Two agents (Opus 5.6 and Sonnet, medium) read the whole list without being told what the agent had found: 40 and 29 findings. Each was checked in the code, on the data or by running it: **52 rows with the agent's own; 37 mended, 9 no fault, 4 for the user, 2 open.**
+- **The ones that were wrong, with their causes:**
+  1. **The card began with the last choice of a filter** (`fit` in `page.ts`), the AI Screener with the first: Breakout quality Down and Up, Sector rotation Lagging and Leading. The last one is right for a colour or a peak ("Green", "Higher"), and was taken for all.
+  2. **34 chart patterns offered 1W and 1M**, which Pattern Scan has not: the check let them through and the screen then blamed a short history.
+  3. **"52 weeks" on other candles** is a count of 252 candles, and the menu of the AI went on saying weeks; the card had the rule (`optT`).
+  4. **Numbers to start with that pick nothing out** (12 filters): above 0 for a figure that cannot be below it, "above 3" where the description says 3 or more, 66.7% for a ratio whose even point is 100, above 10% for the narrowness of a band.
+  5. **Raw scores and the lines of a band as conditions** (10 figures): their own descriptions say that they cannot be compared between stocks.
+  6. **Settings that change nothing for the filter they stand beside** (4, found by comparing the figures of every choice): the width of a band beside its middle.
+  7. **"Rp M" in a menu:** in Indonesian M is miliar, a thousand times more.
+  8. Names: two kinds of "Side", "Buyer" for who holds or loses, "ihsg", 25 shorthands ("1, 2 cross, high"), "Nego value" with Cash chosen, a name said twice, and a sentence of Silent accumulation that told another rule than the one worked out.
+- **General class (KS-21, KS-23):** the catalog says what a figure is, and each page had its own rule for how a filter of it begins and which settings belong to it.
+- **Solution (permanent):** the catalog says it (`first`, `begin` and `v` for the start, `only` for a setting that counts for some filters, `beside` for a figure that is only shown), and one file reads it for both pages (`apps/edge-bff/shared/filter-start.ts`). A screen saved with a figure no longer offered goes on as it was. A number nobody chose goes with the choice beside it; one that was typed stays.
+  Guards in `apps/screener-table/tests/parts.test.ts`: the same start on both pages and only names that exist; no setting that changes nothing; no candle that is refused; units in words.
+- **No fault, each tried:** the title follows when "1-day change" is read weekly or "Foreign net buying" is asked of Retail; "vs percentile" stands under "Against its own past"; the stage words are those of Pattern Scan; "below 2%" of the loaders' line is what the user asked for.
+- **For the user (UD1180):** brokers by their codes in 19 menus, a way from one reading to another, the operators the card has and the menu has not, one word for "Individual" and "Retail". **Open, both need the table made anew:** "Price move per share" against the stock's own past, Aroon Down.
+- **Verified:** 453 menus and 453 cards again. By its author only: no other agent has looked at the mends.
+- **Lesson:** two readers who were not told what was found saw what the author had passed over: the worst fault stood on the page that was not asked about first.
+
 ### M2087 — The menu of MACD asked for a value in rupiah: units that are none, units left out, and two rows or two choices that read alike (found 2027-01-02 by the user, with a picture; the rest by reading all 464 menus; fixed in `05a0342a9`, on the branch, not deployed)
 
 - **Symptom:** the user, over the menu of MACD: "sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"."

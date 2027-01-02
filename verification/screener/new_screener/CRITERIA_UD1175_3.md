@@ -1,6 +1,6 @@
 # When is the third install "working"? Written before it, 2027-01-02
 
-What goes to the beta: the sums of the brokers read in few pieces of the disk (ERRORS M2082, second part, `f0b8da759`), a menu that is there before it is pressed (M2086), and the units and names in the menus (M2087).
+What goes to the beta: the sums of the brokers read in few pieces of the disk (ERRORS M2082, second part, `f0b8da759`), a menu that is there before it is pressed (M2086), the units and names in the menus (M2087), and how a filter starts (M2088).
 `K`, `N` and `R` are the lines of `CRITERIA_UD1175_2.md` and keep their limits word for word; `D` are new. Nothing here is changed after the install; each result goes into `RESULT_UD1175.md`, a failure included. Every question is asked without a model.
 
 | # | What must hold | Before (the beta on `4c4b09c7b`) | Passes when | How it is measured |
@@ -15,6 +15,7 @@ What goes to the beta: the sums of the brokers read in few pieces of the disk (E
 | D1 | A menu opens at once | each press waited for the service (14 to 83 ms of it, and the way there and back) | a press on a chip of the newest answer sends no request for the menu; one request for all the chips after an answer | Railway's log of the page while the user opens some (needs the user's login); in a browser here on the same build |
 | D2 | The units of the menus | MACD "0 Rp" | the service gives MACD, its histogram, Momentum, AO, Far from Average, Chaikin and Klinger without a unit, Relative volume in ×, and ATR in Rp | `/v1/ask/parts` asked inside Railway |
 | D3 | The menus of a whole answer are cheap | - | six parts in 200 ms or less | the same |
+| D4 | No stock list of a saved screen changes | the 13 saved screens | the same, every one: only how a new filter starts was changed | `payers_live.py`, `screens` |
 | K8, R3, R7, R8 | The connector, its 13 tools at once, no new error, the neighbours | all held | all hold | as before |
 
 - **Put back at once** (`screener-table-beta` to `e38cd376`, the page to `4c4b09c7b`): K1 or K5 fails, or the engine stops answering.

@@ -89810,6 +89810,34 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2088",
+   "finding_id": "M2088",
+   "title": "A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages",
+   "errors": [
+    "M2088"
+   ],
+   "finding": "Adding \"Breakout quality\" on the Screener starts with a strong breakout DOWN and Sector rotation with Lagging, the AI Screener with Up and Leading; every chart pattern offers 1W and 1M; \"Supports: above 3\" where 3 or more is meant; scores of billions as a condition \"above 0\".",
+   "fix_note": "ERRORS M2088, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, and all menus and cards read again in a browser.",
+   "recheck_action": "Add twenty indicators on the Screener and through the \"+\" of an answer: the same filter, side, number and choice on both; change a choice with the number untouched and typed; open a screen saved before with \"Big-trade score: Score\" or \"Far from average: Upper limit\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2088",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4cfb61042",
+    "88412c32c"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1175-card",
    "finding_id": "UD1175",
    "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",
