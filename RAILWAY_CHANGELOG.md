@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — Two years of loaders in 0.6 s, nobody waits for the top brokers, the names beside the line, the connector's instructions, and a page older than the site (ERRORS M2077, M2082 to M2085); `screener-table-beta` `e38cd376`, `edge-bff` `add91ea0`, both on `4c4b09c7b`
+
+- **The user's go:** "Pasang ke beta", to the question that named the five mends, the engine and the page of the beta.
+- **Sync:** the branch held `origin/main` `2ef127356`, nothing newer, building or waiting; `live` `f2f7c047d`. What was put there is the commit that was tested.
+- **1. `screener-table-beta` `e38cd376`** (it was `1d6e2359`), CLI upload of the tree of `4c4b09c7b`, 13:31:28 UTC SUCCESS; the months of 472 days made in 17 s, none fetched, 255 to 278 MB of disk. **2. `main` `2ef127356` to `4c4b09c7b`: `edge-bff` `add91ea0`** SUCCESS 13:32:15 UTC, `/version` and `/ready` read back.
+- **Measured by criteria written before** (`CRITERIA_UD1175_2.md`; `RESULT_UD1175.md`, second part, has each line). **One line failed, and one in part:** the top brokers of every stock still take 13.2 s for the one who asks (others wait 0.15 s, before 12.65), and 335 MB for a minute meanwhile. No paid question was asked. What mends both is on the branch (`f0b8da759`).
+- **Not touched:** `screener-table` `e5c18d9b` and the live site `f2f7c047d`, read back.
+- **Way back:** `screener-table-beta` `1d6e2359` (it reads the same files and leaves the months alone), `edge-bff` `77e50360` (`2ef127356`).
+
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made and why it should work, on the Strategy Monitor of the beta, and ERRORS M2080, M2081; `asset-indicator-worker` `34f170a0` and `edge-bff` `77e50360`, both on `2ef127356`
 
 - **The user's go:** "Deploy, after deployed identify succession criterai and jalankan 2 prompt terlampir", to "Boleh saya pasang Stats, Thesis, dan perbaikan hitungan ini ke beta?", with two texts on validation attached.

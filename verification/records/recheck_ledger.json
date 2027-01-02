@@ -89664,12 +89664,13 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "2d305981d",
-    "ea8022c8a"
+    "ea8022c8a",
+    "f0b8da759"
    ],
    "from": "fix"
   },
@@ -89692,7 +89693,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89719,7 +89720,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89746,11 +89747,65 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "096e9f22a"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2086",
+   "finding_id": "M2086",
+   "title": "A menu of a chip did not open at once: every press waited for the way to the service and back",
+   "errors": [
+    "M2086"
+   ],
+   "finding": "\"klik satu, membuka drop down sedikit ada lambat, tidak langsung instan\" (the user, over the menu of \"Gap to loaders line\").",
+   "fix_note": "ERRORS M2086, Solution",
+   "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py (test_a_menu_is_there_when_its_chip_is_pressed), apps/screener-table/tests/parts.test.ts.",
+   "recheck_action": "On the beta: open chips of the newest answer, of an older one and after a choice, and look at the requests the page sends: none for the menu by the press itself; the same beside a chart of the Terminal and on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2086",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2087",
+   "finding_id": "M2087",
+   "title": "The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike",
+   "errors": [
+    "M2087"
+   ],
+   "finding": "\"sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"\" (the user, over the menu of MACD).",
+   "fix_note": "ERRORS M2087, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (two guards over every filter of every indicator), and all 464 menus drawn in a browser.",
+   "recheck_action": "Read the menus of twenty indicators of every part of the catalog against what a trader expects: unit, usual number, names, choices; a column of MACD for stocks under Rp 200 shows decimals; the same on the card of the new Screener.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2087",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "05a0342a9"
    ],
    "from": "fix"
   },
