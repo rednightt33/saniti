@@ -25,13 +25,25 @@ def record(closed):
     return {'trades': len(r), 'won': sum(1 for v in r if v > 0), 'average_r': sum(r) / len(r) if r else None, 'profit_factor': won / lost if lost > 0 else None}
 
 
-def trade_out(t, names, why):
+def trade_out(t, names, why, learned={}):
     out = {k: t[k] for k in ('trade_id', 'decision_id', 'ticker', 'side', 'status', 'tested', 'risk_pct', 'hold_hours', 'near_stop_pct', 'near_target_pct', 'enter_at', 'entry', 'quantity', 'risk_usd', 'leverage', 'stop', 'first_stop', 'target', 'price', 'exit', 'ended_by', 'result_usd', 'result_r')}
     out.update(strategy=names.get(t['strategy_id']), created_at=secs(t['created_at']), enter_until=secs(t['enter_until']), entry_at=secs(t['entry_at']), ended_at=secs(t['ended_at']), closing=t['close_from'] is not None, why=why.get(t['trade_id']))
     if t['status'] == 'open':
         out['result_usd'] = open_value(t['side'], t['quantity'], t['entry'], t['price'], t['funding_usd'])
         out['result_r'] = out['result_usd'] / t['risk_usd']
+    if t['status'] == 'closed':
+        out['learned'] = learned.get(t['trade_id'])
     return out
+
+
+async def learned_of(c, trader):
+    """{trade: why it ended so and when that was written, by its own AI, the newest of it}. The words are read when the trade is opened (main.py get_entry)"""
+    return {r['trade_id']: {'cause': r['cause'], 'at': secs(r['created_at'])} for r in await rows(c, 'SELECT DISTINCT ON (trade_id) trade_id, cause, created_at FROM ai_trader.note WHERE trader = %s AND trade_id IS NOT NULL ORDER BY trade_id, note_id DESC', trader)}
+
+
+async def lessons(c, trader, trade_id):
+    """what the AI of a trade wrote of it once it had ended, the oldest first: it looks again some days later"""
+    return [{'cause': r['cause'], 'text': r['text'], 'at': secs(r['created_at'])} for r in await rows(c, 'SELECT cause, text, created_at FROM ai_trader.note WHERE trader = %s AND trade_id = %s ORDER BY note_id', trader, trade_id)]
 
 
 def measured(c, v, catalog):
@@ -192,7 +204,7 @@ async def of(c, trader, desk, late, catalog=None):
     behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]          # its candles are there and it is not followed; candles that stop coming: `late`
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     why = await reasons(c, trader, now, catalog, [t['trade_id'] for t in closed[:WHY_SHOWN]])
-    live = [trade_out(t, names, why) for t in alive]
+    live, learned = [trade_out(t, names, why) for t in alive], await learned_of(c, trader)
     # the newest version of each, and beside them the ones a trade went in by: a strategy changes, and the rules of today are not those the trade was opened with
     newest, went_in = {}, {t['strategy_id'] for t in (*alive, *closed[:CLOSED])}
     for s in strategies:
@@ -218,7 +230,7 @@ async def of(c, trader, desk, late, catalog=None):
         # when the account began, and BTC's price at that moment (its first row is written then, under the hour it is in): the points are of 90 days
         'began': next(([secs(acc['created_at']), p['btc']] for p in await rows(c, 'SELECT btc FROM ai_trader.equity WHERE trader = %s ORDER BY at LIMIT 1', trader)), None),
         'points': [[secs(p['at']), p['value'], p['btc']] for p in await rows(c, "SELECT at, value, btc FROM ai_trader.equity WHERE trader = %s AND at > %s - interval '90 days' ORDER BY at", trader, now)],
-        'open': live, 'closed': [trade_out(t, names, why) for t in closed[:CLOSED]],
+        'open': live, 'closed': [trade_out(t, names, why, learned) for t in closed[:CLOSED]],
         'decisions': [{**{k: d[k] for k in ('decision_id', 'action', 'ticker', 'side', 'price', 'stop', 'target', 'risk_pct', 'reasons', 'next_check_minutes', 'done', 'words', 'woke')}, 'by_edge': bool(d.get('by_edge')), 'trade': d['became'], 'at': secs(d['created_at']),
                        # a link of the page: the AI's own session and nothing else
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,

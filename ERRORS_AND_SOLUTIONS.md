@@ -29681,6 +29681,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2079 — On a phone two words of a strategy's card ran together: "Private research, version 1HYPE since Jan 2026" (found 2027-01-02 by the agent while the tab Stats was built; fixed in `6462175cc`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** in the card of a strategy, at 390 px, the version and the coin's first month stood without a space, and the remark under them in the middle of a line.
+- **Root cause (verified in the page's style sheet):** the gap between the two was a flex gap of the wide layout; on a narrow card the row is ordinary text, where a gap does nothing.
+- **Class:** KS-01.
+- **Solution (permanent):** the first part carries its own space and the remark a line of its own in the narrow layout.
+- **Covers:** every row of the Setups table, of the AIs and of the own research. **Not:** other pages that lay a flex row out as text on a phone; the slop probe does not measure it.
+- **Test:** look parts own and ownwide read the words at 390 px.
+
+### M2078 — A past asked for while the worker had just started was counted on 300 days and passed for all of it (found 2027-01-02 by the agent, counting the strategies of the Setups table on real data; fixed in `c968d2672`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** Short bayar on RAY had 17 trades since 8 March 2026, where the table showed 26 since December 2024; Pantulan funding on RAY 13 for 12. The same question some minutes later: 26. No error was told.
+- **Root cause (verified: the same files counted by the engine of before 2027-01-01 20:00 UTC and by the one of now, both 17 right after their start; 26 with the fix; the test fails without it):** `POST /v1/replay` and `GET /v1/past?since=count` take the day the older files of a coin begin from what the room read of it. Until the room has read a coin it has none, and the count then fell back to the newest files alone: 7,200 candles of 1h are 300 days, to the hour what was told.
+- **General class (KS-45, KS-14):** a part of the past that is answered as the whole because what says where it begins is not there yet. Whoever counts right after a deploy or a restart of the asset-indicator-worker meets it: the daily count of the AI traders (their engine keeps the count before since `5d52bf8a6`, when a past begins later), a test of an AI, ADD and ADD_OWN of this table, the statistics of UD1177.
+- **Solution (permanent):** the worker refuses such a count with 404 `STARTING` (the answer it already gives for a coin it has not read) until the coin and every coin its rules name was read once (`known`, server.ts). The engine of the AI traders and the jobs ask again on it.
+- **Covers:** every coin, timeframe and rule of both questions. **Not:** a past asked without `since=count`, which is the newest files by its meaning; a publication that itself lacks a part (`5d52bf8a6`).
+- **Test:** `tests/replay.test.ts` "a past is not counted before the coins of its rules were read"; on real data all 25 rows counted again right after a start, RAY 26.
+- **For new data:** a count says from when on it counted; lay that day beside the one of the count before.
+
 ### M2077 — What brokers paid took 3.5 to 14 seconds on the beta, and a stretch of two years held everybody up until the service started again; here it had been 0.2 to 1.2 seconds (found 2027-01-02 by the agent in the check right after the deploy of `28814c66d`; on the beta since 07:17 UTC that day, fixed on the branch, not deployed)
 
 - **Symptom:** "Gap to loaders line (Institutions, Top 5)" for every stock, asked of `screener-table-beta` without a model: 5 days 7.3 s, 20 days 13.7 s, 40 days 13.6 s, 2 to 27 November 3.5 s; the same again 0.05 s. All days since January 2025: no answer within 80 s; in that time `/health` and the publication state went unanswered (`terminal_retry`, `state_unavailable`), and at 07:34:51 UTC the service started again.

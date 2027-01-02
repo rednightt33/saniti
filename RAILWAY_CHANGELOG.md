@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, what each AI learned of a trade that ended stands on the page; `ai-trader-engine` `b2f75aba` and `edge-bff` `df357641`, both on `2d618cef4`
+
+- **The user's go:** "Ok, buatkan contoh gambarnya dulu", then "Ok, bangun dan pasang di beta", to the question that named the page of the beta and the small change of `ai-trader-engine`.
+- **1. `ai-trader-engine` `b2f75aba`** (it was `ab2a83f3`), CLI upload of `2d618cef4`, 10:41:53 UTC SUCCESS, no AI at work, between two closes of 15 minutes; ten seconds between the two. **2. `main` `4bdd1f255` to `2d618cef4`: `edge-bff` `df357641`** SUCCESS, `/version` read back.
+- **Verified by criteria set before the install** (`verification/ai_trader/lessons/CRITERIA.md`, `RESULT.md` beside it): the 38 trades that ended and the 46 notes of them are the same letter by letter in the database, in the engine's answer and on the page.
+- **Not touched:** the database (no migration, no right: the engine read the notes' table already), the gateway, the indicator worker, the tasks of the AIs, the Terminal, the live site. No variable.
+- **Cost:** `/v1/state` is 1.7 KB longer of 4.2 MB; the words come with a question the page asked already.
+- **Way back:** `ai-trader-engine` `ab2a83f3`, `edge-bff` `dc0f6c49`; either alone works with the other's new one.
+
 ## 2027-01-02 — Alerts on Trade Flow, on the band of Institutional vs Retail Net and on lines drawn in a pane (EXEC UD641, UD1176); `edge-bff` `dc0f6c49` and `alert-worker` `22cfe9ca`, both on `0950e8ac6`
 
 - **The user's go:** "Ok", to "Boleh saya pasang mesin alert yang baru, lalu halaman beta?", then the plan of the install approved on its screen; "detelah deploy kau verify that its working. define kriteria works before hand." The criteria were committed before the install (`83da813e3` of the branch, `verification/terminal_api/alerts/trade_install/CRITERIA.md`); what came of each is in `RESULT.md` beside them.

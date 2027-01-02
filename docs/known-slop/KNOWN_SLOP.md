@@ -1824,6 +1824,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2073 | An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height | KS-41, KS-24 |
 | M2074 | No line could be drawn in the pane of an indicator whose first line is off | KS-24 |
 | M2077 | What brokers paid read the disk in thousands of small pieces: a blink on the agent's machine, 14 seconds on the service's volume over a network | KS-39, KS-13 |
+| M2078 | A past asked for while the worker had just started was counted on 300 days and passed for all of it | KS-45, KS-14 |
+| M2079 | On a phone two words of a strategy's card ran together | KS-01 |
 
 ### Checker findings with no ERRORS entry
 

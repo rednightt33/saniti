@@ -89340,7 +89340,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89420,7 +89420,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89587,6 +89587,86 @@
     "0950e8ac6"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M2078",
+   "finding_id": "M2078",
+   "title": "A past asked for while the worker had just started was counted on 300 days and passed for all of it",
+   "errors": [
+    "M2078"
+   ],
+   "finding": "Short bayar on RAY had 17 trades since 8 March 2026 where the table showed 26 since December 2024, asked seconds after the asset-indicator-worker had started; the same question minutes later gave 26. No error was told.",
+   "fix_note": "ERRORS M2078, Solution",
+   "author_test": "By its author only: `tests/replay.test.ts` (fails on the code before), and all 25 rows counted on real data right after a start.",
+   "recheck_action": "Start a copy of the worker and ask POST /v1/replay and GET /v1/past?since=count at once, for a coin and for a rule that names another: 404 STARTING, then the whole past. Look for another reader of the room that takes \"not read yet\" for \"has none\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2078",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "c968d2672"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2079",
+   "finding_id": "M2079",
+   "title": "On a phone two words of a strategy's card ran together",
+   "errors": [
+    "M2079"
+   ],
+   "finding": "\"Private research, version 1HYPE since Jan 2026\" in the card of a strategy at 390 px.",
+   "fix_note": "ERRORS M2079, Solution",
+   "author_test": "By its author only: look parts own and ownwide.",
+   "recheck_action": "Read the card of an AI strategy and of one of the own research at 390 and 360 px.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2079",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1177",
+   "finding_id": "UD1177",
+   "title": "What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty)",
+   "errors": [],
+   "finding": "Check what EXEC UD1177 says: one sentence under the name of each strategy, true to its rule; Stats counts the past up to the moment Paper began and Paper from then on, no trade twice or left out, and follows by itself when a trade ends; each figure of it against the trades in edge_bff.strategy_past and strategy_trades; the tab Thesis on the ten strategies of the own research alone, its words true to the rule, its stop, target and time those that trade; Pine empty for all.",
+   "fix_note": "EXEC UD1177",
+   "author_test": "By its author only: `tests/report.test.ts`, `tests/thesis.test.ts`, `tests/thesis_texts.test.mjs`, `tests/test_strategy_added.py`, `tests/replay.test.ts`, the look parts stats, statswide and thesis.",
+   "recheck_action": "Take three strategies, count their figures anew from the trades with code of your own, and read every sentence of their thesis against the rule file.",
+   "evidence": "EXEC.md UD1177",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc",
+    "c968d2672"
+   ],
+   "from": "feature"
   }
  ]
 }
