@@ -3,7 +3,8 @@
    without the Terminal around them (app/lab/board/words.ts). */
 import { BREAK_ON, byStructure } from './breakout';
 import { drawsOnPrice, levels, priceText } from './levels';
-import { BANDS, FORMS, RATIO_TOP, byPrice, lineOver, rolling, trapDays } from './formulas';
+import { BANDS, FLOW_VIEW, FORMS, RATIO_TOP, byPrice, flowView, lineOver, rolling, trapDays } from './formulas';
+import type { Word } from '../../barWords';
 import { asked, farBy, markOf, ON, SIGNS, toldOf } from './exhaustion';
 import { SIZE_WORDS, viewOf } from '../../../data/flowViews';
 import { DAY, rowSeconds } from '../../../data/derivativeRows';
@@ -28,7 +29,7 @@ export const LINES: Record<string, Record<string, string[]>> = {
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
   dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_liq_levels:{ '':[] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:TAKER, dv_taker_spot:TAKER,
-  dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
+  dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ Absorbed:['took_l', 'took_s'], [FLOW_VIEW]:['flow', 'took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
   dv_exhaustion:{ Score:['buy', 'sell'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] }, dv_breakout:{ Score:['bar'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] },
 };
 interface Range { minValue: number; maxValue: number }
@@ -97,7 +98,9 @@ const words = (coin: string, tf: string): Record<string, any> => {
       axisFmt:(p: any, v: number) => trapView(p) === 'share' ? `${+(50 + v).toFixed(1)}%` : trapView(p) ? `${+(10 ** Math.abs(v)).toFixed(1)}×` : axis(Math.abs(v)), title:(p: any) => `Long/Short Trap (${trapView(p) ? `${trapView(p) === 'share' ? 'long, % of both' : 'long ÷ short'}, opened in ${daysOf(p)}` : `opened in ${daysOf(p)}, USDT`}, Binance)` },
     dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
-    dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Absorption (${inUsdt(p)}, futures, Binance)` },
+    /* of all the flow its sentence tells everything, in the words after the title; who reads the bars as figures gets the net, bought above zero */
+    dv_absorption:{ format:(v: number) => amount(Math.abs(v)), words:(p: any, v: number) => amount(flowView(p) ? v : Math.abs(v)), omit:(_pt: any, _i: number, _raw: any, p: any) => flowView(p), wordOf:heldWord, axisFmt:(_p: any, v: number) => axis(Math.abs(v)),
+      title:(p: any) => `Absorption (${flowView(p) ? `net flow${total(p) && ` of ${rolling(p)} candles`} in USDT, % absorbed` : inUsdt(p)}, futures, Binance)` },
     /* its sentence says how many signs and which; the axis counts them, on either side of zero */
     dv_exhaustion:{ noteOnly:true, markOf:asked, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 : BARS_NEED, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
     dv_breakout:{ noteOnly:true, markOf:(p: any) => asked(p, BREAK_ON), levelsOf:levels, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 + 17 * (+(p.retest !== false) + +(p.fund !== false)) : BARS_NEED, format:(v: number) => String(Math.round(Math.abs(v))), minMove:1, axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signsOf(p) ? 'which supports' : 'number of supports'}, Binance)` },
@@ -107,11 +110,11 @@ const words = (coin: string, tf: string): Record<string, any> => {
 /** the rate a contract pays when nobody is in a hurry: 0.01 % each 8 hours, 0.005 % each 4, a year of it */
 const NORMAL = 10.95;
 /** the settings only the chosen measure reads */
-const WHEN: Record<string, (p: any) => boolean> = { quiet:p => signsOf(p), retest_within:p => p.retest !== false, retest_atr:p => p.retest !== false, retest_away:p => p.retest !== false, fund_pct:p => p.fund !== false, len:p => !byStructure(p), smi_k_length:byStructure, smi_d_length:byStructure, smi_ema_length:byStructure, smi_threshold:byStructure, one_signal_per_level:byStructure, ref_sd:p => p.ref === 'Standard deviation' || p.ref === BANDS, ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average' && p.ref !== BANDS, ref_avg:p => p.ref === 'Average' || p.ref === BANDS, roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off',
+const WHEN: Record<string, (p: any) => boolean> = { act_pct:flowView, plot:p => !flowView(p), quiet:p => signsOf(p), retest_within:p => p.retest !== false, retest_atr:p => p.retest !== false, retest_away:p => p.retest !== false, fund_pct:p => p.fund !== false, len:p => !byStructure(p), smi_k_length:byStructure, smi_d_length:byStructure, smi_ema_length:byStructure, smi_threshold:byStructure, one_signal_per_level:byStructure, ref_sd:p => p.ref === 'Standard deviation' || p.ref === BANDS, ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average' && p.ref !== BANDS, ref_avg:p => p.ref === 'Average' || p.ref === BANDS, roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off',
   /* a limit of Exhaustion is asked while its sign is counted */ fade_left:p => p.on_fade !== false, held_pct:p => p.on_held !== false, held_moved:p => p.on_held !== false, close_pct:p => p.on_close !== false, liq_pct:p => p.on_liq !== false, crowd_pct:p => p.on_crowd !== false,
-  /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', money_pct:p => viewOf(p.show) === 'imb', money_len:p => viewOf(p.show) === 'imb', moved:p => (p.ref ?? 'Off') === 'Off' };
-/** the line of these is of both parts together, which their line form does not draw: no reference line there */
-const TOGETHER = new Set(['dv_oi_flow', 'dv_strength']), lineless = (key: string, p: any) => TOGETHER.has(key) && p.plot === 'Line';
+  /* the two limits mark a candle while no line does */ big_pct:p => flowView(p) || (p.ref ?? 'Off') === 'Off', money_pct:p => viewOf(p.show) === 'imb', money_len:p => viewOf(p.show) === 'imb', moved:p => !flowView(p) && (p.ref ?? 'Off') === 'Off' };
+/** the line of these is of both parts together, which their line form does not draw: no reference line there. Nor beside all of the flow: it would be of the part in colour alone */
+const TOGETHER = new Set(['dv_oi_flow', 'dv_strength']), lineless = (key: string, p: any) => TOGETHER.has(key) && p.plot === 'Line' || flowView(p);
 
 const nth = (v: number) => { const n = Math.round(v), t = n % 100, u = n % 10; return n + (t > 10 && t < 14 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th') };
 const mark = (up: boolean, text: string) => `<b class="${up ? 'up' : 'down'}">${text}</b>`;
@@ -142,7 +145,7 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
     return `${ink(long, `${long ? 'Longs' : 'Shorts'} at a loss${far(big, p) === ', unusual' ? ', unusually many' : far(big, p)}`)} · all ${side} of ${daysOf(p)} averaged ${at >= 1000 ? whole.format(Math.round(at)) : +at.toPrecision(5)}, now ${pct1(gone)}` },
   dv_taker_futures:(raw, i, p) => who(raw, i, p), dv_taker_spot:(raw, i, p) => who(raw, i, p),
   dv_strength:(raw, i, p) => [['Futures', raw.fut[i], raw.pf[i]], ['Spot', raw.spot[i], raw.ps[i]]].map(([name, v, b]) => v === null ? `${name} –` : `${name} ${ink(v >= 0, `${v >= 0 ? 'HAKA' : 'HAKI'} ${times(v)}`)} (${b.toFixed(0)}% buy)`).concat(lineless('dv_strength', p) ? [] : bothFar(raw, i, p, 'HAKA', 'HAKI') || []).join(' · '),
-  dv_absorption:(raw, i, p) => took(raw, i, raw.big[i] === 1, p), dv_bubbles:(raw, i, p) => raw.shown[i] === 1 ? took(raw, i, true, p) : '',
+  dv_absorption:(raw, i, p) => flowView(p) ? flowSays(raw, i, p) : took(raw, i, raw.big[i] === 1, p), dv_bubbles:(raw, i, p) => raw.shown[i] === 1 ? took(raw, i, true, p) : '',
 };
 /** five rows, each as high as its name on the axis (17 px: closer, the names are pushed off their rows), and the legend under them; the title's lines come on top */
 /** a count drawn as bars: under its name and over its colours 60 px of drawing, so its steps can be told apart (ERRORS M1852); a share's has the row of its filters too */
@@ -208,6 +211,18 @@ const who = (raw: any, i: number, p: any): string => { const view = viewOf(p.sho
   const d = raw.dot?.[i] ?? null, n = raw.size?.[i] ?? null, range = d === null ? '' : p.ref === 'Average' ? d ? `${raw.net[i] >= 0 ? 'above' : 'below'} its average of ${p.ref_avg}` : '' : d ? '<b>outside the normal range</b>' : 'normal', money = `${amount(raw.money[i])} USDT traded${n === null ? '' : ` (${SIZE_WORDS[n]})`}`;
   if (narrow()) return view === 'imb' ? [amount(raw.money[i]), d ? 'not normal' : ''].filter(Boolean).join(' · ') : [pct1(raw.imb[i]), d ? 'not normal' : ''].filter(Boolean).join(' · ');
   return view === 'imb' ? [ink(up, `${side} ahead`), money, `net ${amount(raw.net[i])}${range && `, ${range}`}`].join(' · ') : [ink(up, `${side} ahead`), range, `imbalance ${pct1(raw.imb[i])}`, money].filter(Boolean).join(' · ') };
+/* Absorption with all of the flow (EXEC UD1184), a coin's and a share's: `part` of it, in %, was held (formulas.ts inFlow). Of a small flow that says nothing (on quiet candles it runs from -1,500 to 1,700 %), so it is told of the large ones */
+/** from how many % on it is told that a part was held; as far under zero the price went further than usual */
+const HELD_FROM = 10, HELD_INKS = ['#067a66', '#d11f33'] as const;
+/** the figure at the end of a bar: how much was held, at most all of it. Where the candles stand close only the very large flows have one */
+export const heldWord = (raw: any, i: number, p: any): Word | null => { const v = raw.part?.[i] ?? null, e = raw.effort?.[i] ?? 0; return v === null || v < HELD_FROM || e < +p.act_pct ? null : { text:`${Math.min(100, Math.round(v))}%`, color:HELD_INKS[raw.flow[i] > 0 ? 1 : 0], weight:[e, Math.abs(raw.flow[i])], always:e >= +p.big_pct } };
+/** whether the flow of a candle is large enough to say how much of it was held */
+export const judged = (raw: any, i: number, p: any): boolean => (raw.part?.[i] ?? null) !== null && raw.effort[i] >= +p.act_pct;
+export const heldSays = (raw: any, i: number, p: any): string => { const v = raw.part[i], sold = raw.flow[i] < 0, who = sold ? 'Selling' : 'Buying'; if (!judged(raw, i, p)) return '<b>Small flow</b>';
+  return v >= 100 ? ink(sold, `${who} fully absorbed, price ${raw.ret[i] ? 'went the other way' : 'did not move'}`) : v >= HELD_FROM ? ink(sold, `${who} ${Math.round(v)}% absorbed`) : `<b>${who} not absorbed: price moved ${v > -HELD_FROM ? 'as usual' : `${(1 - v / 100).toFixed(1)}× its usual`}</b>` };
+/** how large a flow is among the last `n`, itself one of them */
+export const sizeSays = (e: number, n: number, word: string): string => e >= 100 ? `the largest flow in ${n} ${word}` : `larger than ${Math.max(0, Math.floor(e - 100 / n + 1e-9))}% of the last ${n} ${word}`;
+const flowSays = (raw: any, i: number, p: any): string => { const x = raw.flow[i]; return [heldSays(raw, i, p), `${amount(Math.abs(x))} net ${x < 0 ? 'sold' : 'bought'}, price ${pct1(raw.ret[i])}, usually ${pct1(raw.usual[i])}`, judged(raw, i, p) ? sizeSays(raw.effort[i], window(p, 300), 'candles') : ''].filter(Boolean).join(' · ') };
 const took = (raw: any, i: number, big: boolean, p: any) => { const x = raw.net[i], sold = x < 0; return `${big ? ink(sold, `${sold ? 'Selling' : 'Buying'} absorbed${far(true, p)}`) : `<b>${Math.abs((raw.took ?? raw.held)[i]) > .5 * Math.abs(x) ? 'Partly absorbed' : 'Price followed'}</b>`} · ${amount(Math.abs(x))} net ${sold ? 'sold' : 'bought'}, price ${pct1(raw.ret[i])}, usually ${pct1(raw.usual[i])}` };
 const versus = (raw: any, i: number, p: any, other: string) => p.ref !== 'Average' ? other : raw.up[i] === null ? '' : raw.st[i] === 1 ? mark(true, `above its average of ${p.ref_avg}`) : raw.st[i] === -1 ? `below its average of ${p.ref_avg}` : `at its average of ${p.ref_avg}`;
 const odd = (raw: any, i: number, p: any) => p.ref === 'Off' ? '' : versus(raw, i, p, raw.st[i] === 1 ? mark(true, 'unusually high') : raw.st[i] === -1 ? mark(false, 'unusually low') : '');
@@ -229,8 +244,10 @@ export function said(key: string, i: number, raw: any, p: any, last: number, sta
 }
 
 /** the colours of a pane in words, at its bottom left, in the user's language ("Bahasa Indonesia", 2026-12-27): [output, palette index (null: its one colour), words] */
-type Key = [string, number | null, string];
+export type Key = [string, number | null, string];
 const FOUR = (k: string, up: string, down: string): Key[] => [[k, 1, `${up}, luar biasa`], [k, 0, up], [k, 3, `${down}, luar biasa`], [k, 2, down]], LINE = (...of: [string, string][]): Key[] => of.map(([k, t]) => [k, null, t]);
+/** all of the flow, and what of it was held; the last has no colour */
+export const HELD_KEYS: Key[] = [['took_s', 1, 'Beli ditahan penjual'], ['took_l', 1, 'Jual ditahan pembeli'], ['flow', null, 'Diikuti harga'], ['word', null, 'Atas beli, bawah jual']];
 const KEYS: Record<string, (p: any) => Key[]> = {
   dv_cvd_futures:p => cvdKeys(p), dv_cvd_spot:p => cvdKeys(p),
   dv_open_interest:p => p.plot === 'Line' ? LINE([p.show === 'Change %' ? 'change_l' : 'oi_l', p.show === 'Change %' ? 'Perubahan open interest' : 'Open interest']) : p.ref === 'Off' && p.show !== 'Change %' ? LINE(['oi', 'Open interest']) : over(p, p.show === 'Change %' ? 'change' : 'oi', 'Naik', 'Turun'),
@@ -245,7 +262,7 @@ const KEYS: Record<string, (p: any) => Key[]> = {
   dv_taker_futures:p => takerKeys(p), dv_taker_spot:p => takerKeys(p),
   dv_strength:p => p.plot === 'Line' ? LINE(['fut', 'Futures'], ['spot', 'Spot']) : (measured(p) ? full : (_p: any, ...of: [string, string][]) => LINE(...of))(p, ['up_f', 'Futures HAKA'], ['up_s', 'Spot HAKA'], ['dn_f', 'Futures HAKI'], ['dn_s', 'Spot HAKI']),
   dv_exhaustion:p => exhaustionKeys(p, signsOf(p)), dv_breakout:p => breakoutKeys(p, signsOf(p)),
-  dv_absorption:p => p.plot === 'Line' ? LINE(['took_l_l', 'Jual ditahan pembeli'], ['took_s_l', 'Beli ditahan penjual']) : p.ref && p.ref !== 'Off' ? sides(p, ['took_l', 'Jual ditahan pembeli', 'Jual ditahan'], ['took_s', 'Beli ditahan penjual', 'Beli ditahan']) : [['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan'], ['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan']],
+  dv_absorption:p => flowView(p) ? HELD_KEYS : p.plot === 'Line' ? LINE(['took_s_l', 'Beli ditahan penjual'], ['took_l_l', 'Jual ditahan pembeli']) : p.ref && p.ref !== 'Off' ? sides(p, ['took_s', 'Beli ditahan penjual', 'Beli ditahan'], ['took_l', 'Jual ditahan pembeli', 'Jual ditahan']) : [['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan'], ['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan']],
 };
 /** what the pale colour says: within the line, and also a candle that has none yet, for the line needs its candles first (check round 2026-12-30, A3-1-F1: the largest liquidation of HYPE's
     life, in the first 300 days, read "wajar"). `gauge`: how many of the candles in view are measured (`gaugeOf`) */
@@ -289,6 +306,8 @@ export const firstOf = (D: any, key: string): number => { let m = begun.get(D); 
 /** by who was aggressive the parts are added up from the 5 minutes whose open interest is known: where the rest is large, that is said (B3-5) */
 export const partly = (D: any, k: number, R: number): boolean => { let net = 0, all = 0; for (let i = k - R + 1; i <= k; i++) { if (i < 1 || D.xl[i] === null) return false; net += D.xl[i] + D.xs[i] - D.yl[i] - D.ys[i]; all += D.xl[i] + D.xs[i] + D.yl[i] + D.ys[i] }
   const a = D.oi[k - R] ?? null, b = D.oi[k] ?? null; return b === null || a !== null && Math.abs(net - (b - a)) > .1 * Math.max(all, Math.abs(b - a)) };
+/** a bar always in its full colour: on all of the flow, pale would say a second thing beside grey */
+export const inFull = (o: any) => ({ ...o, paletteFrom:{ of:o.k, level:Number.MAX_VALUE } });
 /** what an indicator's definition says without a chart: its words, when a setting is asked, the lines of a choice, its colours and its scale. `coin`: the unit of its figures; `view`: the candles
     a chart shows, for a legend that says how many of them are measured */
 export function lookOf(r: any, base: any, coin: string, tf: string, view: () => [number, number] = () => [0, -1]) {
@@ -297,10 +316,10 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () => 
     /* the value's own colour in the legend: open interest's against its line, a bar's by its sign; null: the colour it is drawn in */
     inkOf:(pt: any, i: number, v: number, raw: any) => r.key === 'dv_oi_flow' ? INKS[OWN[pt.o.k] ?? pt.o.k] : FIXED[pt.o.k] ? FIXED[pt.o.k] : pt.o.twoTone && !STACKS.has(r.key) ? 'var(--text)' : pt.o.contrast ? (raw.hit[i] === 1 ? 'var(--green)' : 'var(--text-2)') : pt.kind === 'hist' && onZero(r.key, pt.o) ? (v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)') : null, noteClass:'dv-note', noteOuts:r.outs.map((o: any) => o.k),
     /* the eye of the legend on the pane itself: kept with the settings, never a row among them */
-    inputs:[...base.inputs.map((q: any) => TOGETHER.has(r.key) && /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
+    inputs:[...base.inputs.map((q: any) => /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
-    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && !(isTaker(r.key) && viewOf(p.show) === 'imb' /* its range is the net's: a dot says it */) && (o.k !== 'mid' || p.ref === BANDS) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.k === 'net_v' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
-      .map((o: any) => { const two = beyondOf(r.key, p, o); return o.k === 'net_v' ? { ...o, fmt:amount, axis } : o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : two ? { ...o, twoTone:true, paletteFrom:two[0], palette:two.slice(1) } : bySide(p, o) ? { ...o, paletteFrom:'paint' }
+    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && !(isTaker(r.key) && viewOf(p.show) === 'imb' /* its range is the net's: a dot says it */) && (o.k !== 'mid' || p.ref === BANDS) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.k === 'net_v' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line' || flowView(p)))))
+      .map((o: any) => { const two = beyondOf(r.key, p, o); return o.k === 'net_v' ? { ...o, fmt:amount, axis } : r.key === 'dv_absorption' && flowView(p) && /^took/.test(o.k) ? inFull(o) : o.mute && p.ref === 'Average' ? { ...o, label:(o.k === 'up') !== !!o.mirror ? 'Average line' : 'Average line below zero' } : two ? { ...o, twoTone:true, paletteFrom:two[0], palette:two.slice(1) } : bySide(p, o) ? { ...o, paletteFrom:'paint' }
         : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o })
       .concat(measured(p) && !COUNTS.has(r.key) ? ['lit', 'paint', 'far_a', 'far_b'].filter(k => !r.outs.some((o: any) => o.k === k)).map(k => ({ k, label:k, r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' })) : []),
     ...(KEYS[r.key] ? { keys:(p: any, raw?: any) => { const gauge = gaugeOf(r.key, raw, p, view()), q = { ...p, gauge }, now = KEYS[r.key](q);

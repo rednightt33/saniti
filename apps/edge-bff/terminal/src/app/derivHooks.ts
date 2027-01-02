@@ -27,7 +27,7 @@ export interface DerivAlerts {
   /** the outputs an alert can read with these settings; [] where the settings leave none (`why`) */
   outputs: (id: string, params: Record<string, unknown>) => { k: string; label: string; kind: 'value' | 'state' | 'event'; unit: string; positive: boolean; running?: boolean; /** where it stands in its pane (alertOutputs.ts `pane`) */ height?: readonly [number, number] | null }[];
   has: (id: string) => boolean;
-  /** an indicator of a share (lab/shares), read at the close of a day, a week or a month, or (`day`) when the day's broker files are published; `params`: of its settings those its alerts read */
+  /** an indicator of a share (lab/shares), read at the close of a day, a week or a month, or (`day`) when the day's broker files are published; `params`: of an indicator's settings those its alerts read */
   share: (id: string) => boolean; day: (id: string, output: string) => boolean; params: (id: string, params: Record<string, unknown>) => Record<string, unknown>;
   /** an output's name and what it is, whatever the settings */
   output: (id: string, k: string) => { label: string; kind: 'value' | 'state' | 'event'; positive: boolean; running?: boolean } | null;

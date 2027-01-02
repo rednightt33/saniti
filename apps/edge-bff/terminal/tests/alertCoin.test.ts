@@ -34,7 +34,7 @@ describe('an alert on a futures indicator', () => {
     expect(Object.keys(A.params('FL902', { mark_style:'Boxes', legendShut:true, plot:1 }))).toEqual(expect.arrayContaining(['mark', 'brokers', 'retest'])); for (const x of ['mark_style', 'legend', 'legendShut', 'show', 'marks', 'level', 'next', 'plot']) expect(A.params('FL902', { [x]:1 })).not.toHaveProperty(x);
   });
   it('Absorption against Bollinger Bands is named by the band, and is the same reading: an alert follows the pane into the band and out of it (UD1146)', () => {
-    for (const [id, more, off] of [['DV16', { ref:'Bollinger Bands' }, { ref:'Standard deviation' }], ['DV17', { ref:'Bollinger Bands' }, {}], ['FL903', { band:'Bollinger Bands' }, {}]] as const) { const at = (q: any) => A.outputs(id, A.share(id) ? A.params(id, q) : { ...defaults(id), ...q }).filter(x => /^large_/.test(x.k)).map(x => [x.k, x.label]);
+    for (const [id, more, off] of [['DV16', { ref:'Bollinger Bands' }, { ref:'Standard deviation' }], ['DV17', { ref:'Bollinger Bands' }, {}], ['FL903', { band:'Bollinger Bands' }, {}]] as const) { const at = (q: any) => A.outputs(id, A.share(id) ? A.params(id, q) : { ...defaults(id), show:'Absorbed', ...q }).filter(x => /^large_/.test(x.k)).map(x => [x.k, x.label]);
       expect(at(more), id).toEqual([['large_l', 'Spike in selling absorbed'], ['large_s', 'Spike in buying absorbed']]); expect(at(off), id).toEqual([['large_l', 'Large selling absorbed'], ['large_s', 'Large buying absorbed']]) }
     expect(A.params('FL903', { band:'Bollinger Bands', band_sd:2.5 })).toMatchObject({ band:'Bollinger Bands', band_len:20, band_sd:2.5 });
   });

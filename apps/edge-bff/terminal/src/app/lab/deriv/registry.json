@@ -4160,6 +4160,21 @@
 "colorRule": "distinct_lines",
 "outs": [
 {
+"k": "flow",
+"label": "All of the flow",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#d4d4d8"
+],
+"noBadge": true,
+"words": true
+},
+{
 "k": "took_l",
 "label": "Selling absorbed",
 "r": "histogram",
@@ -4180,7 +4195,8 @@
 "paletteLabels": [
 "Normal",
 "Unusually large"
-]
+],
+"mirror": true
 },
 {
 "k": "took_s",
@@ -4203,7 +4219,8 @@
 "paletteLabels": [
 "Normal",
 "Unusually large"
-]
+],
+"mirror": true
 },
 {
 "k": "took_l_l",
@@ -4216,7 +4233,8 @@
 "cond": "",
 "colors": [
 "#089981"
-]
+],
+"mirror": true
 },
 {
 "k": "took_s_l",
@@ -4229,7 +4247,8 @@
 "cond": "",
 "colors": [
 "#f23645"
-]
+],
+"mirror": true
 },
 {
 "k": "big",
@@ -4273,23 +4292,6 @@
 },
 {
 "k": "up",
-"label": "Upper line",
-"r": "line",
-"role": "boundary_line",
-"vis": true,
-"w": 1,
-"rule": "single_line",
-"cond": "",
-"colors": [
-"#000000"
-],
-"lineStyle": "Dashed",
-"mute": true,
-"opacity": 70,
-"noBadge": true
-},
-{
-"k": "lo",
 "label": "Lower line",
 "r": "line",
 "role": "boundary_line",
@@ -4303,7 +4305,26 @@
 "lineStyle": "Dashed",
 "mute": true,
 "opacity": 70,
-"noBadge": true
+"noBadge": true,
+"mirror": true
+},
+{
+"k": "lo",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true,
+"mirror": true
 },
 {
 "k": "mid",
@@ -4320,10 +4341,61 @@
 "lineStyle": "Solid",
 "mute": true,
 "opacity": 70,
-"noBadge": true
+"noBadge": true,
+"mirror": true
+},
+{
+"k": "part",
+"label": "part",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "effort",
+"label": "effort",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Flow and %",
+"ev": "DECIDED",
+"opts": [
+"Flow and %",
+"Absorbed"
+],
+"hint": "Flow and %: all of the flow, the absorbed part in colour and how much of it that is. Absorbed: that part alone",
+"control": "segment",
+"drawn": true,
+"was": [
+{
+"k": "plot",
+"v": "Histogram",
+"set": {
+"show": "Absorbed"
+}
+},
+{
+"k": "plot",
+"v": "Line",
+"set": {
+"show": "Absorbed"
+}
+}
+]
+},
 {
 "k": "plot",
 "label": "Plot",
@@ -4346,6 +4418,17 @@
 "min": 1,
 "step": 1,
 "hint": "The flow and the price of this many candles together"
+},
+{
+"k": "act_pct",
+"label": "Write the % on flows above percentile",
+"type": "number",
+"def": 80,
+"ev": "DECIDED",
+"min": 0,
+"step": 5,
+"hint": "80: the largest 20 %. Of a small flow a percentage says nothing",
+"drawn": true
 },
 {
 "k": "ref",
@@ -4452,7 +4535,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
-"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi. Dengan Bollinger Bands, batang yang keluar dari pita berarti yang ditahan jauh lebih banyak dari 20 candle terakhir: ke atas untuk jual, ke bawah untuk beli.",
+"info": "Absorption membandingkan selisih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti selisih sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Batang ke atas: lebih banyak beli. Batang ke bawah: lebih banyak jual. Merah: beli yang ditahan penjual. Hijau: jual yang ditahan pembeli. Flow and %: tinggi batang adalah seluruh selisih (USDT), bagian yang ditahan diberi warna, dan abu-abu adalah bagian yang diikuti harga. Persennya ditulis di arus besar saja, karena di arus kecil menyesatkan; 100% berarti tertahan semua. Absorbed: hanya bagian yang ditahan. Warna pekat di sana: arusnya besar dan harga hampir tidak bergerak, menurut dua batas di setelan, atau menurut Reference line kalau dipakai. Dengan Bollinger Bands, batang yang keluar dari pita berarti yang ditahan jauh lebih banyak dari 20 candle terakhir. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Ini perkiraan dari gerak harga, karena antrean order tidak ikut dibaca. Menggambarkan keadaan, bukan sinyal arah harga.",
 "display": "",
 "position": "Separate indicator pane"
 },

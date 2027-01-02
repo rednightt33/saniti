@@ -916,7 +916,7 @@
   "own_gaps": true,
   "id": "FL903",
   "name": "Absorption",
-  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. Dengan Reference line Bollinger Bands, warna penuh dan tanda muncul saat yang ditampung jauh lebih banyak dari 20 hari terakhirnya, yaitu di luar band. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
+  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang tidak banyak menggerakkan harga, karena ditahan pihak lain. Batang ke atas: lebih banyak HAKA (beli). Batang ke bawah: lebih banyak HAKI (jual). Merah: beli yang ditahan penjual. Hijau: jual yang ditahan pembeli. Flow and %: tinggi batang adalah seluruh selisih HAKA dan HAKI, dalam Rupiah. Bagian yang ditahan diberi warna, dan abu-abu adalah bagian yang diikuti harga. Persennya dihitung dari gerak harga yang biasanya mengikuti selisih sebesar itu, menurut 120 hari sebelumnya, dan ditulis di arus besar saja. 100% berarti tertahan semua. Absorbed: hanya bagian yang ditahan. Warna penuh di sana: arusnya besar dan harga bergerak jauh lebih kecil dari biasanya. Dengan Reference line Bollinger Bands, warna penuh dan tanda muncul saat yang ditahan jauh lebih banyak dari 20 hari terakhirnya, yaitu di luar band. Tanda di harga memuat broker yang menampung paling banyak hari itu. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi. Saham yang harganya tidak searah HAKA/HAKI selama 120 hari itu tidak punya gerak biasa, jadi panelnya kosong.",
   "params": [
    {
     "key": "marks",
@@ -1021,6 +1021,43 @@
     "hint": "For the brokers. HAKA/HAKI is not known by investor type"
    },
    {
+    "key": "show",
+    "label": "Show",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Flow and %",
+      "Flow and %"
+     ],
+     [
+      "Absorbed",
+      "Absorbed"
+     ]
+    ],
+    "default": "Flow and %",
+    "group": "Absorption",
+    "segment": true,
+    "hint": "Flow and %: all of the flow, the absorbed part in colour and how much of it that is. Absorbed: that part alone",
+    "drawn": true,
+    "was": [
+     {
+      "k": "marks",
+      "v": true,
+      "set": {
+       "show": "Absorbed"
+      }
+     },
+     {
+      "k": "marks",
+      "v": false,
+      "set": {
+       "show": "Absorbed"
+      }
+     }
+    ]
+   },
+   {
     "key": "roll",
     "label": "Rolling days (1 = per day)",
     "status": "DECIDED",
@@ -1028,8 +1065,23 @@
     "default": 1,
     "min": 1,
     "max": 250,
-    "group": "Absorption",
     "hint": "The flow, the price and the brokers of this many days together"
+   },
+   {
+    "key": "act_pct",
+    "label": "Write the % on flows above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 80,
+    "min": 0,
+    "max": 99.9,
+    "hint": "80: the largest 20 %. Of a small flow a percentage says nothing",
+    "when": {
+     "show": [
+      "Flow and %"
+     ]
+    },
+    "drawn": true
    },
    {
     "key": "band",
@@ -1047,7 +1099,12 @@
      ]
     ],
     "default": "Off",
-    "hint": "Bollinger Bands: marks the days with far more than usual"
+    "hint": "Bollinger Bands: marks the days with far more than usual",
+    "when": {
+     "show": [
+      "Absorbed"
+     ]
+    }
    },
    {
     "key": "band_len",
@@ -1058,6 +1115,9 @@
     "min": 5,
     "max": 1000,
     "when": {
+     "show": [
+      "Absorbed"
+     ],
      "band": [
       "Bollinger Bands"
      ]
@@ -1073,6 +1133,9 @@
     "min": 0.5,
     "max": 10,
     "when": {
+     "show": [
+      "Absorbed"
+     ],
      "band": [
       "Bollinger Bands"
      ]

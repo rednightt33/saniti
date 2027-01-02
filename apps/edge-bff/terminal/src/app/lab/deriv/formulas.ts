@@ -253,7 +253,7 @@ add('dv_strength', { plot:'Histogram', roll:1, big_len:100, ...SD, ref:'Off' }, 
    candles before, 300 at first; the part the price did not follow is what somebody took in. Large: the flow above the 95th percentile of those and less than a quarter of the usual
    move, both settings. Rolling: the flow of the last candles and the price since the one before them, against totals of as many candles that end before these begin */
 export function absorbed(D: ContractBars, p: Params, n: number) {
-  const N = Math.max(5, Math.floor(+p.big_len || 300)), R = rolling(p), most = Math.max(0, +(p.moved ?? 25)) / 100, net = rolled(D.fu, R, noTrade(D, false)), ret = each(n, i => { const a = D.c[i], b = i >= R ? D.c[i - R] : null; return a === null || !b ? null : 100 * (a / b - 1) }), size = measure(net.map((x, i) => x === null || ret[i] === null ? null : Math.abs(x)), byPct({ ...p, big_len:N })).up;
+  const N = Math.max(5, Math.floor(+p.big_len || 300)), R = rolling(p), most = Math.max(0, +(p.moved ?? 25)) / 100, net = rolled(D.fu, R, noTrade(D, false)), ret = each(n, i => { const a = D.c[i], b = i >= R ? D.c[i - R] : null; return a === null || !b ? null : 100 * (a / b - 1) }), { up:size, score } = measure(net.map((x, i) => x === null || ret[i] === null ? null : Math.abs(x)), byPct({ ...p, big_len:N }));
   const usual = empty(n), took = empty(n), big = empty(n), w: [number, number][] = [], wait: [number, number, number][] = []; let xy = 0, xx = 0, old = 0, next = 0, edge: number | null = null;
   for (let i = 0; i < n; i++) {
     const x = net[i], y = ret[i]; if (x === null || y === null) continue;
@@ -261,7 +261,15 @@ export function absorbed(D: ContractBars, p: Params, n: number) {
     if (w.length - old === N && xx > 0 && xy > 0 && edge !== null) { const e = xy / xx * x, done = e ? y / e : 1; usual[i] = e; took[i] = -x * Math.min(1, Math.max(0, 1 - done)) || 0; big[i] = Math.abs(x) > edge && done < most ? 1 : 0 }
     wait.push([i, x * y, x * x]);
   }
-  return { net, ret, usual, took, big };
+  return { net, ret, usual, took, big, score };
+}
+/** the two views of Absorption (EXEC UD1184, the user 2027-01-02: "V3 sudah OK", "Bangun versi 3"): all of the flow with the part that was held in colour and that part in %, or the part alone. Who names none gets the part alone,
+    which is what a chart saved before shows (registry.json `was`). No figure is another one for it: it is how it is drawn, a flow bought standing above zero in both */
+export const FLOW_VIEW = 'Flow and %', flowView = (p: Params): boolean => p.show === FLOW_VIEW;
+/** what that view draws and says beside the part itself. flow: the net flow where a usual move is known to hold it against; part: how much of it the price did not follow, in %, not cut to 0 to 100 (below 0 the price went further than
+    usual, above 100 the other way); effort: how many % of the last candles, itself among them, had a flow no larger */
+export function inFlow(a: { net: Col; ret: Col; usual: Col; score: Col }): { flow: Col; part: Col; effort: Col } {
+  const known = (f: (i: number) => number): Col => a.usual.map((e, i) => e === null ? null : f(i)); return { flow:known(i => a.net[i]!), part:known(i => a.usual[i] ? 100 * (1 - a.ret[i]! / a.usual[i]!) : 0), effort:known(i => a.score[i] ?? 0) };
 }
 /** the bars of an absorption against Bollinger Bands: marked is one beyond the band on its own side of zero. A small one under a band that stands high is a weak candle, no spike the other way */
 export function bands(v: Col, p: Params): { up: Col; lo: Col; mid: Col; big: Col } {
@@ -274,7 +282,7 @@ function marked(D: ContractBars, p: Params, n: number) {
   const a = absorbed(D, p, n); if (p.ref === 'Off') return { ...a, up:empty(n), lo:empty(n), mid:empty(n) }; if (p.ref === BANDS) return { ...a, ...bands(a.took, p) };
   const size = a.took.map(x => x === null ? null : Math.abs(x)), m = measure(size, p); return { ...a, big:beyond(size, m.st, p), up:m.up, lo:under(m.up), mid:empty(n) };
 }
-add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo', 'mid'], (D, p, n) => { const a = marked(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
+add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo', 'mid', 'flow', 'part', 'effort'], (D, p, n) => { const a = marked(D, p, n); return { ...a, ...inFlow(a), took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
 add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
 
 /* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */

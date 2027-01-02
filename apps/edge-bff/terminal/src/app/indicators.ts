@@ -30,6 +30,7 @@ import { derivHooks } from './derivHooks';
 import { putMarks } from './signMarks';
 import { StructurePrim } from './structureMarks';
 import { BarDots, DOT_INK, DOT_KEY } from './barDots';
+import { BarWords } from './barWords';
 import { priceText } from '../data/priceText';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
@@ -1197,8 +1198,8 @@ export function initIndicators(ctx: Ctx) {
     if(inst.def.pane !== 'sub') { box.classList.add('on-hover'); inst.row.tabIndex = 0 }   // QA round 2: no aria-label, so the row's own name and value are read
   }
   /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
-     kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
-  const keyInk = (inst: any, k: string, i: number | null) => { if(k === 'dot') return inst.parts.some(pt => pt.o.dotFrom) ? DOT_KEY : null; const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
+     kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words], `dot` for the dots past the bars, `word` for words without a colour; the setting `legend` or the × puts it away -> the room it takes, px */
+  const keyInk = (inst: any, k: string, i: number | null) => { if(k === 'word') return 'none;width:0;margin-right:-4px'; if(k === 'dot') return inst.parts.some(pt => pt.o.dotFrom) ? DOT_KEY : null; const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
     return o.contrast ? alpha(i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0], o.alpha ?? 1) : i !== null && o.palette ? palInk(s, o, i) : s.color };
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
     const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params, inst.raw).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
@@ -1259,7 +1260,7 @@ export function initIndicators(ctx: Ctx) {
     const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
     if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
     const room = placeKeys(inst, er, sr, axis), low = room ? Math.min(.45, Math.max(.06, room / er.height)) : .06;
-    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow') || !!inst.parts?.some((pt: any) => pt.dots) /* a dot past a bar's end is never behind the words (EXEC UD1172) */,
+    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow') || !!inst.parts?.some((pt: any) => pt.dots || pt.words) /* what stands past a bar's end is never behind the words (EXEC UD1172) */,
       boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
       strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
     if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01 || Math.abs((inst.lowMargin ?? .06) - low) > .01) { inst.topMargin = want; inst.lowMargin = low; const k = inst.series.getPane().paneIndex();
@@ -1524,7 +1525,7 @@ export function initIndicators(ctx: Ctx) {
          data. Sending the data (setData of every bar) is the cost of a recompute; the numbers themselves (inst.disp, above,
          which the legend reads) are cheap and stay current, so the legend never shows an old value. Every path that shows
          it again (eye, unfold, the output's switch, a setting) runs refresh, which sends the data then. */
-      if(!vis) { [pt.series, pt.series2].filter(Boolean).forEach(se => setOptions(se, { visible:false })); return }
+      if(!vis) { [pt.series, pt.series2].filter(Boolean).forEach(se => setOptions(se, { visible:false })); pt.words?.set(null); return }
       if(pt.kind === 'hist' && pt.o.quad) {
         /* EXEC-DQ-SIZE (FL49): the quadrant's colour, the bar as tall as |Foreign| + |Domestic| */
         const size = (inst.raw && inst.raw[pt.o.size]) || [];
@@ -1548,6 +1549,7 @@ export function initIndicators(ctx: Ctx) {
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         setOptions(pt.series, { visible:vis });
         if(pt.o.dotFrom) { if(!pt.dots) pt.series.attachPrimitive(pt.dots = new BarDots()); pt.dots.set({ v:a, on:inst.disp[pt.o.dotFrom] || [], color:alpha(DOT_INK, op), visible:vis }) }
+        if(pt.o.words) { if(!pt.words) pt.series.attachPrimitive(pt.words = new BarWords()); pt.words.set({ v:pt.o.mirror ? a.map(v => v === null ? null : -v) : a, of:(i: number) => inst.def.wordOf(inst.disp, i, p), run:inst.disp.day }) }
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
            change a cell's shade); at least a faint cell for a value of 1 */
@@ -3199,7 +3201,7 @@ export function initIndicators(ctx: Ctx) {
     const band = !futures && i.def.ownBand?.(i.params) || null, same = band && i.params.ref === 'sd' && Number(i.params.ref_sd) === band.ref_sd && Number(i.params.ref_sd_len) === band.ref_sd_len;
     const bandTests = band && !same ? REF_TESTS.map(t => ({ k:`value_${t}`, id:`band_${t}`, label:refTestWords(`value_${t}`, band), band })) : [];
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
-    const kept = share ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
+    const kept = futures ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
     return [...outs, ...tests, ...bandTests].map((o: any) => ({ key:`${list.indexOf(i)}:${o.id ?? o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },

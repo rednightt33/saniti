@@ -37,7 +37,7 @@ describe('the indicators of a perpetual contract', () => {
     expect(drawn('dv_open_interest', { show:'Level', ref:'Percentile' })).toEqual(['oi', 'up', 'lo']); expect(drawn('dv_open_interest', { show:'Level', ref:'Average' })).toEqual(['oi', 'up']);
 /* every figure in both forms, whatever Show says (the user 2026-12-27) */
     const shape = (key: string, p: any) => def(key).outsOf({ ref:'Off', ...p }).filter((o: any) => o.r !== 'state').map((o: any) => o.r);
-    for (const r of own.filter(x => x.zone === 'panel' && !/^dv_(inventory|exhaustion|breakout)$/.test(x.key))) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
+    for (const r of own.filter(x => x.zone === 'panel' && !/^dv_(inventory|exhaustion|breakout)$/.test(x.key))) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) { if (show === 'Flow and %') continue;       // tests/lab/absorption_flow.test.ts
       const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' || show === 'Value (USDT)' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(r.key === 'dv_oi_flow' ? 4 : r.key === 'dv_strength' ? (plot === 'Line' ? 2 : 4) : /liquidations|ls_top|absorption/.test(r.key) || r.key === 'dv_trap' && show === 'USDT' ? 2 : show === 'Value (USDT)' ? 3 /* and their net, a line (UD1172) */ : 1) }
     expect(own.map(r => r.params.find((q: any) => q.k === 'plot')?.def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line', 'Histogram', 'Histogram', undefined, ...Array(4).fill('Histogram'), undefined, undefined, undefined, undefined, undefined, undefined]);
     expect(drawn('dv_bubbles', {})).toEqual(['held']);
@@ -87,10 +87,10 @@ describe('the indicators of a perpetual contract', () => {
       expect(r.params.at(-1)).toMatchObject({ k:'legend', def:'Show', opts:['Show', 'Hide'] });
       for (const show of all('show')) for (const plot of all('plot')) for (const ref of all('ref')) { const p = { show, plot, ref }, keys = def.keys(p), outs = def.outsOf(p), at = `${r.id} ${show} ${plot} ${ref}`;
         expect(keys.length, at).toBeGreaterThan(0);
-        for (const [k, i, text] of keys) { const o = outs.find((x: any) => x.k === k); expect(o, `${at} ${k}`).toBeTruthy(); expect(o.mute, at).toBeFalsy(); expect(text.trim() && !/undefined/.test(text), `${at}: ${text}`).toBeTruthy(); if (i !== null) expect(o.palette?.[i], `${at} ${text}`).toBeTruthy(); else expect(o.palette, `${at} ${text}: one colour`).toBeUndefined() }
+        for (const [k, i, text] of keys) { if (k === 'word') { expect([show, i, text]).toEqual(['Flow and %', null, 'Atas beli, bawah jual']); continue }       /* words alone */ const o = outs.find((x: any) => x.k === k); expect(o, `${at} ${k}`).toBeTruthy(); expect(o.mute, at).toBeFalsy(); expect(text.trim() && !/undefined/.test(text), `${at}: ${text}`).toBeTruthy(); if (i !== null) expect(o.palette?.[i], `${at} ${text}`).toBeTruthy(); else expect(o.palette, `${at} ${text}: one colour`).toBeUndefined() }
         for (const o of outs.filter((x: any) => x.r === 'histogram' && x.base === undefined /* a row of Exhaustion is named on the axis */)) expect(keys.some(([k]: any) => k === o.k || r.key === 'dv_oi_flow' && ref !== 'Off' && k === o.k.replace('close', 'open') /* one colour for both, the words say above and below */), `${at}: ${o.k} is named`).toBe(true) } }
     const keys = (key: string, p: any) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api).keys(p).map((x: any) => x[2]);
-    expect(keys('dv_absorption', { plot:'Histogram' })).toEqual(['Jual besar ditahan pembeli', 'Jual, sebagian ditahan', 'Beli besar ditahan penjual', 'Beli, sebagian ditahan']); expect(keys('dv_strength', { plot:'Histogram' })).toEqual(['Futures HAKA', 'Spot HAKA', 'Futures HAKI', 'Spot HAKI']);
+    expect(keys('dv_absorption', { plot:'Histogram' })).toEqual(['Beli besar ditahan penjual', 'Beli, sebagian ditahan', 'Jual besar ditahan pembeli', 'Jual, sebagian ditahan']); expect(keys('dv_strength', { plot:'Histogram' })).toEqual(['Futures HAKA', 'Spot HAKA', 'Futures HAKI', 'Spot HAKI']);
   });
   it('a candle whose reference line has not begun is never called usual (check round 2026-12-30, A3-1-F1)', () => {
     const n = 6, raw = { short:[1, 2, 3, 4, 5, 6], long:[-1, -2, -3, -4, -5, -6], up:[null, null, null, 9, 9, 9], lo:[null, null, null, -9, -9, -9] }, p = { plot:'Histogram', ref:'Percentile', ref_len:300, unit:'USDT' };
@@ -121,7 +121,7 @@ describe('the indicators of a perpetual contract', () => {
   });
   it('green is the longs and the buyers, red the shorts and the sellers, in every pane', () => {
     const side = (l: string) => /^(Long|Buy(?!ing|er exh)|Selling absorbed|Seller exhaustion|Futures HAKA|Spot HAKA)/.test(l) ? 'g' : /^(Short|Sell(?!ing|er exh)|Buying absorbed|Buyer exhaustion|Futures HAKI|Spot HAKI)/.test(l) ? 'r' : null, GREEN = ['#089981', '#a5d8cf', '#62bfae'], RED = ['#f23645', '#f8b4ba', '#f78a94'];
-    for (const r of own.filter(x => !/dv_(cvd|open_interest|funding|long_short|short_interest|ls_|breakout)/.test(x.key))) for (const o of r.outs.filter((x: any) => x.r === 'histogram' && !(x.palette?.length >= 4) && x.base === undefined)) expect(o.colors.every((c: string) => (side(o.label) === 'g' ? GREEN : RED).includes(c)), `${r.id} ${o.label}`).toBe(true);
+    for (const r of own.filter(x => !/dv_(cvd|open_interest|funding|long_short|short_interest|ls_|breakout)/.test(x.key))) for (const o of r.outs.filter((x: any) => x.r === 'histogram' && !(x.palette?.length >= 4) && x.base === undefined && x.k !== 'flow' /* all of it, in grey */)) expect(o.colors.every((c: string) => (side(o.label) === 'g' ? GREEN : RED).includes(c)), `${r.id} ${o.label}`).toBe(true);
   });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };

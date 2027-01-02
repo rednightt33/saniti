@@ -1,7 +1,7 @@
 /* EXEC-COIN-ALERTS (the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures"): what an alert can read of a coin's futures indicators, one list for the
    Terminal's alert window and the alert worker, so that neither offers what the other refuses. An output is made from the figures the pane draws (formulas.ts): a size that is drawn below zero is told as the
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
-import { BANDS, lineOver, trapDays, PUBLISHED_DAYS } from './formulas';
+import { BANDS, flowView, lineOver, trapDays, PUBLISHED_DAYS } from './formulas';
 import { viewOf } from '../../../data/flowViews';
 import { asked, markOf } from './exhaustion';
 import { BREAK_ON, endedAt, retestAt } from './breakout';
@@ -39,6 +39,11 @@ const ABOVE_ZERO = new Set(['oi', 'buyers', 'ls', 'pct', 'buy', 'sell', 'share',
 const value = (k: string, label: string, unit: string, from: (o: O, p: P) => Col, when?: (p: P) => boolean): AlertOut => ({ k, label, unit, kind:'value', from, ...(when ? { when } : {}), ...(ABOVE_ZERO.has(k) ? { pos:true as const } : {}) });
 
 const ITSELF: Height = [1, 0], BELOW: Height = [-1, 0], MIDDLE: Height = [1, -50], nowhere = () => null, shown = (at: (p: P) => Height | null) => (x: AlertOut): AlertOut => ({ ...x, pane:at }), under = shown(() => BELOW), inRows = (p: P) => /^signs$/i.test(String(p.show));
+/** Absorption's two parts as they are drawn (EXEC UD1184): a flow sold below zero, one bought above it. With all of the flow beside them a line across the bars is no line of the part alone */
+const soldDown = shown(p => flowView(p) ? null : BELOW), boughtUp = shown(p => flowView(p) ? null : ITSELF);
+/** the settings `of` that the view drawn with `p` reads: all of the flow has no reference line, and one chosen for the other view is not taken into an alert unseen. Left out, not put to Off: an alert that stands keeps the one it has when
+    the chart is turned to that view */
+export const seenParams = (p: P, of: P = p): P => flowView(p) ? Object.fromEntries(Object.entries(of).filter(([k]) => !/^(?:ref|band)(?:_|$)/.test(k))) : of;
 const cvd: AlertOut[] = [value('delta', 'Taker buy minus sell', 'amount', o => o.delta, p => p.show !== 'Cumulative'), { ...value('cvd', 'CVD', 'amount', o => o.cvd, p => p.show === 'Cumulative'), running:true }, shown(nowhere)(value('buyers', 'Buyers, % of volume', '%', o => o.buyers, p => p.show !== 'Cumulative')), ...sides(p => p.show === 'Cumulative' ? 'cvd' : 'delta')];
 /* Taker Buy/Sell in its four views (EXEC UD1172): every figure in each of them; the line is the one the view reads, and in Imbalance and Net that is the net's own range */
 const inValue = (p: P) => viewOf(p.show) === 'value', inShare = (p: P) => viewOf(p.show) === 'share', ofNet = (p: P) => !inValue(p) && !inShare(p), range = (p: P) => p.ref === 'Standard deviation' ? 'normal range' : 'reference line';
@@ -112,14 +117,14 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
     beyond('long_beyond', 'Longs at a loss', 'trap_l', 'big_l', 'lo', trapSizes), beyond('short_beyond', 'Shorts at a loss', 'trap_s', 'big_s', 'up', trapSizes)],
   dv_taker_futures:taker, dv_taker_spot:taker,
   dv_strength:[value('fut', 'Futures', '×', o => o.fut), value('spot', 'Spot', '×', o => o.spot), beyond('up_beyond', 'HAKA', 'up_s', 'far_a', 'up'), beyond('dn_beyond', 'HAKI', 'dn_s', 'far_b', 'lo')],
-  dv_absorption:[value('took_l', 'Selling absorbed', 'USDT', o => o.took_l), under(value('took_s', 'Buying absorbed', 'USDT', o => size(o.took_s))), large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
+  dv_absorption:[soldDown(value('took_l', 'Selling absorbed', 'USDT', o => o.took_l)), boughtUp(value('took_s', 'Buying absorbed', 'USDT', o => size(o.took_s))), large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
   /* a mark on the price is one event for each time it comes; the state holds as long as the signs do */
   dv_exhaustion:tired(),
   dv_bubbles:[large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
   dv_breakout:breaks(p => asked(p, BREAK_ON)),
   FL901:ofDay(tired(counted(SIGN_SHARE_ON))),
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
-  FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), under(value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s)))]),
+  FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), soldDown(value('took_l', 'Selling absorbed', 'Rp', o => o.took_l)), boughtUp(value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s)))]),
   /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
   /* the net of a share's Trade Flow (lab/shares/net.ts, EXEC UD1172): the Screener's reading of it; the alert window has the net of Net Ratio itself */
   FL905:ofDay([{ k:'far_up', label:'Net bought, outside its normal range', unit:'flag', kind:'event', from:o => o.far_up }, { k:'far_dn', label:'Net sold, outside its normal range', unit:'flag', kind:'event', from:o => o.far_dn }, value('net', 'Net, bought minus sold', 'amount', o => o.net)]),
