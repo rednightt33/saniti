@@ -12,7 +12,7 @@ Each line of `CRITERIA.md`, which was committed before the install (`83da813e3`)
 | K6 | **Passed** | 130 figures on ten stocks on 2026-12-23, none missing; at most 380 ms a stock |
 | K7 | **Passed** | 70 lines (horizontal and trend, Taker Buy/Sell in its four views) on BTC, ETH, HYPE, CVX, RAY, LIT, XMR, three candles of 5 minutes (09:30 to 09:45 UTC): 86 rang and 124 stayed silent, all as the candle's own figures say. Half of them rang within 17 s of the close, the latest after 130 s |
 | K8 | **Passed** | highest 297 MB in the 30 minutes after the start, 306 MB the day before; 130 MB at rest |
-| K9 | **Passed for what ran; two checks were red for the records** | the push started `edge-bff` alone, `alert-worker` was pinned by hand. `Backend tests`: the red test of before (M2075) is green, and five rows of the re-check ledger were not written yet; `Record statuses`: headings of another session's work. Both are mended by the commit that holds this file |
+| K9 | **Passed for what ran; two checks were red for the records** | the push started `edge-bff` alone, `alert-worker` was pinned by hand. `Backend tests`: the red test of before (M2075) is green, and five rows of the re-check ledger were not written yet; written by the commit that holds this file. `Record statuses`: headings of another session's work, of which M2077 is left to that session's own record |
 
 **Not seen yet:** a Trade Flow or band alert of a share ringing by itself on a new day. The newest day with HAKA/HAKI is 2026-12-23; the rounds of 28, 29 and 30 December wait for the user's Stockbit token. The first reading after them is written here.
 
