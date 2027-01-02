@@ -42,7 +42,7 @@ export function inUnits(q: string, a0: Ask, cat: Cat, language: 'id' | 'en'): As
 
 type Figure = { i?: unknown; set?: string[] | null; broker?: string | null };
 /** the choice of an indicator that reads one broker by its code */
-const oneOf = (cat: Cat, x: Figure | null | undefined): { k: string; l: string; t: string } | null => { const i = cat.indicators.find(y => y.id === String(x?.i ?? '').trim()); for (const p of i?.p ?? []) { const o = p.o.find((o: any) => o.b); if (o) return { k: p.k, l: p.l, t: o.t } } return null };
+const oneOf = (cat: Cat, x: Figure | null | undefined): { k: string; l: string; t: string } | null => { const i = cat.indicators.find(y => y.id === String(x?.i ?? '').trim()); for (const p of i?.p ?? []) { const o = p.sum ? undefined : p.o.find((o: any) => o.b); if (o) return { k: p.k, l: p.l, t: o.t } } return null };
 const FEW = /^\s*(?:who|group)\s*=\s*(?:foreign|domestic)/i, CLIENTS = /^\s*clients\s*=\s*(?:foreign|domestic)/i;
 /** "Broker ZP-F" with "clients=Foreign" and no broker: whose clients they are said, and the broker left out. The question names one and only one, so it is that one */
 export function brokered(said: Said, q: string, S: Screener, cat: Cat): Said {

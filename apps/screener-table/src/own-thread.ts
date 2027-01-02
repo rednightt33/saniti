@@ -7,17 +7,16 @@ import { materialize, tradeDaysOf, type SnapshotDesc } from '../../screener-work
 import { brokerRowsOf } from '../../screener-worker/src/broker.ts';
 import { tickerCalc, type ResolvedSeries, type TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { BrokerRowsLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
-import { lotFactor, type LotStep } from '../../edge-bff/shared/price-basis.ts';
+import type { LotStep } from '../../edge-bff/shared/price-basis.ts';
 import { bindOwn, knownFrom, ownRef } from '../../edge-bff/shared/own-bar.ts';
 import type { StockDone } from './calc-thread.ts';
 import { barOf, compute, NEVER, type SeriesDef } from './calc.ts';
+import { onBasis } from './lots.ts';
 import { WITHIN } from './keys.ts';
 import { stockPath, stockWhole, writeStock } from './table.ts';
 
 export interface OwnInput { desc: SnapshotDesc; stocks: number[]; next: Int32Array; dir: string; series: SeriesDef[]; base: string; /** where the lots of a stock's broker rows change their basis (page-pnl.ts `lotSteps`) */ steps: Record<string, LotStep[]> }
 const { desc, stocks, next, dir, series, base, steps } = workerData as OwnInput, E = desc.data.evaluation_date, w = desc.data.broker_window, bound = series.map(bindOwn), wide = bound.reduce((n, b) => n + b.width, 0), classes = JSON.stringify(Object.entries(desc.brokerClasses ?? {}).sort());
-/** the rows with their lots in the shares of the published prices, as the chart and the alerts read them (ERRORS M1964: a rights issue of 5 % read as everybody at a loss) */
-function onBasis(r: BrokerRowsLike, at: readonly LotStep[] | undefined): BrokerRowsLike { if (!at?.length) return r; const f = lotFactor(at), F = r.dates.map(d => f(d)); return F.every(x => x === 1) ? r : { ...r, BL: Float64Array.from(r.BL as ArrayLike<number>, (x, k) => x * F[r.D[k]]), SL: Float64Array.from(r.SL as ArrayLike<number>, (x, k) => x * F[r.D[k]]) } as BrokerRowsLike }
 const put = (h: crypto.Hash, a: ArrayBufferView) => h.update(new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength));
 for (;;) {
   const k = Atomics.add(next, 0, 1); if (k >= stocks.length) break; const j = stocks[k], ticker = desc.tickers[j], t0 = performance.now(), b = materialize(desc, j), rows = w?.first ? onBasis(brokerRowsOf(desc.broker, j, w.first, w.last) as unknown as BrokerRowsLike, steps[ticker]) : undefined, trade = desc.trade?.dates.length ? tradeDaysOf(desc.trade, j) : undefined;

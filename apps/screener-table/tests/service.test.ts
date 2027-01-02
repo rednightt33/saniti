@@ -11,6 +11,7 @@ import { loadConfig } from '../src/config.ts';
 import { BLIND_MS, OWNER_BUDGET, createService, type Service } from '../src/server.ts';
 import { even } from '../src/calc.ts';
 import { Screener } from '../src/screen.ts';
+import { ANY_CANDLE, isPattern } from '../src/patterns.ts';
 import { lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { market } from './market.ts';
 import { KEY, envFor, startTerminal } from './terminal.ts';
@@ -130,7 +131,7 @@ test('a file that cannot be fetched is tried again twice; then the table is made
   const h = (await call('/health')).body; assert.equal(h.failures, 0, h.last_error); assert.deepEqual(S.screener()!.table.file.meta.unreadable.map((x: any) => x.file), ['mcap']); assert.equal((await call('/v1/screen', { conds: [{ id: 'a', i: 'cap', f: 'n1', op: 'gt', v: 0 }] })).body.match, 0); assert.ok((await call('/v1/meta')).body.waiting.includes('cap.n1'));
 });
 test('the page is given the list it draws from, and the answers name the table and the list they are of', async () => {
-  const c = (await call('/v1/catalog')).body, m = (await call('/v1/meta')).body, a = (await call('/v1/screen', { conds: [RSI] })).body; assert.equal(m.catalog, c.id); assert.equal(a.table, m.table); assert.deepEqual(c.indicators.filter((i: any) => i.g !== 'Chart patterns').map((i: any) => i.id), C.map((i: any) => i.id)); assert.deepEqual(m.timeframes, ['daily', '4h', '1h', '15m']); assert.ok(m.day_only.FL11);
+  const c = (await call('/v1/catalog')).body, m = (await call('/v1/meta')).body, a = (await call('/v1/screen', { conds: [RSI] })).body; assert.equal(m.catalog, c.id); assert.equal(a.table, m.table); const ids = new Set(C.map((i: any) => i.id)); assert.deepEqual(c.indicators.filter((i: any) => ids.has(i.id)).map((i: any) => i.id), C.map((i: any) => i.id)); /* what stands beside those of the file is what the service makes of the patterns, and nothing else: the loaders' line not before its card is approved (EXEC UD1175, server.ts PAGE) */ assert.deepEqual(c.indicators.filter((i: any) => !ids.has(i.id)).map((i: any) => i.id).filter((id: string) => !isPattern(id)), [ANY_CANDLE]); assert.deepEqual(m.timeframes, ['daily', '4h', '1h', '15m']); assert.ok(m.day_only.FL11);
   for (const i of c.indicators) { assert.ok(!('fix' in i) && i.f.every((f: any) => !('o' in f)), i.id); for (const p of i.p) for (const o of p.o) if (o.s) assert.ok(o.s.anchor || /month|week|year/i.test(o.t), `${i.id} ${o.t}`) } assert.ok(!/EXEC-|ERRORS M|\bUD\d/.test(JSON.stringify(c)));
 });
 test('a wrong request is refused in words that name the place and the way out', async () => {

@@ -12,6 +12,8 @@
 
    - the same whichever way a stretch is put together (screen.ts `given`): between two days, one less another, a change, on a past day.
 
+   - what brokers paid is told with the choices of the list alone: whose trades beside those, any other number of brokers or days, two days of its own and the loaders' line stay in EDGE (EXEC UD1175, the plan the user approved on 2027-01-02: "Konektor MCP tidak mendapat saringan ini").
+
    They are kept where the connector's form is read (said.ts readForm) and where its list is made (server.ts POST /v1/said/screen), not in what it is told to do. The AI Screener, which is EDGE's own page, is not under them: until 2027-01-01 the shortest stretch was held against it too, and "3 hari terakhir" of a broker was answered with 5 (EXEC UD1161; the user's limit was of the connector, 2026-12-28). */
 import { Refused, type Cond, type Screener } from './screen.ts';
 import { LEAST_DAYS, codesOf, lengthOf, settingsIn } from './sums.ts';
@@ -31,8 +33,14 @@ export function mayName(n: number, sessions: number): void {
 }
 const short = (S: Screener, c: Cond): boolean => daysTold(S, c) < LEAST_DAYS;
 const REST = `Take a window of ${LEAST_DAYS} days or more, or ask of one stock alone.`;
+/** a figure of what brokers paid with settings that are in no list: EDGE's own */
+export function inList(S: Screener, all: readonly (readonly [Cond, string])[]): void {
+  for (const [c, field] of all) for (const x of [c, ...(c.with ? [c.with.c] : [])]) { if (!S.pays(x.i) || !S.paidOf(x)) continue; const i = S.ind(x.i) as { n: string; made?: 1; p: { k: string; sum?: 1; o: { t: string; made?: 1 }[] }[] };
+    throw new Refused(`${field}.${i.made ? 'i' : 'set'}`, `${i.n} ${i.made ? 'is told in EDGE itself, by its AI Screener and its Screener, and not here. Take FL39 (Gap to buy price, recent days).' : `is told here with the choices of its list alone: ${i.p.filter(q => !q.sum).map(q => `${q.k}: ${q.o.filter(o => !o.made).map(o => o.t).join(' | ')}`).join('; ')}. Whose trades beside those, another number and the trades between two days are told in EDGE itself.`}`) }
+}
 /** every stretch of days a form asks a named broker over, two of them together included: no figure, condition or ranking of under LEAST_DAYS */
 export function stretches(S: Screener, all: readonly (readonly [Cond, string])[], alone: boolean, over?: 1): void {
+  inList(S, all);
   for (const [c, field] of all) for (const [x, at] of [[c, field], ...(c.with ? [[c.with.c, `${field}.${c.with.how}`]] : [])] as [Cond, string][]) if (x.br && x.dates && x.dates.sessions < LEAST_DAYS) { const d = x.dates; throw new Refused(`${at}.dates`, `${d.from} to ${d.to} is ${d.sessions} trading ${d.sessions === 1 ? 'day' : 'days'}. One broker is told over ${LEAST_DAYS} trading days or more: send from "${S.flows?.back(d.to, LEAST_DAYS) ?? d.from}" or earlier. Its days one by one are told for one stock at a time.`) }
   if (!over) S.given(all.map(([c, field]) => [c, `${field}.${c.with ? c.with.how : c.sh ? 'change' : 'set'}`] as const), alone);
 }
@@ -56,7 +64,7 @@ function between(S: Screener, all: readonly [Cond, string][], /** a table of gro
 }
 /** The list as the connector gets it: a named broker of few days in many stocks leaves names alone, at most so many, and none of its figures stands anywhere in the answer */
 export function cutOut<T extends { ask: Asked; answer: { rows: { t: string; adv?: number | null; cells: Record<string, any> }[]; rank?: any; ref?: any; avg?: any; [k: string]: any } }>(S: Screener, r: T): T & { brief?: { names: number; days: number; /** the conditions whose figures are left out */ of: string[] } } {
-  const a = r.ask; if (a.uni.only.length === 1) return r; const hide = [...a.conds.filter(c => short(S, c)).map(c => c.id), ...(a.rank && short(S, a.rank.c) ? ['rank'] : [])]; if (!hide.length) return r; const ranked = hide.includes('rank') || !!a.rank;
+  const a = r.ask; inList(S, [...a.conds, ...(a.rank ? [a.rank.c] : [])].map(c => [c, 'conditions'] as const)); if (a.uni.only.length === 1) return r; const hide = [...a.conds.filter(c => short(S, c)).map(c => c.id), ...(a.rank && short(S, a.rank.c) ? ['rank'] : [])]; if (!hide.length) return r; const ranked = hide.includes('rank') || !!a.rank;
   const bare = (x: Record<string, any> | undefined) => x && Object.fromEntries(Object.entries(x).filter(([k]) => !hide.includes(k))), rows = ranked ? r.answer.rows : [...r.answer.rows].sort((x, y) => (y.adv ?? 0) - (x.adv ?? 0));
   const cells = (x: Record<string, any>) => Object.fromEntries(Object.entries(x).map(([k, c]) => [k, hide.includes(k) ? { ok: c.ok, v: null, ago: null, na: 1 } : c])); const { rank, ref, avg, ...rest } = r.answer;
   return { ...r, answer: { ...rest, ...(rank && !hide.includes('rank') ? { rank } : {}), ...(ref ? { ref: bare(ref) } : {}), ...(avg ? { avg: bare(avg) } : {}), rows: rows.slice(0, NAMES).map(x => ({ ...x, cells: cells(x.cells) })) }, brief: { names: NAMES, days: LEAST_DAYS, of: hide } };

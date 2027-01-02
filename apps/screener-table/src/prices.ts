@@ -34,6 +34,8 @@ export async function updateBars(dir: string, sha256: string, read: () => Promis
   return { days: D, stocks: stocks.length, from: days[0], to: days[D - 1], mb: Math.round(stocks.length * FIELDS.length * D * 8 / 1e6) };
 }
 
+/** the places of a stock's candles cut to those after a long suspension, while that is not a year ago (restart.ts) */
+const since = (at: number[]): void => { for (let i = at.length - 1; i > 0 && at.length - i < RESTART_HORIZON; i--) if (at[i] - at[i - 1] - 1 > RESTART_GAP) { at.splice(0, i); break } };
 /** The kept bars as they are read. */
 export class Bars {
   private k: Kept; private fd: number; private place: Map<string, number>;
@@ -52,8 +54,13 @@ export class Bars {
       and past figures counted over it) */
   bars(t: string, to = this.k.days.length - 1, fresh = false): TickerBars {
     const D = this.k.days, all = new Float64Array(FIELDS.length * D.length).fill(NaN), s = this.place.get(t); if (s !== undefined) this.read(bytes(all), s * FIELDS.length * D.length * 8);
-    const at: number[] = []; for (let k = 0; k <= to; k++) if (Number.isFinite(all[HEAD.c * D.length + k])) at.push(k); if (fresh) for (let i = at.length - 1; i > 0 && at.length - i < RESTART_HORIZON; i--) if (at[i] - at[i - 1] - 1 > RESTART_GAP) { at.splice(0, i); break } const col = (f: Field) => at.map(k => { const y = all[HEAD[f] * D.length + k]; return Number.isFinite(y) ? y : null }), T = at.map(k => D[k]);
+    const at: number[] = []; for (let k = 0; k <= to; k++) if (Number.isFinite(all[HEAD.c * D.length + k])) at.push(k); if (fresh) since(at); const col = (f: Field) => at.map(k => { const y = all[HEAD[f] * D.length + k]; return Number.isFinite(y) ? y : null }), T = at.map(k => D[k]);
     return { ticker: t, dates: T, bars: { T, O: col('o'), H: col('h'), L: col('l'), C: col('c'), V: col('v') } } as unknown as TickerBars;
+  }
+  /** the newest candles of a stock up to a market day, their days and closes alone: at least `least` of them where it has as many, or all since market day `from`; those its figures count (`bars` with `fresh`). A figure of some days for every stock reads 1 MB so, and 70 MB by `bars` */
+  newest(t: string, to: number, least: number, from = Math.max(0, to + 1 - Math.ceil(least * 1.3) - 5)): { T: string[]; C: number[] } {
+    const D = this.k.days, s = this.place.get(t); if (s === undefined || to < 0) return { T: [], C: [] };
+    for (;; from = Math.max(0, to + 1 - 3 * (to + 1 - from))) { const c = new Float64Array(to + 1 - from); this.read(bytes(c), ((s * FIELDS.length + HEAD.c) * D.length + from) * 8); const at: number[] = []; for (let k = 0; k < c.length; k++) if (Number.isFinite(c[k])) at.push(k); const n = at.length; since(at); if (from && n < least && at.length === n) continue; return { T: at.map(k => D[from + k]), C: at.map(k => c[k]) } }
   }
   /** how many bars a stock has before the first one its figures count (`fresh`): its age is all of them, for one back from a suspension is no new listing (ERRORS M1625) */
   older(t: string): number { const c = this.column(t, 'c'); let after = 0, last = -1; for (let k = c.length - 1; k >= 0; k--) { if (!Number.isFinite(c[k])) continue; if (last >= 0 && last - k - 1 > RESTART_GAP && after < RESTART_HORIZON) { let n = 0; for (let j = 0; j <= k; j++) n += +Number.isFinite(c[j]); return n } after++; last = k } return 0 }

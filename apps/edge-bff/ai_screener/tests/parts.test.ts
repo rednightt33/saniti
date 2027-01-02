@@ -1,0 +1,13 @@
+/* The menu of a chip (src/parts.ts, EXEC UD1174): each row with its choices and the number of one's own, the stocks and lists by their names, and a number as people type it. What it does on the page is in tests/test_ai_screener_browser.py; what stands in it is the service's (apps/screener-table/tests/parts.test.ts). */
+import { describe, expect, it } from 'vitest';
+import { menuHtml, typedNumber } from '../src/parts.ts';
+const plain = (h: string) => h.replace(/<button[^>]*aria-label[^>]*>.*?<\/button>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'), none = () => null;
+describe('the menu of a chip', () => {
+  it('a row for each setting, the one that stands marked, and a field where any number may stand', () => {
+    const h = menuHtml({ title: 'RSI <14>', rows: [{ k: 'op', t: 'Side', xs: [{ t: 'Above', to: 'gt' }, { t: 'Below', to: 'lt', on: 1 }], now: 'below' }, { k: 'v', t: 'Value', xs: [], any: { v: -2.5, u: '%' }, end: { v: 40 }, now: '' }, { k: 'p.period', t: 'Length', xs: [{ t: '7', to: 0 }, { t: '14', to: 1 }], any: { v: 10 }, now: '' }, { k: 'p.window', t: 'Days', xs: [{ t: '5', to: 0, on: 1 }], any: { v: null }, now: '' }] }, none);
+    expect(plain(h)).toBe('|RSI &lt;14&gt;|Side|Above|Below|Value|and|%|Length|7|14|Days|5|Updates instantly. No AI, no cost.|'); expect(h.match(/aria-pressed="true" class="on"/g)).toHaveLength(2); expect(h).toMatch(/data-r="1" value="−2.5" aria-label="Value"/); expect(h).toMatch(/data-r="1" data-e value="40"/); expect(h).toMatch(/data-r="2" value="10" placeholder="Other" aria-label="Length: another number" class="on"/); expect(h).toMatch(/data-r="3" value="" placeholder="Other"/) });
+  it('which stocks: the whole market, each stock with its logo and its short name, each list with its kind, and a field to add one', () => {
+    const h = menuHtml({ title: 'Which stocks', rows: [], which: [{ k: 'only', v: 'BBRI', t: 'BBRI', name: 'PT Bank Rakyat Indonesia (Persero) Tbk Class B' }, { k: 'sec', v: 'Energy', t: 'Energy' }, { k: 'not.idx', v: 'LQ45', t: 'LQ45', not: 1 }] }, t => `/logo/${t}`);
+    expect(plain(h)).toBe('|Which stocks|Whole market|BB|BBRI|Bank Rakyat Indonesia|Energy|Sector|Not LQ45|Index|Updates instantly. No AI, no cost.|'); expect(h).toContain('src="/logo/BBRI"'); expect(h.match(/data-w="\d"/g)).toEqual(['data-w="0"', 'data-w="1"', 'data-w="2"']); expect(h).toContain('placeholder="Add a stock, sector or index"') });
+  it('a number as it is typed', () => { expect(['45', '45,5', ' −3 ', '-3', 'Rp 5', '2%', '13 days', '1.5×', ''].map(typedNumber)).toEqual([45, 45.5, -3, -3, 5, 2, 13, 1.5, null]); for (const t of ['x', '1.2.3', '5 apples', '--1']) expect(typedNumber(t)).toBeNaN() });
+});

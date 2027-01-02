@@ -20,7 +20,7 @@ import type { StockDone } from './calc-thread.ts';
 import { bindOwn } from '../../edge-bff/shared/own-bar.ts';
 import { ownDefs } from './own.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
-import { lotSteps } from './page-pnl.ts';
+import { lotSteps, openActions, settled } from './page-pnl.ts';
 import { DAY_ONLY, PAGES, pageBeside, pageInds, pageSeries } from './pages.ts';
 import { pastSeries } from './past.ts';
 import { withPast } from './with-past.ts';
@@ -77,7 +77,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
     const w = new Worker(url, { workerData: { desc, stocks, next, dir: o.dir, ...more }, ...(o.thread ? { execArgv: o.thread.execArgv } : {}) }); let ended = false;
     w.on('message', (m: any) => { if (m.type === 'end') { ended = true; rss = Math.max(rss, m.rss) } else for (const d of m.done as StockDone[]) done.set(`${d.group} ${d.ticker}`, d) }); w.on('error', e => { Atomics.store(next, 0, stocks.length); no(e) }); w.on('exit', c => ended ? ok() : no(new Error(`a calculation thread ended early (code ${c})`)));
   })));
-  await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine(), steps: lotSteps(docs.pages as never) }); groups.push('own');
+  const steps = lotSteps(docs.pages as never), waits = undecided(desc.flowBasis, settled(docs.pages as never), openActions(docs.pages as never)); await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames, steps }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine(), steps }); groups.push('own');
   const all = [...done.values()], sum = (f: (d: StockDone) => number) => all.reduce((a, d) => a + f(d), 0), per = Object.fromEntries(groups.map(g => { const x = all.filter(d => d.group === g), n = x.filter(d => !d.reused); return [g, { computed: n.length, kept: x.length - n.length, ms_a_stock: n.length ? Math.round(n.reduce((a, d) => a + d.ms, 0) / n.length) : 0 }] })); lap('calculate');
 
   // a file that could not be had is not held: the next round asks for it again
@@ -98,7 +98,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const calendar = calendarOf(desc, rows.map(r => at.get(r.ticker)!), series, t => done.get(`flow ${t}`)?.last ?? null, t => done.get(`own ${t}`)?.last ?? null, own1s.series);
   const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
     engine, same: { ...same, ...own1s.same }, day: { ...day, ...own1s.day, ...Object.fromEntries(pageInds(readCatalog()).map(i => [i.id, DAY_ONLY])) }, frames: Object.fromEntries(short.map(x => [x.tf, infoOf(x.view.desc)])), published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: base.data.broker_window?.first ?? null, broker_days: base.data.broker_window?.sessions ?? 0, past_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, evaluation_date: E,
-    ...calendar.meta, ...beside.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), /* a key of its own: its `last` is a day, the row's is the price (ERRORS M1486) */ cal: calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: basisSince(desc.flowBasis, base.data.broker_window?.first), lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+    ...calendar.meta, ...beside.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), /* a key of its own: its `last` is a day, the row's is the price (ERRORS M1486) */ cal: calendar.rows[k] })), settings: settingsOf(readCatalog()), lot_steps: steps, lots_open: waits, basis: basisSince(waits, base.data.broker_window?.first), lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
   fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
   writeCurrent(o.dir, { id, files: { ...files, engine, rows: ROWS }, published_at: state.finished_at, bytes, stocks: rows.length });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
@@ -109,6 +109,8 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   log('info', 'table', { id, engine, previous: held?.id ?? null, stocks: rows.length, series: Object.keys(T.index).length, figures: T.figures, mb: Math.round(bytes / 1e6), seconds, groups: per, thread_seconds: Math.round(sum(d => d.ms) / 1000), rss_mb: Math.round(Math.max(rss, process.memoryUsage().rss) / 1e6), waiting: Object.keys(refused).length, empty: empty.length, unreadable: stats.unusable, broker_days: table.meta.broker_days });
   return { id, file, left_out: docs.unreadable.filter(u => u.later).length, seconds, series: Object.keys(T.index).length, figures: T.figures, bytes };
 }
+/** The corporate actions whose lots are not decided yet, and those the publisher decided nothing of: across them a lot is not one thing. Across a decided one they are counted in the shares of now (lots.ts). A stock's lots may change a few sessions beside its ex date (`basis_step`), so a decision holds for the days around it */
+const undecided = (all: Record<string, string[]> | undefined, decided: Record<string, string[]>, open: Record<string, { ex: string }[]> | undefined): Record<string, string[]> => { const near = (x: string, y: string) => Math.abs(Date.parse(x) - Date.parse(y)) <= 10 * 864e5, out: Record<string, string[]> = {}; for (const t of new Set([...Object.keys(all ?? {}), ...Object.keys(open ?? {})])) { const xs = [...new Set([...(all?.[t] ?? []).filter(d => !decided[t]?.some(e => near(d, e))), ...(open?.[t] ?? []).map(x => x.ex)])].sort(); if (xs.length) out[t] = xs } return out };
 /** the days a stock's broker lots change their basis, those inside the window every figure reads */
 const basisSince = (all: Record<string, string[]> | undefined, first: string | null | undefined): Record<string, string[]> => Object.fromEntries(Object.entries(all ?? {}).flatMap(([t, ds]) => { const x = ds.filter(d => !first || d > first); return x.length ? [[t, x]] : [] }));
 /** The days the kept figures are of (screen.ts `dayOf`): the market's, the newest first, and of a stock whose own bars are other days their places among them. A figure of broker or trade data is
