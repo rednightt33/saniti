@@ -7,3 +7,5 @@
 /* in the boxes over the list a state stands on the box's own ground */
 .ph :is(.l1,.l2,.l3){padding:0;background:none!important;font-size:12.5px}.ph .l4{display:inline-flex;gap:5px;font-size:12.5px}.ph .l4 b{font-size:inherit}.ph .l5{padding:0;background:none!important;border:0;color:var(--text)!important;font-size:12.5px;gap:7px}.ph .l5 i{display:block;width:12px;height:12px;border-radius:3px;box-sizing:border-box}.ph .l5.u.strong i{background:#087f5b}.ph .l5.d.strong i{background:#d62839}.ph .l5.u.plain i{background:color-mix(in srgb,var(--up,#089981) 30%,transparent)}.ph .l5.d.plain i{background:color-mix(in srgb,var(--down,#f23645) 28%,transparent)}.ph .l5.u.back i{border:1px dashed var(--green,#087f5b)}.ph .l5.d.back i{border:1px dashed var(--red,#d62839)}
 .fx-h .l4{display:inline-flex;gap:5px;font-size:12.5px}
+/* the trade flow in the same two words */
+.l4.tw{grid-template-columns:86px auto}.ph .l4.tw,.fx-h .l4.tw{display:inline-flex;gap:5px}.l4.tw.back span{color:var(--text-2)}

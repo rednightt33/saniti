@@ -18,3 +18,10 @@
 @container (min-width:370px){.fx-t .nm{display:inline-block;max-width:104px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.fx-t th,.fx-t .sub td{font-size:11px}.fx-t td{height:26px}.fx-say{font-size:12.5px}}
 @container (min-width:440px){.ho{display:inline-block}}
 @container (max-width:286px){.fx-per small{display:none}}
+/* the two flows one under the other, each with its name; the trade flow's colours are the indicator's own (flowViews.ts MONEY_INKS) */
+.fx{--m0:#c2e5df;--m1:#73c6b9;--m2:#089981;--m3:#fccdd2;--m4:#f9909b;--m5:#f23645}html.dark .fx,html.dark .tbl{--m0:#1d4a43;--m1:#14756a;--m2:#16b89c;--m3:#5a2a31;--m4:#a63a47;--m5:#ff5a67}.tbl{--m0:#c2e5df;--m1:#73c6b9;--m2:#089981;--m3:#fccdd2;--m4:#f9909b;--m5:#f23645}
+.fx-sec+.fx-sec{margin-top:11px;padding-top:9px;border-top:1px solid var(--border)}.fx-sh{display:flex;align-items:center;justify-content:space-between;min-height:20px;margin-bottom:2px}.fx-sh b{font-size:12.5px;font-weight:600}.fx-sh small{color:var(--text-3);font-size:11px}.fx-sh .seg{margin:0}
+.fx-c .m0{fill:var(--m0)}.fx-c .m1{fill:var(--m1)}.fx-c .m2{fill:var(--m2)}.fx-c .m3{fill:var(--m3)}.fx-c .m4{fill:var(--m4)}.fx-c .m5{fill:var(--m5)}.fx-c .dt{fill:var(--text)}
+.un{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--text);vertical-align:middle}.l4.tw+.un{margin-left:8px}.fx-h .l4.tw+.un{margin-left:-1px}
+.fx-lg{display:flex;justify-content:space-between;gap:8px;margin:4px 0 0!important;color:var(--text-3);font-size:10.5px}.fx-lg span{display:inline-flex;align-items:center;gap:5px}.fx-lg i:not(.un){width:8px;height:8px;border-radius:2px;margin-right:-3px}.fx-lg i.m0{background:var(--m0);margin-right:0!important}.fx-lg i.m1{background:var(--m1)}.fx-lg i.m2{background:var(--m2)}
+.fx-3{display:flex;justify-content:space-between;gap:8px;margin:7px 0 0;padding-top:7px;border-top:1px solid var(--border)}.fx-3 dt{color:var(--text-2);font-size:10.5px;font-weight:600}.fx-3 dd{margin:2px 0 0;font-size:12px}.fx-3 div:last-child{text-align:right}

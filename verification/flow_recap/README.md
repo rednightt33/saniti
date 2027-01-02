@@ -7,13 +7,16 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 |---|---|
 | `mockup_v1.html` | every screen in one file: the Terminal with the card in Broker activity (A) or behind an icon of its own (B), the page of all stocks, on a phone, the AI Screener's answers, what the card says where an answer is not there |
 | `mockup_v2.html` | after the user's words on v1: the Terminal by B alone, for shares alone; a chosen box without a line, in the soft shadow; five more ways to show the state (`src/looks.js`), each on every screen |
-| `mockup_v3.html` | **the one agreed**: the fourth way, two words (the user: "4"). The build is held against this one |
+| `mockup_v3.html` | the one agreed for the money flow: the fourth way, two words (the user: "4") |
+| `mockup_v4.html` | **with Trade flow** (the user, 2027-01-03: "Boleh sekalian nggak buat bagian untuk trade flow? [...] Kita buat separate page dan taruh di flow recap juga kotak merah"): a part of its own under the brokers in the Terminal's panel, and a page of its own of all stocks. Waits for the user's word; then the build is held against it |
 | `src/gen.js` | 64 stocks, 14 brokers, 300 days, all made up from a seed, and the rules: the six states of the money flow (`phase`) and the three answers since a day (`recap`). One file for every screen |
+| `src/rules.ts` | the Terminal's own functions of Trade Flow · Net Ratio, bundled by `build.mjs`: the mockup works nothing of it out by a rule of its own |
+| `src/page.js`, `page.html`, `trade.html` | the two pages of all stocks, one code |
 | `src/card.js`, `card.css` | the card. `{...}` in its texts is a place the program fills: figures and broker names are never written by the AI |
 | `src/freeze.mjs`, `src/ai.mjs` | the real Terminal and the real AI Screener opened offline on these stocks and written down as HTML |
 | `src/check.mjs` | the mockup used as a person would; its figures counted again from the trades, another way |
 
-Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v3.html && node src/check.mjs mockup_v3.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
+Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v4.html && node src/check.mjs mockup_v4.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
 
 ## The rules, and what they give on the real trades (160 broker days to 2026-12-23)
 
@@ -24,6 +27,14 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 - **Who has left stands in a line of its own.** Of the three largest by net buying 3% hold less than half of their most, for whoever sells falls off that list; of the three that held most at some time it is 20% (864 each).
 - One pass over every stock took 1.3 s for three periods, so the figures need no AI.
 
+## Trade flow (v4)
+
+- **The indicator** is the Terminal's FL58, Trade Flow · Net Ratio, view Imbalance (EXEC UD1172): aggressive buys less aggressive sells in % of both; the colour's strength is the money against the stock's own last 100 days (large: the top 20%, usual: the upper half, small: the lower half); a dot where the net is more than 2 standard deviations from its average of the 100 days before. It tells who is in more of a hurry and never who they are.
+- **Read on the beta over 5 days, data to 2026-12-23, of the 92 stocks that trade Rp 10B a day or more** (the connector's `screen`, FL58, FL905 and FL34): buyers ahead 25, sellers ahead 67; within 5% of even 22; outside the normal range 4; on the side of the money flow (over the same 5 days) 42, on the other side 50, of which 37 with institutions ahead of retail and sellers in more of a hurry.
+- **So** a stock stands in one of six by who is ahead and how much money, and the dot is a mark beside it, for a group of 4 in 92 tells little; and the card says in words whether the money flow points the same way, for two parts that disagree more often than not would read as a mistake. Under 5% the sentence says "Almost even".
+- **5 days** unless another is chosen, as in the user's picture. The Terminal opens the indicator at 1 day, so the card always names its days.
+- Changed of v3 on the way: both parts bear their name ("Money flow", "Trade flow"); a broker among the three largest buyers that has sold more than half of it stands in the card once, no longer a second time under "Bought a lot, sold more than half since" (RX in KLBF); the five other ways of v2 and v3 are gone from the file.
+
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2027-01-03 by the author
 
 | Line | Result |
@@ -32,3 +43,7 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 | KS-40 equal gaps, KS-03 whole rows, KS-08 nothing sideways | pass at 1440, 1366, 1280, 1152 and dark (`check.mjs`) |
 | One stock the same everywhere | pass: Terminal A and B, page, phone, AI answer, and a count by hand over 3 months, 6 months and a day of one's own |
 | KS-15 and on (real figures, server, accounts) | not applicable to a mockup |
+| v4: trade flow counted again by hand (sums, the place of the money by sorting, the range by its definition) | pass: 64 stocks over 1, 5, 10 and 20 days; its bars in the indicator's colours and its dots, bar by bar |
+| v4: the same in the Terminal, on both pages and on a phone; boxes, rows and "Unusual only" over each of the four spans | pass |
+| v4: the Terminal at 1440 x 900, the size of the user's picture | both flows whole, nothing to scroll; on a lower screen the panel scrolls |
+| v4: the probe on both pages at 1536, 1440, 1366, 1280, 1152, 390, 360 and dark, the Terminal's card, the special cases | 0 failing |

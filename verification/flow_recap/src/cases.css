@@ -1,2 +1,2 @@
-.cs{display:grid;grid-template-columns:repeat(3,320px);gap:28px;justify-content:center;padding:28px 24px}.cs h2{margin:0;font-size:15px;font-weight:600}.cs section>p{margin:5px 0 12px;min-height:58px;color:var(--text-2);font-size:12.5px;line-height:1.5}.cs .card{padding:14px 16px}
-@media (max-width:1040px){.cs{grid-template-columns:minmax(0,340px)}.cs section>p{min-height:0}}
+.cs{display:grid;grid-template-columns:repeat(4,320px);gap:28px;justify-content:center;padding:28px 24px}.cs>section>h2{margin:0;font-size:15px;font-weight:600}.cs>section>p{margin:5px 0 12px;min-height:76px;color:var(--text-2);font-size:12.5px;line-height:1.5}.cs .card{padding:14px 16px}
+@media (max-width:1420px){.cs{grid-template-columns:repeat(2,320px)}}@media (max-width:760px){.cs{grid-template-columns:minmax(0,340px)}.cs>section>p{min-height:0}}

@@ -87,4 +87,5 @@ Criteria: `CRITERIA_UD1175_3.md`, written before it and not changed. Engine `scr
 | K8, R3 the connector | 13 of 13 at once | the same | 13 of 13 at once | PASS | the calls |
 | R7 no new error | none | none | none, no answer of 400 or more in the service's log | PASS | Railway's log |
 | T1 the engine sleeps | never | 15 minutes after the last question at the most | last used 16:56:54 UTC, stopped 17:08:31: 11.6 minutes | PASS | Railway's log, status SLEEPING |
-| T2 it wakes, T3 a new table, T4 a night, T5 a day without a false alarm | - | as written | not yet measured: the test runner was in use by another job | OPEN | - |
+| T2 it wakes, three times | - | as written | the first answer after 4.15 s and 4.17 s, no table worked out again, the same 450 stocks; the third time waits for the engine's sleep (my own questions through the connector woke it) | 2 of 3 PASS, OPEN | the test runner's log, 2027-01-02 17:36 and 17:52 UTC |
+| T3 a new table, T4 a night, T5 a day without a false alarm | - | as written | not yet measured | OPEN | - |
