@@ -41,16 +41,19 @@ export function setupView(r: Row, symbol: string, dec: number, g: Grid, a: Chart
   if (r.tf) { const k = ({ '5m': 1, '15m': 3, '1h': 12, '4h': 48, '1D': 288 } as Record<string, number>)[r.tf] ?? 12; V.home = [V.now - 96 * k, V.now + 26 * k] } else if (r.order === 'together') V.home = [V.now - 300, V.now + 90];
   V.levels = L; return V;
 }
+/** the levels of a trade as they stand in its chart, and as they would stand with others */
 export function tradeView(t: Trade, symbol: string, name: string, dec: number, g: Grid, a: ChartAnswer): View {
   const V = base(`trade${t.id}`, `${symbol}, 5-minute candles, the ${name} trade`, dec, g, a, t.facts), t0 = g.bars.t[0], ix = (s: number) => (s - t0) / STEP, now = V.now;
   if (t.status === 'skipped' || t.entry_t === null || t.entry === null || t.stop === null) {
     const i = Math.min(now, ix(t.signal_t)), a0 = Math.max((V.from ?? i - 110) - 24, i - 110); V.home = [a0, i + 70]; V.end = Math.min(now, i);
     if (t.skipped_for === 'stop_too_far') V.levels = [{ k: 'sl', v: t.close * (1 - (t.side === 'long' ? 1 : -1) * t.dist_pct / 100), lab: 'Stop too far', c: GREY }]; return V;
   }
-  const e0 = ix(t.entry_t), out = t.ended_t === null ? null : ix(t.ended_t) - 1, e = out ?? now, a0 = Math.max((V.from ?? e0 - 110) - 24, e0 - 110), pad = Math.max(30, (e - a0) * .3), at = (k: string, v: number, lab: string, c: string, dash?: string): Level => ({ k, v, lab, c, from: e0, ...(dash ? { dash } : {}) });
+  const e0 = ix(t.entry_t), out = t.ended_t === null ? null : ix(t.ended_t) - 1, e = out ?? now, a0 = Math.max((V.from ?? e0 - 110) - 24, e0 - 110), pad = Math.max(30, (e - a0) * .3), at = (k: string, v: number, lab: string, c: string, dash?: string, grip?: Level['grip']): Level => ({ k, v, lab, c, from: e0, ...(dash ? { dash } : {}), ...(grip && out === null ? { grip } : {}) });
   V.panes = V.panes.map(p => p.dot === undefined ? p : { ...p, dot: true });         // each was active on the candle that bought
   V.home = [a0, e + pad]; V.end = e; V.zone = { e: e0, x: out ?? now + pad * .5, p: t.entry, sl: t.stop, tp: t.target };
-  V.levels = [at('en', t.entry, 'Entry', INK), at('sl', t.stop, 'Stop loss', RED), ...(t.target === null ? [] : [at('tp', t.target, 'Take profit', GRN)])];
+  // one that was moved by hand: where the rule has it stays as a thin line (UD1179)
+  const ruled = (v: number | null | undefined, now_: number | null, lab: string) => v === null || v === undefined || now_ !== null && num(v, dec) === num(now_, dec) ? [] : [at('r' + lab, v, lab, GREY, '1 4')];
+  V.levels = [at('en', t.entry, 'Entry', INK), at('sl', t.stop, 'Stop loss', RED, undefined, 'stop'), ...(t.target === null ? [] : [at('tp', t.target, 'Take profit', GRN, undefined, 'target')]), ...ruled(t.rule?.stop, t.stop, 'Rule stop'), ...ruled(t.rule?.target, t.target, 'Rule target')];
   if (out === null) { if (t.emergency !== null) V.levels.push(at('em', t.emergency, 'Emergency stop', GREY, '2 3')) }
   else V.marks.push({ i: out, n: '×', pane: -1, v: g.bars.h[Math.round(out)] ?? t.exit!, text: t.ended_by ? ENDS[t.ended_by] : '', c: (t.result_pct ?? 0) > 0 ? '--green' : '--red' });
   return V;

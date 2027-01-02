@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 341 item
+## Fitur baru menunggu cek pertama: 342 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -296,6 +296,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1177` | What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty) | `6462175cc`, `c968d2672` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1179` | The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted | `938feeaf3`, `81f3529a5` | branch |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -4673,9 +4674,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 341 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 342 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3272** |
+| **Total** | | **3273** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

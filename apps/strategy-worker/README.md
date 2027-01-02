@@ -55,6 +55,10 @@ The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and sh
 Its tab Stats needs its trades on past candles in `edge_bff.strategy_past`, one row for each strategy, version and coin: ADD and ADD_OWN write it themselves. `{"mode": "PAST", "dry": true}` counts every strategy on the table and prints it beside the figures the table shows; without `dry` it is written (`"setups": ["rp_1"]` for some). The asset-indicator-worker has to tell how a trade ended
 (`ends`, below the version of UD1177 it does not and the job says so). Merah is of the other engine: `scripts/past.ts` counts it on a file of KuCoin candles, and `scripts/strategy/ai_strategy.sh '{"mode": "PAST_FILE", "files": ["merah"]}' <log> <folder>` writes `<folder>/merah.json`.
 
+**A stop or a target a person moved** (UD1179): `POST /api/strategy/v1/levels` `{id, stop, target}` of an open paper trade. The engines know nothing of it: edge-bff asks the same trade once under each pair of levels it has had, each from the candle it holds from (`strategy.py` `legs_of`, `asks_of`, `answer_of`), and once more as the rule alone has it (`r<number>`).
+`edge_bff.strategy_trades` keeps the levels of the rule; `strategy_moves` holds what they were moved to; `strategy_rule_trades` holds the rule's own trade wherever the two part. A new check of whether Paper takes a signal (`Keeper.skip`, `Keeper.passed`) reads its trades from `world` (`REAL` or `RULED`) and never from the table itself, or Original is not what it says any more:
+`tests/test_strategy_moves.py` `test_original_is_paper_as_if_nobody_had_moved_anything` walks the same market twice and fails.
+
 An edge-bff from before UD1170 is put back only when no `rp_` trade runs (`edge_bff.strategy_trades`, status entering or open): it knows `ai_` alone as added, and nobody would watch the stop of the others.
 
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
