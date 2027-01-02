@@ -29723,14 +29723,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the test gives the gateway's folder as a package of its own name, so the module brings in whatever stands beside it. The figures of both sides agree, which the test could not tell for a day.
 - **Lesson:** before a push that changes a module, `git grep` its path in the tests of the other services.
 
-### M2074 — No line could be drawn in the pane of an indicator whose first line is off (found 2027-01-02 by the author while M2073 was checked; fixed on the branch, not deployed)
+### M2074 — No line could be drawn in the pane of an indicator whose first line is off (found 2027-01-02 by the author while M2073 was checked; fixed in `0950e8ac6`, on the beta since 2027-01-02)
 
 - **Symptom:** in Share · Volume (or any indicator with a Side) set to Sell alone, the line tool stays armed and a click in the pane draws nothing.
 - **Root cause (verified in a browser, before and after):** a pane's drawings stood on its first series, here Buy, which has no data; the chart library turns no click into a price on a series without data.
 - **Class:** the first of a list taken for the one in use. Every pane whose first line is switched off.
 - **Solution (permanent, `drawings.ts` `seriesIn`, `stands`):** the drawings stand on the first series that has data, and move when theirs loses it. **Test:** `derivatives_check.mjs` path 33, Share · Volume of the sellers. Tested by its author only.
 
-### M2073 — An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height (found 2027-01-02 from the user's question on the Trade Flow pane, "crossing alert = alert akan trigger?"; fixed on the branch, not deployed)
+### M2073 — An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height (found 2027-01-02 from the user's question on the Trade Flow pane, "crossing alert = alert akan trigger?"; fixed in `0950e8ac6`, on the beta and in the alert engine since 2027-01-02)
 
 - **Symptom:** a horizontal line at −Rp 73.3B in Net Ratio's view Net opened as "Imbalance Crossing Horizontal line −73,347,638,730.34%": it could never ring. On the beta the same in the coins' Taker Buy/Sell (every view but Imbalance) and Long/Short Trap in percent. A line under zero beside what was sold or liquidated, drawn downward, was compared with the size above zero. An indicator of one side offered the other side first, which the engine refused.
 - **Root cause (verified in a browser on twelve panes, seven wrong):** the window offered every figure the alert list has of the pane's indicator, in the list's order, and the engine compared the line's height with the figure itself. Nothing said which figure the view draws, nor that it is drawn below zero or around its middle.
@@ -29746,7 +29746,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Root cause (read in the code):** two waits of the check read `window.__mcChart.ctx` from the first moment of a page that loads, before the chart is there; the page itself reads it with a guard everywhere. On a busy machine the wait came first.
 - **Solution (permanent):** the two waits ask whether the chart is there. **Class:** a check that reads the page before it stands.
 
-### M2071 — Another view of Taker Buy/Sell or Net Ratio ended an alert's following, with a message that was wrong (found 2027-01-02 by the author while the alerts of Trade Flow were built; fixed on the branch, not deployed)
+### M2071 — Another view of Taker Buy/Sell or Net Ratio ended an alert's following, with a message that was wrong (found 2027-01-02 by the author while the alerts of Trade Flow were built; fixed in `0950e8ac6`, on the beta since 2027-01-02)
 
 - **Symptom:** with an alert "Net > 8" on Taker Buy/Sell, choosing Imbalance in place of Net on the chart said "The alert ... keeps the settings its number was given in. Make a new alert to read the new ones.", and from then on the alert followed no setting of the indicator. The net is the same number in every view.
 - **Root cause (verified by a test that failed):** an alert that holds a number stays as it was made when a setting changes what the number counts (M1782). That was told from the setting's name (`MEANING`: unit, view, show, per ...). Since the four views (EXEC UD1172, on the beta since 2027-01-02) `show` chooses among figures that stay what they are.
@@ -29754,7 +29754,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent, in `alertModel.ts` `otherNumber`):** of these indicators the alert list itself is asked: the number counts something else when the output's unit or name is another under the new settings. Liquidations in coins or USDT, a rate a year or a payment, accounts as a ratio or a percent stay as they were.
 - **Test:** `terminal/tests/alertCoin.test.ts` M2071 (four cases that follow, one that must not); in a browser `derivatives_check.mjs` path 32. Tested by its author only.
 
-### M2070 — The alert engine held the broker data of every stock with a Flow alert all day, though it reads it once a day (found 2027-01-02 when the load of new alerts was measured; the user: "seharusnya ini dihitung hanya sekali sehari"; fixed on the branch, not deployed)
+### M2070 — The alert engine held the broker data of every stock with a Flow alert all day, though it reads it once a day (found 2027-01-02 when the load of new alerts was measured; the user: "seharusnya ini dihitung hanya sekali sehari"; fixed in `0950e8ac6`, in the alert engine since 2027-01-02)
 
 - **Symptom:** none yet (one alert is active). Measured with 100 alerts on 100 stocks of real sizes: 397 MB held by the engine day and night for the band of Institutional vs Retail Net, 564 MB for a figure that reads HAKA/HAKI too; the engine at rest takes 130 MB.
 - **Root cause (verified in the code):** `TerminalHistory` lets go what nobody asked for in 10 minutes (`sweep`), and the loop asks for every alert's stock every 15 seconds to see whether its files changed, so the 10 minutes never passed. What an alert keeps of a reading holds nothing of the rows; the rows were held for nothing.
@@ -29765,7 +29765,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/loop.test.ts` M2070 (twelve days with the data held and let go: the same firings and states, and the loads counted), `tests/market.test.ts` M2070. Tested by its author only.
 - **Lesson:** a cache that frees what is unused must not be kept alive by the check for news.
 
-### M2069 — An alert of the price against Buy VWAP · Anchored was saved and never rang; Above By and Moving on it were refused (found 2027-01-02 by the author, while the load of new alerts was measured; fixed on the branch, not deployed)
+### M2069 — An alert of the price against Buy VWAP · Anchored was saved and never rang; Above By and Moving on it were refused (found 2027-01-02 by the author, while the load of new alerts was measured; fixed in `0950e8ac6`, in the alert engine since 2027-01-02)
 
 - **Symptom:** the window takes "Price Crossing Buy VWAP · Anchored", the list shows it as active, and the engine cannot read it ("anchor: not a parameter of FL18"). The same for Sell VWAP, Implied Cost and their % lines, Anchored, and Broker Inventory's total. "Above By" and "Moving Up" on them, which the window offers, were refused when saved. Against a horizontal line they worked, at 35 to 45 ms for every new price.
 - **Root cause (verified: every condition saved and then read):** the check went through the Backtest's rules of the point-in-time lines (`pit/evaluate.ts`), the reading through the Screener's binding, which knows the same ids under other settings. The test of the window against the engine only checked that a condition is taken, with one condition an output, and read none of these lines.
@@ -30162,7 +30162,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/tests/test_ai_screener.py` (on a real Postgres), and the browser test of the chips. By its author only.
 - **Lesson:** for each thing a person can change, ask where it is read from after a reload, before it is called done.
 
-### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; on the live site and the beta since the new Screener began, fixed in `4759c7a6f`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
+### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; both sites have shown it since the new Screener began; fixed in `4759c7a6f`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** PRDA, 1 for 5 on 18 December 2026, close 540: "Gap to buy price, recent days" −64%, "Gap to buy price since a day" −66%, "Gap to cost of shares held" −78%. With its lots in the shares of now the loaders' line is 594, and the price 9% under it. The row says "Broker lots before … are on another basis", and the figure stands beside it all the same.
 - **Root cause (verified):** the nightly calculation (`apps/screener-table/src/calc-thread.ts`) gives the broker rows to the formulas as they were loaded. A lot of before a split is not a lot of after it, and the published prices are all on the new one. The publisher measures where a stock's lots change (`broker_basis`), and the Terminal (M1402), the Backtest (M450), a stock's own file (M1814) and the three indicators of UD1105 (M1964) read it; this thread did not. Looked at in the table of 23 December and in the day files of 10 to 23 December.

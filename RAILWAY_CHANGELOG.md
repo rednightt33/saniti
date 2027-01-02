@@ -3,12 +3,22 @@
 ## 2027-01-02 — What brokers paid answers in a second on the beta, and the "+" at the end of "Understood as" (ERRORS M2077, EXEC UD1174 stage 2, UD1175 A); `screener-table-beta` `33dbb514`, `edge-bff` `cae6edad`, both on `9b8d62a8b`
 
 - **The user's go:** "Ok", to the question whether the speed fix and the "+" may go to the beta; then the plan approved on its screen (merge, engine, page, measure without a model, stop and ask over a limit).
-- **Sync:** `origin/main` `e4050c9a9` was merged into the branch and tested there; nothing building or waiting; `live` `f2f7c047d`. The beta's page ran `0950e8ac6` (`dc0f6c49`), a deploy of another session that had not been recorded.
+- **Sync:** `origin/main` `e4050c9a9` was merged into the branch and tested there; nothing building or waiting; `live` `f2f7c047d`. The beta's page ran `0950e8ac6` (`dc0f6c49`), a deploy of another session (its entry stands below).
 - **1. `screener-table-beta` `33dbb514`** (it was `c37a49c4`), CLI upload of the tree of `9b8d62a8b`, 09:53:57 UTC; the table made again in 77 s with nothing worked out anew; the broker days written in their new form in 15 s (472 days, 255 MB), in use at 09:55:33. Until then a question for them was told that they are being prepared.
 - **2. `main` `e4050c9a9` to `9b8d62a8b`: `edge-bff` `cae6edad`** SUCCESS, `/version` read back, `/ready` 200.
 - **Measured without a model** (orc-test-runner, twice): ERRORS M2077 has each figure. 40 days 1.2 s where it was 13.6; two years 3.4 s where nobody was answered for two minutes, which is over the user's limit of 3 s, so the paid questions were not asked. Its fix is on the branch.
 - **Not touched:** `screener-table` and the live site, the Terminal's own code, the connector.
 - **Way back:** `screener-table-beta` `c37a49c4` (it writes its days again by itself), `edge-bff` `dc0f6c49` (`0950e8ac6`).
+
+## 2027-01-02 — Alerts on Trade Flow, on the band of Institutional vs Retail Net and on lines drawn in a pane (EXEC UD641, UD1176); `edge-bff` `dc0f6c49` and `alert-worker` `22cfe9ca`, both on `0950e8ac6`
+
+- **The user's go:** "Ok", to "Boleh saya pasang mesin alert yang baru, lalu halaman beta?", then the plan of the install approved on its screen; "detelah deploy kau verify that its working. define kriteria works before hand." The criteria were committed before the install (`83da813e3` of the branch, `verification/terminal_api/alerts/trade_install/CRITERIA.md`); what came of each is in `RESULT.md` beside them.
+- **Sync:** `main` `28814c66d` was in the branch. The beta ran it since 07:18 UTC (`edge-bff` `d40eb3e7`, with `screener-table-beta` `c37a49c4`, another session's Screener work, recorded below).
+- **1. `main` `28814c66d` to `0950e8ac6`: `edge-bff` `dc0f6c49`** SUCCESS, `/version` and `/ready` read back; the public files of the Terminal are byte for byte those that were tested.
+- **2. `alert-worker` `22cfe9ca`** (it was `c31241f3`), pinned to `0950e8ac6`, SUCCESS 08:15 UTC: one alert of the beta and none of the live site, all read.
+- **Memory of `alert-worker`:** 297 MB at its start and 130 MB at rest; the day before 306 MB and 120 to 146 MB.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, `screener-table-beta`, `terminal-api`, the database: no migration, no variable.
+- **Way back:** `alert-worker` pinned to `c215c8efc`, `edge-bff` `d40eb3e7`.
 
 ## 2027-01-02 — The chips of "Understood as" are changed by hand, the loaders' line in words, columns of words, and prices across a split (EXEC UD1173, UD1174 stage 1, UD1175 in words); `screener-table-beta` `c37a49c4`, `edge-bff` `d40eb3e7`, both on `28814c66d`
 
