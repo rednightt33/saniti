@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2067 — The list of indicators not tried yet offered one that every tool refuses (found 2027-01-02 by claude-3, in its handover of 1 January 21:50 UTC; fixed in `GWCOMMIT`, on dev since GWTIME)
+### M2067 — The list of indicators not tried yet offered one that every tool refuses (found 2027-01-02 by claude-3, in its handover of 1 January 21:50 UTC; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 
 - **Symptom:** `dv_ls_top` (the large traders) stood in "NOT TRIED YET"; `count_entry` answers "comes a day late: there is nothing to wait for", and it is not in the data of a test.
 - **Root cause (verified in the code):** `tools.py` `untried_text` named every indicator of the catalog that has outputs; `alarms.py` `taken` refuses an output the catalog marks `late`.
@@ -29689,7 +29689,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the list leaves out an indicator of which every output is marked late in the catalog. One with a figure in time stays.
 - **Test:** `tests/test_checks.py` "what every tool refuses is not offered".
 
-### M2066 — An AI found fewer signals than EDGE for the same rule: it ranked a value among itself (found 2027-01-02 in the handovers of claude-3 and claude-2; fixed in `GWCOMMIT`, on dev since GWTIME)
+### M2066 — An AI found fewer signals than EDGE for the same rule: it ranked a value among itself (found 2027-01-02 in the handovers of claude-3 and claude-2; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 
 - **Symptom:** claude-3 counted 32 trades of its rule on ETH where EDGE counts 35, claude-2 181 on eleven coins where EDGE counts 211. On HYPE the first read +0.20 R where EDGE says -0.16 R.
 - **Root cause (verified on the real candles, coin by coin, 2027-01-02 01:13 UTC):** EDGE compares a value with the others of its window (`relative.ts`); both AIs wrote a rank that counts the value itself, one of them pandas' own. Of 100 candles "below percentile 5" then lets 4 in where EDGE lets 5. With EDGE's reading and nothing else changed the rule of claude-3 has 217 trades on eleven coins, EDGE 217 (its own way: 203), the same number on every coin; that of claude-2 has 210, EDGE 211 (its own way: 183; the one left is on XMR). On RAY that turned 20 trades of +0.26 R, short of the least figures, into 23 of +0.35 R, which meet them.
@@ -29698,7 +29698,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** percentile and sd of any figure, equal values, candles without a value, windows of 100 and 300. **Not:** how a figure is made comparable first (a price line by its distance, a running sum by its change over 20 candles), which `list_indicators` tells.
 - **Test:** `tests/test_stat.py` and `asset-indicator-worker` `tests/standing.test.ts` on the same eight cases.
 
-### M2065 — The journal of an AI with many strategies lost the rest of its parts, and it was never asked why it holds what passes (found 2027-01-02 in the journal of claude-2; fixed in `GWCOMMIT`, on dev since GWTIME)
+### M2065 — The journal of an AI with many strategies lost the rest of its parts, and it was never asked why it holds what passes (found 2027-01-02 in the journal of claude-2; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 
 - **Symptom:** "The journal is full: the rest is left out" stood in place of what the other AIs say to avoid, the earlier handovers, the counted points, ALMOST and the tests. Of the fourteen strategies claude-2 holds back only the names stood there, so the question why (M2064's other half) never reached it.
 - **Root cause (verified in the code and in that journal):** a row of a strategy that runs could not go under about 1,700 characters (`tools.py` `strategies_text`); nineteen of them took 31,000 of the 22,000 they may have, and `fitted` cut everything else first. The launches of 1 January (28 to 51) brought it there.
