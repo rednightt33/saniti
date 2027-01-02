@@ -1800,8 +1800,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
 | M2036 | "Which patterns are there" of two stocks answered as a filter: a column took numbers alone, and one stock was gone | KS-44 |
 | M2037 | A new question answered over the stocks of the list above it: two parts of one form denied each other, and nobody held them together | KS-44 |
-| M2039 | A split stock 64% under what its brokers paid: lots of before and after the split added together, in the one reader that did not ask for their basis | KS-19, KS-24 |
 | M2038 | The columns a person chose on the Screener page never came: the sender named the parts it passes on, and a part added later was not among them | KS-44 |
+| M2039 | A split stock 64% under what its brokers paid: lots of before and after the split added together, in the one reader that did not ask for their basis | KS-19, KS-24 |
+| M2040 | A change made by hand in an answer lived in the open page alone: loaded again, gone back to or branched, the answer was the old one | KS-12, KS-24 |
+| M2041 | The stocks of a table taken off by hand, and with them the mark that leaves out stocks that stopped trading | KS-24, KS-44 |
+| M2042 | A condition changed by hand to the top 3, its two columns still of the top 6 | KS-24 |
+| M2043 | A Saturday told as the last day of the broker data, which goes on for a month | KS-21 |
 | M2051 | The page said "Signal already given" before any signal | KS-21 |
 | M2052 | The marks of "in the last 7 candles" stood on a candle on which the condition did not hold | KS-16 |
 | M2053 | The chart of a trade drew the liquidations of the other side under the mark of its signal | KS-24 |
