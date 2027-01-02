@@ -741,7 +741,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 88 | 0 | 84 | 2 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 88 | 0 | 85 | 1 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 | Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
@@ -4627,7 +4627,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2041` | A table whose stocks were taken off counted stocks that no longer trade | `49aaada39` | beta | M2041 | 0 |
 | `errors/M2042` | A condition of the loaders changed by hand, its two columns still of the brokers before | `7a25eb007` | beta | M2042 | 0 |
 | `errors/M2043` | A Saturday told as the last day of the broker data | `7a25eb007` | beta | M2043 | 0 |
-| `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24`, `a00bc31d8`, `ea7ab9138` | branch | M2077 | 0 |
+| `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24`, `a00bc31d8`, `ea7ab9138` | beta | M2077 | 0 |
 | `errors/M2078` | A column of a number none of the choices has was called by the nearest choice | `a00bc31d8` | branch | M2078 | 0 |
 
 ### EDGE on a phone (10)

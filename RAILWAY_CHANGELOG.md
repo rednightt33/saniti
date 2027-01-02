@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, what each AI learned of a trade that ended stands on the page; `ai-trader-engine` `b2f75aba` and `edge-bff` `df357641`, both on `2d618cef4`
+
+- **The user's go:** "Ok, buatkan contoh gambarnya dulu", then "Ok, bangun dan pasang di beta", to the question that named the page of the beta and the small change of `ai-trader-engine`.
+- **1. `ai-trader-engine` `b2f75aba`** (it was `ab2a83f3`), CLI upload of `2d618cef4`, 10:41:53 UTC SUCCESS, no AI at work, between two closes of 15 minutes; ten seconds between the two. **2. `main` `4bdd1f255` to `2d618cef4`: `edge-bff` `df357641`** SUCCESS, `/version` read back.
+- **Verified by criteria set before the install** (`verification/ai_trader/lessons/CRITERIA.md`, `RESULT.md` beside it): the 38 trades that ended and the 46 notes of them are the same letter by letter in the database, in the engine's answer and on the page.
+- **Not touched:** the database (no migration, no right: the engine read the notes' table already), the gateway, the indicator worker, the tasks of the AIs, the Terminal, the live site. No variable.
+- **Cost:** `/v1/state` is 1.7 KB longer of 4.2 MB; the words come with a question the page asked already.
+- **Way back:** `ai-trader-engine` `ab2a83f3`, `edge-bff` `dc0f6c49`; either alone works with the other's new one.
+
 ## 2027-01-02 — What brokers paid answers in a second on the beta, and the "+" at the end of "Understood as" (ERRORS M2077, EXEC UD1174 stage 2, UD1175 A); `screener-table-beta` `33dbb514`, `edge-bff` `cae6edad`, both on `9b8d62a8b`
 
 - **The user's go:** "Ok", to the question whether the speed fix and the "+" may go to the beta; then the plan approved on its screen (merge, engine, page, measure without a model, stop and ask over a limit).
