@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-02 — What brokers paid answers in a second on the beta, and the "+" at the end of "Understood as" (ERRORS M2077, EXEC UD1174 stage 2, UD1175 A); `screener-table-beta` `33dbb514`, `edge-bff` `cae6edad`, both on `9b8d62a8b`
+
+- **The user's go:** "Ok", to the question whether the speed fix and the "+" may go to the beta; then the plan approved on its screen (merge, engine, page, measure without a model, stop and ask over a limit).
+- **Sync:** `origin/main` `e4050c9a9` was merged into the branch and tested there; nothing building or waiting; `live` `f2f7c047d`. The beta's page ran `0950e8ac6` (`dc0f6c49`), a deploy of another session that had not been recorded.
+- **1. `screener-table-beta` `33dbb514`** (it was `c37a49c4`), CLI upload of the tree of `9b8d62a8b`, 09:53:57 UTC; the table made again in 77 s with nothing worked out anew; the broker days written in their new form in 15 s (472 days, 255 MB), in use at 09:55:33. Until then a question for them was told that they are being prepared.
+- **2. `main` `e4050c9a9` to `9b8d62a8b`: `edge-bff` `cae6edad`** SUCCESS, `/version` read back, `/ready` 200.
+- **Measured without a model** (orc-test-runner, twice): ERRORS M2077 has each figure. 40 days 1.2 s where it was 13.6; two years 3.4 s where nobody was answered for two minutes, which is over the user's limit of 3 s, so the paid questions were not asked. Its fix is on the branch.
+- **Not touched:** `screener-table` and the live site, the Terminal's own code, the connector.
+- **Way back:** `screener-table-beta` `c37a49c4` (it writes its days again by itself), `edge-bff` `dc0f6c49` (`0950e8ac6`).
+
 ## 2027-01-02 — The chips of "Understood as" are changed by hand, the loaders' line in words, columns of words, and prices across a split (EXEC UD1173, UD1174 stage 1, UD1175 in words); `screener-table-beta` `c37a49c4`, `edge-bff` `d40eb3e7`, both on `28814c66d`
 
 - **The user's go:** "Pasang sekarang", to the question when what is finished goes to the beta, asked with what it holds, that the engine works its figures out again for some 15 minutes with 3 to 4 GB, and that the live site stays as it is; then the plan approved on its screen.

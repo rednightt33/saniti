@@ -89344,7 +89344,8 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
-    "e3455aa24"
+    "e3455aa24",
+    "a00bc31d8"
    ],
    "from": "fix"
   },
@@ -89420,11 +89421,63 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "a81b9f6a4"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2078",
+   "finding_id": "M2078",
+   "title": "A column of a number none of the choices has was called by the nearest choice",
+   "errors": [
+    "M2078"
+   ],
+   "finding": "A column \"RSI 10\" asked of the AI Screener holds the RSI of 10 candles under the head \"RSI 9\"; \"Foreign net buying, 7 days\" says \"5 days\". Opened in the Screener the column is the RSI of 9.",
+   "fix_note": "ERRORS M2078, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/columns.test.ts, apps/edge-bff/screener2/tests/choice.test.ts.",
+   "recheck_action": "Ask for columns with a number of their own (RSI 10, SMA 60, net buying of 7 days, a price change of 13 days) in the AI Screener and beside a chart; compare head and figure with the Terminal; open the list in the Screener and read both again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2078",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1175-card",
+   "finding_id": "UD1175",
+   "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",
+   "errors": [],
+   "finding": "Check on the Screener page (wide, phone, dark): the four settings on the ten indicators of what brokers paid, in the card and in the Add window; brokers by their codes, none chosen, the window closed without a choice; the same settings give the same stocks as the AI Screener. \"Open in Screener\" and \"Save\" of an answer with the top 6, two days, several types or brokers with whose clients: the card says and asks them until another choice is made, the line and the names beside it go along, and leave with the condition. Screens saved before 2 January 2027 (one broker, each ready-made one) give the figures they gave. The connector has none of it.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/edge-bff/screener2/tests/choice.test.ts and say.test.ts, apps/edge-bff/tests/test_screener2_browser.py, apps/screener-table/tests/paid.test.ts, a picture against the third of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
    ],
    "from": "feature"
   }
