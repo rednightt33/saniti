@@ -37,7 +37,7 @@ logger = logging.getLogger('edge_bff.visitor')
 CATALOG = Path(__file__).resolve().parents[1] / 'catalog'
 RULES = json.loads((CATALOG / 'visitor_rules.json').read_text(encoding='utf-8'))
 ALERTS = json.loads((CATALOG / 'visitor_alerts.json').read_text(encoding='utf-8'))
-GUEST, FREE = 'guest', 'free'
+GUEST, FREE = RULES['readers']['visitor'], RULES['readers']['account']      # the two readers by the names their rules stand under: no plan is named here (tests/test_plan_catalog.py)
 LABELS = {'overview': 'Market Overview', 'sector': 'Sector Analysis', 'watchlist': 'Watchlist', 'radar': 'Radar', 'screener2': 'Screener', 'corp_actions': 'Corporate Actions', 'broker_pnl': 'Broker P&L', 'leaderboard': 'Leaderboard',
           'alerts': 'Alerts', 'pattern_scan': 'Pattern Scan'}
 # the addresses each page reads at, and what stands in their place for a visitor
@@ -250,9 +250,9 @@ class Visitor:
             self.made[slot] = (key, view)
             return view
 
-    def held(self, tab, reader):
+    def held(self, tab, visitor):
         """The addresses of the page's first answers as this process holds them ([] before they are made), for its document's hints."""
-        if tab == 'overview' and reader == GUEST:
+        if tab == 'overview' and visitor:
             now = self.examples.sources['overview'].held() if 'overview' in self.examples.sources else None
             return [f'/api/v1/visitor/overview/file/{n}?sha={f["sha256"]}' for n, f in (((now or {}).get('index') or {}).get('files') or {}).items()]
         now = self.made.get((tab, FREE))

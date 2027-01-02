@@ -88,6 +88,8 @@ def cell(tab, stage, plan, rights, capabilities, beta_only):
     view, example and teaser it holds; none: the tab is absent), with the live site's masks (a beta-only page and a lab
     tab are never opened there, '*' included; a teaser of a released tab is shown even for a beta-only page)."""
     everything = EVERYTHING in rights
+    if stage == 'released' and not any(k.split('.', 1)[0] == tab for k in capabilities):      # an address the plan decides nothing about (plans: where a Free account chooses one)
+        return 'tanpa hak sendiri'
     held = sorted(k.split('.', 1)[1] for k, v in rights.items()
                   if k.split('.', 1)[0] == tab and '.' in k and capabilities.get(k, {}).get('kind') == 'flag' and v is True)
     if f'{tab}.view' not in capabilities and stage == 'released' and tab not in beta_only:     # a tab without a page of its own: the flags it holds

@@ -11,7 +11,6 @@ import sys
 from .closed import Closed, columns_in_order, keys_in_order, order
 from .strict_json import frame, unframe
 
-GUEST, FREE = 'guest', 'free'
 PERIOD = '3M'                        # Broker P&L opens on it, and its choice of periods asks
 BLANK = '\u200b'                     # a company's place on a page that shows the code where there is none: nothing is seen
 ROWS = 25                            # the rows of a ready-made screen

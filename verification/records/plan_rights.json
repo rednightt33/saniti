@@ -20,6 +20,11 @@
    "kind": "flag",
    "unit": null
   },
+  "alerts.example": {
+   "display_name": "Alerts example",
+   "kind": "flag",
+   "unit": null
+  },
   "alerts.teaser": {
    "display_name": "Alerts locked card",
    "kind": "flag",
@@ -80,6 +85,11 @@
    "kind": "items",
    "unit": null
   },
+  "broker_pnl.example": {
+   "display_name": "Broker P&L example",
+   "kind": "flag",
+   "unit": null
+  },
   "broker_pnl.teaser": {
    "display_name": "Broker P&L locked card",
    "kind": "flag",
@@ -95,6 +105,11 @@
    "kind": "flag",
    "unit": null
   },
+  "corp_actions.example": {
+   "display_name": "Corporate Actions example",
+   "kind": "flag",
+   "unit": null
+  },
   "corp_actions.teaser": {
    "display_name": "Corporate Actions locked card",
    "kind": "flag",
@@ -102,6 +117,11 @@
   },
   "corp_actions.view": {
    "display_name": "Corporate Actions",
+   "kind": "flag",
+   "unit": null
+  },
+  "leaderboard.example": {
+   "display_name": "Leaderboard example",
    "kind": "flag",
    "unit": null
   },
@@ -152,6 +172,11 @@
   },
   "overview.view": {
    "display_name": "Market Overview",
+   "kind": "flag",
+   "unit": null
+  },
+  "pattern_scan.example": {
+   "display_name": "Pattern Scan example",
    "kind": "flag",
    "unit": null
   },
@@ -493,12 +518,17 @@
    "*": true
   },
   "free": {
+   "alerts.example": true,
    "alerts.teaser": true,
+   "broker_pnl.example": true,
    "broker_pnl.teaser": true,
+   "corp_actions.example": true,
    "corp_actions.teaser": true,
+   "leaderboard.example": true,
    "leaderboard.teaser": true,
    "monitor.example": true,
    "overview.example": true,
+   "pattern_scan.example": true,
    "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
@@ -510,6 +540,7 @@
     "ids": [
      "price",
      "live_hourly",
+     "broker_closed",
      "intraday"
     ]
    },
@@ -530,11 +561,16 @@
    "watchlist.example": true
   },
   "guest": {
+   "alerts.example": true,
    "alerts.teaser": true,
+   "broker_pnl.example": true,
    "broker_pnl.teaser": true,
+   "corp_actions.example": true,
    "corp_actions.teaser": true,
+   "leaderboard.example": true,
    "leaderboard.teaser": true,
    "overview.example": true,
+   "pattern_scan.example": true,
    "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
@@ -543,7 +579,8 @@
    "terminal.dataset": {
     "ids": [
      "price",
-     "live_hourly"
+     "live_hourly",
+     "broker_closed"
     ]
    },
    "terminal.history_days": 730,

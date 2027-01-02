@@ -112,10 +112,10 @@ SAID_DENIED = re.compile(r'\b(?:worker|railway|internal|https?|api|json|sql|post
                          r'|leaderboard-day', re.I)
 # check C1207-C01: a 429 of a computing gate (the worker's or terminal-api's queue, error `busy`) is not a plan limit
 BUSY, BUSY_LANES = 'busy', ('account', 'all')
-DATASET_IDS = DATASETS + (INTRADAY, REFERENCE, ASSETS)
 # EXEC-VISITOR-LIVE (the user 2027-01-02): a ticker's broker data and events without the brokers' names (terminal-api closed.py), the
 # visitor's plan's and the Free plan's; a terminal-api that does not know it leaves it out and both stay locked
 CLOSED, CLOSED_DATASETS = 'broker_closed', ('broker', 'events')
+DATASET_IDS = DATASETS + (INTRADAY, REFERENCE, ASSETS, CLOSED)
 _closed_on = True
 
 
@@ -198,10 +198,10 @@ def capabilities(p):
     # above terminal-api's bound a limit is the bound (never wider than the plan); 0 is refused in capabilities_header
     quota = {name: min(value, QUOTA_MAX) for name in QUOTA if (value := _limit(p, f'terminal.{name}')) is not None}
     days = _limit(p, HISTORY_DAYS)
+    held = [d for d in DATASET_IDS if d != CLOSED and p.can(f'{DATASET}:{d}')]
     return {'v': 1, 'version': p.version, 'admin': False, 'tickers': EVERYTHING if tickers is None else tickers,
             # with the closed broker data come the daily candles alone (the user 2027-01-01: Free presses D, W and M; the rest asks)
-            'datasets': ([d for d in DATASET_IDS if d != INTRADAY and p.can(f'{DATASET}:{d}')] + [CLOSED] if closed(p) and days
-                         else [d for d in DATASET_IDS if p.can(f'{DATASET}:{d}')]),
+            'datasets': [d for d in held if d != INTRADAY] + [CLOSED] if closed(p) and days else held,
             'history_days': None if days is None else min(days, MAX_HISTORY_DAYS), 'quota': quota}
 
 

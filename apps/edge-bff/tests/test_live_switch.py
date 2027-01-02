@@ -79,7 +79,8 @@ def test_a_tab_is_lab_only_when_the_shell_keeps_it_from_visitors():
     # 'screener2' (EXEC-LIVE-PARITY stage 2, the user 2026-12-27: "yang ada di live nanti hanya new screener, old screener
     # tidak ada"; the current one is a beta-only page, principal.BETA_ONLY_PAGES)
     # 'pattern_scan' (EXEC-LIVE-PARITY stage 3, the user 2026-12-27: "tidak ada yang disembunyikan semuanya 1:1", "Mulai tahap 3")
-    assert released == {'terminal', 'backtest', 'screener', 'screener2', 'pattern_scan', 'watchlist', 'radar', 'overview', 'support', 'sector',
+    # 'plans' (EXEC-VISITOR-LIVE, the user 2027-01-02: "pakai yang ini", "ini langsung di pasang ke live"): where a Free account's "See plans" leads; no capability of its own
+    assert released == {'plans', 'terminal', 'backtest', 'screener', 'screener2', 'pattern_scan', 'watchlist', 'radar', 'overview', 'support', 'sector',
                         'corp_actions', 'broker_pnl', 'leaderboard', 'alerts'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')
