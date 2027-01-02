@@ -14,6 +14,7 @@ import { codeText } from '../../../../../shared/instrument-code';
 import { derivHooks, type DerivApi } from '../../derivHooks';
 import { entryDef } from './entryDef';
 import { inventoryDef } from './inventoryDef';
+import { liqLevelsDef } from './liqLevelsDef';
 import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS, shareParams } from './alertOutputs';
 export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
 
@@ -36,6 +37,7 @@ derivHooks.def = (r, base, api: DerivApi) => {
     return c;
   };
   const figures = () => contract(api.tf);
+  if (r.key === 'dv_liq_levels') return liqLevelsDef(r, base, api, contract);
   if (r.key === 'dv_entry') return entryDef(r, base, api, contract, codeText(api.symbol), amount, pct1);
   if (/^dv_inventory/.test(r.key)) return inventoryDef(r, base, api, contract, codeText(api.symbol), amount, axis);
   const last = api.keys.length - 1;

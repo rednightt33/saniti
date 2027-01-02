@@ -1832,6 +1832,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2083 | The connector's instructions named the loaders' line, which the connector refuses: one text for two readers, one of whom has less | KS-24, KS-23 |
 | M2084 | "The menu could not be opened. Try again." on a page older than the site, whose file was gone for good | KS-26, KS-27 |
 | M2085 | The names beside the loaders' line were those of the day before, where prices and broker data end on one day: one reading told three columns and kept the names of its last step | KS-21, KS-23 |
+| M2087 | The Heatmap of Liquidation Levels counted all levels again at every change of the price scale during a zoom: a slow computer was held up 135 ms | KS-13 |
+| M2088 | The list of who may read a coin's contract ended one indicator early; the test that holds it had been skipped without a database and read as passed | KS-24, KS-29 |
+| M2089 | At 360 px the legend of Liquidation Levels had no room for its two distances: looked at with one day's figures, at 390 px | KS-01 |
 
 ### Checker findings with no ERRORS entry
 

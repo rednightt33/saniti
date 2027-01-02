@@ -1,0 +1,34 @@
+{
+ "id": "DV22",
+ "cat": "Derivatives",
+ "name": "Liquidation Levels",
+ "key": "dv_liq_levels",
+ "short": "Liquidation Levels",
+ "req": "C",
+ "needs": [
+  "perp"
+ ],
+ "zone": "overlay",
+ "unit": "price",
+ "colorRule": "distinct_lines",
+ "outs": [
+  {
+   "k": "liq",
+   "label": "Levels",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": ""
+  }
+ ],
+ "params": [],
+ "guides": [],
+ "fill": null,
+ "fillOpacity": 14,
+ "tip": "Perkiraan harga tempat long atau short akan dipaksa keluar bursa.",
+ "info": "Perkiraan harga tempat bursa akan menutup paksa posisi long (oranye, di bawah harga) dan short (biru, di atas harga). Makin tebal warnanya, makin banyak posisi di sana. Dihitung dari kenaikan open interest dan leverage yang kamu pilih, karena Binance tidak membuka leverage siapa pun. Zona hilang setelah harga menyentuhnya. Ini bukan petunjuk arah: harga tidak lebih sering datang ke zona besar daripada ke harga lain yang sama jauhnya.",
+ "display": "",
+ "position": "On price"
+}
