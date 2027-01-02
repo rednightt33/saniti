@@ -45,7 +45,8 @@ mistakes that come back, and what is open. Update it in the same commit (user 20
 `scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
 
 Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
-`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles; "A strategy of an AI trader": how one the user asks for is put on the Setups table, UD1120) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+`apps/edge-bff/strategy_monitor`), read `SETUP_ONBOARDING.md` whole (what a setup needs first, what is not done, every mistake made so far, what looks done and is not, how it is known to be done; user 2027-01-02: "dokumen onboarding set up yang bisa dijadikan reference (bukan SOP), known error about it. Goal: jika di baca AI lain maka setups bisa onboard as smooth as possible";
+a new mistake adds its row to its section 4 in the same commit, and `scripts/tests/test_setup_onboarding_doc.py` fails when the document and the code part), then for the steps `apps/strategy-worker/README.md` ("A setup": data first, measured on that ticker's own candles; "A strategy of an AI trader": how one the user asks for is put on the Setups table, UD1120) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
 setup's version, and no order goes to an exchange without the user's go for it.
 
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
@@ -304,7 +305,7 @@ A question that only makes sense to someone who has read the earlier turns or EX
      `verification/leaderboard/CONTRACT.md`.
    - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
      `trades.ts`), of `apps/strategy-worker/setups.json`, of `apps/edge-bff/app/strategy.py`, or of what judges, chooses and counts the AI traders' strategies on its table (`apps/asset-indicator-worker/src/setups.ts`,
-     `apps/edge-bff/app/strategy_added.py`, `counted.py`; UD1120), or of the page's statistics (`apps/edge-bff/strategy_monitor/src/report.ts`; UD1177) updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `apps/edge-bff/app/strategy_added.py`, `counted.py`; UD1120), or of the page's statistics (`apps/edge-bff/strategy_monitor/src/report.ts`, `sure.ts`; UD1177, UD1179) updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
      `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,

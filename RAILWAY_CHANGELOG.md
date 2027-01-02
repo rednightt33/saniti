@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179, ERRORS M2096: the views of Stats on one line on a phone, on the Strategy Monitor of the beta; `edge-bff` `96a25ccd` on `3ad8ed1a7`
+
+- **The user's go:** "Pasang & resmikan", to "Boleh saya pasang perbaikan HP ke beta dan meresmikan dokumen onboarding ini?".
+- **Sync:** `origin/main` was `0de5475d2`, which the beta ran; nothing building or waiting; `live` `f2f7c047d`.
+- **`main` `0de5475d2` to `3ad8ed1a7`: `edge-bff` `96a25ccd`** SUCCESS 17:46 UTC (before it `094c2380`), `/version` read back. Of the apps only the page `strategy_monitor` and the README of the strategy-worker, which is uploaded and did not deploy (`19d1585e` of 2026-12-31 runs on). No migration, no variable.
+- **With it, no deploy of its own:** `SETUP_ONBOARDING.md` official, named in AGENTS.md.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/confidence_install/CRITERIA_2.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `0de5475d2`.
+
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: Confidence in Stats, A trade called Expectancy, and Stats in green and red again, on the Strategy Monitor of the beta; `edge-bff` `094c2380` on `0de5475d2`
+
+- **The user's go:** "Bangun dan pasang", to "Boleh saya bangun tab Confidence ini dan pasang ke beta bersama warna hijau dan merah semula?".
+- **Sync:** `origin/main` was `d1f9f1f3b`, which the beta ran since 16:31 UTC (another session's install, in the branch); nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`0de5475d2`).
+- **`main` `d1f9f1f3b` to `0de5475d2`: `edge-bff` `094c2380`** SUCCESS 17:09 UTC (before it `059a39d8`), `/version` read back. Only the page `strategy_monitor`; no migration, no variable, no other service.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/confidence_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `d1f9f1f3b`.
+
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: a trade put back is adjusted no more (ERRORS M2091), the views of the strategy on the Trades tab, and Stats in navy and burgundy, on the Strategy Monitor of the beta; `edge-bff` `75a311d9` on `df5ccf237`
+
+- **The user's go:** "Pakai D dan pasang", to "Warna mana yang dipakai (D, E, F, atau salah satu dari A–C), dan boleh saya pasang ke beta bersama label dan tab Trades?".
+- **Sync:** `origin/main` was `32ec4e64a` (records; the beta ran `90e0c858c` since 15:16 UTC) and is in the branch; nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`862aa1c74`, the line of the colours `df5ccf237`).
+- **`main` `32ec4e64a` to `df5ccf237`: `edge-bff` `75a311d9`** SUCCESS 16:09 UTC (before it `b20a823a` on `90e0c858c`), `/version` read back. No migration, no variable, no other service.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/trade_views_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `90e0c858c`.
+
 ## 2027-01-02 — The new Screener's engine on the beta sleeps when nobody uses it, its top brokers in few pieces, menus that open at once, and the filters of both pages mended (EXEC UD1183, ERRORS M2082 second part, M2092 to M2095); `screener-table-beta` `26976cff` on `b4dc75ed2`, `edge-bff` `059a39d8` on `d1f9f1f3b`
 
 - **The user's go:** the plan of three stages approved ("Menyetujui rencana ini berarti tahap 1 dibangun dan dipasang ke beta"); stages 2 and 3 are not in it.

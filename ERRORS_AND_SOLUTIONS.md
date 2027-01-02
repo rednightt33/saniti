@@ -29681,6 +29681,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2100 — A test of the page's first reads was red on GitHub from the second install of 2 January on, and nobody had read it (found 2027-01-02 by the agent, reading the runs at the end of the work; a test alone, nothing of the site)
+
+- **Symptom:** "Backend tests" red on `4c4b09c7b`, `90e0c858c` and the commits between: `tests/test_first_reads.py` `test_every_page_reads_through_the_door_the_shell_can_send_ahead`.
+- **Root cause (verified):** `apps/edge-bff/shared/load-apart.ts` (`6585e398d`, ERRORS M2084) asks with a `fetch` of its own whether a file of the page is gone, and the test holds a list of the shared files that may, each with its reason. The file was not on it. The author ran the tests of the files it had touched, and this one names none of them.
+- **Solution (permanent):** the file is on the list with its reason: it asks only after a part could not be loaded, for nothing the page draws. The guard itself was right and stays.
+- **General class:** a test that holds a list over a whole folder (`shared/`) is part of every change of that folder. Beside it the same day: `test_shell_keys.py`, `test_storage_registry.py`.
+- **Read with it:** the other red runs of that day are one each and green since or green here: `test_strategy_moves.py` (17 of 17 here), `test_strategy_added.py`, `test_pattern_scan.py`, `preview_end` of the backtest-worker; the first two are another session's.
+- **Lesson:** a new file in `shared/` runs the three tests that list that folder.
+
 ### M2099 — A choice in a stock's card pulled the card to its top (found 2027-01-03 by the user in the mockup of Flow recap, v5: "saya langsung di-scroll ke atas"; a mockup alone, nothing of the site; fixed in `2cf6e5d7a`)
 
 - **Symptom:** the days of the trade flow pressed at the foot of the card: they change, and the card stands at its top. What was pressed moved by 52 to 474 px, and the keyboard's focus was gone.
@@ -29694,14 +29703,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** a colour stands on the word or the figure it is about, as in the list below; no pill around a plain name; two weights; a part without anything to say is left out or says something (the unusual ones by side).
 - **General class:** KS-46.
 
-### M2096 — A test of the page's first reads was red on GitHub from the second install of 2 January on, and nobody had read it (found 2027-01-02 by the agent, reading the runs at the end of the work; a test alone, nothing of the site)
+### M2097 — A test of the moved stop failed on GitHub by what a test of another file had left in the database (found 2027-01-02 by the agent, reading the checks of `3ad8ed1a7` to their end; fixed in `ddefcbd86`, a test fixture, on the branch, not deployed; tested by its author only)
 
-- **Symptom:** "Backend tests" red on `4c4b09c7b`, `90e0c858c` and the commits between: `tests/test_first_reads.py` `test_every_page_reads_through_the_door_the_shell_can_send_ahead`.
-- **Root cause (verified):** `apps/edge-bff/shared/load-apart.ts` (`6585e398d`, ERRORS M2084) asks with a `fetch` of its own whether a file of the page is gone, and the test holds a list of the shared files that may, each with its reason. The file was not on it. The author ran the tests of the files it had touched, and this one names none of them.
-- **Solution (permanent):** the file is on the list with its reason: it asks only after a part could not be loaded, for nothing the page draws. The guard itself was right and stays.
-- **General class:** a test that holds a list over a whole folder (`shared/`) is part of every change of that folder. Beside it the same day: `test_shell_keys.py`, `test_storage_registry.py`.
-- **Read with it:** the other red runs of that day are one each and green since or green here: `test_strategy_moves.py` (17 of 17 here), `test_strategy_added.py`, `test_pattern_scan.py`, `preview_end` of the backtest-worker; the first two are another session's.
-- **Lesson:** a new file in `shared/` runs the three tests that list that folder.
+- **Symptom:** "Backend tests", edge-bff (2/2): `test_strategy_moves.py::test_a_moved_stop_holds_from_the_next_candle_and_the_rule_is_followed_on` found a past of Merah A where it expects none. 1,256 others passed; here the file passed alone.
+- **Root cause (verified: the two tests run one after the other fail, and pass with the fix):** `test_strategy_added.py::test_what_merah_made_comes_from_a_file` writes that past; the fixture `store` empties the tables it names and those that hold a person's rows, and `edge_bff.strategy_past` is neither.
+- **General class:** ERRORS M1886, a second time: a table that a later migration adds is not emptied, and the test that suffers is one of another file, on the day the parts of the run are dealt anew.
+- **Solution (permanent):** the fixture takes every table of the Strategy Monitor from the schema (`strategy_%`), as it takes those of a person; a table to come needs no line.
+- **Covers:** every `edge_bff.strategy_` table. **Not:** a table that holds no person and has another name: it is named by hand, as before.
+- **Test:** the two tests in this order; `test_strategy.py`, `test_strategy_moves.py`, `test_strategy_added.py`.
+- **Lesson:** a new table is emptied between tests from the day it is made.
+
+### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the beta since 2027-01-02 17:46 UTC; tested by its author only)
+
+- **Symptom:** with the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.
+- **Root cause (verified: the pages of before and after laid pixel on pixel, and the slop probe):** five words with the padding of four are 308 px wide in a card of 302. The line in words beside the views is empty but for Confidence, and an empty flex item that goes to a line of its own still brings the gap between the lines.
+- **Class:** KS-36 and KS-02. The author's own look at the widths measured the view that was new, not the row it was added to nor the four views beside it.
+- **Solution (permanent):** narrower padding in a card of 330 px or less, the row never breaks, an empty line is not laid out.
+- **Found beside it, without effect:** the class of that row, `sgr`, was the one of the coloured parts of the score chart (the mechanism of M2090); pixel on pixel the chart is the same. Renamed.
+- **Covers:** every width of the look check. **Not:** a sixth view would need a list.
+- **Test:** look parts surewide (the views on one line at 11 sizes), statswide (nothing cut) and stats (an empty line takes no room); tested by its author only.
+- **Lesson:** a part added to a row is measured with the row, and the pages of before and after are laid on each other for every view, not for the new one alone.
 
 ### M2095 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
 
@@ -29763,7 +29784,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** in a browser, with a service that takes 0.6 s for the menus: the window stands within 60 ms of the press and no request is sent by it, for the newest answer and an older one, desktop and phone; a choice sends one request for the menus, beside the change. On the beta it needs the user's login. By its author only.
 - **Lesson:** a page that answers from a service asks before the press for what the press will show.
 
-### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the beta since `df5ccf237` (2027-01-02 16:08 UTC))
+### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the beta since 2027-01-02 16:09 UTC; tested by its author only)
 
 - **Symptom:** the user moved the stop of the ETH short, pressed "Back to the rule" and saved; the list of open trades went on saying "Long terjebak, adjusted". "kalau saya sudah back to rule, harusnya tulisan adjusted ini hilang right".
 - **Verified root cause:** `strategy.py` `parted` asked whether any level of the trade's history had ever differed from its rule's, not whether the trade differs now; `/stats` counted its "adjusted" trades the same way. The look check had pressed "Back to the rule" and looked at the chart's lines alone, never at the word in the list.

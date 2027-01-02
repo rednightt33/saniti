@@ -89969,6 +89969,60 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2096",
+   "finding_id": "M2096",
+   "title": "On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should",
+   "errors": [
+    "M2096"
+   ],
+   "finding": "With the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.",
+   "fix_note": "ERRORS M2096",
+   "author_test": "By its author only: the look parts surewide, statswide and stats.",
+   "recheck_action": "Open Stats on a phone of 360 and of 390 px, in each of its five views, and lay them on the page of before Confidence (d1f9f1f3b).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2096",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "f8dc85022"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2097",
+   "finding_id": "M2097",
+   "title": "A test of the moved stop failed on GitHub by what a test of another file had left in the database",
+   "errors": [
+    "M2097"
+   ],
+   "finding": "test_strategy_moves.py::test_a_moved_stop_holds_from_the_next_candle_and_the_rule_is_followed_on found a past of Merah A that test_strategy_added.py had written: the fixture store does not empty edge_bff.strategy_past.",
+   "fix_note": "ERRORS M2097",
+   "author_test": "By its author only: the two tests one after the other, and the three files of the Strategy Monitor.",
+   "recheck_action": "Run the two tests in this order on the code before and after the fix.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2097",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "ddefcbd86"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1177",
    "finding_id": "UD1177",
    "title": "What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty)",
@@ -89999,9 +90053,9 @@
    "finding_id": "UD1179",
    "title": "The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted",
    "errors": [],
-   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten.",
+   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten. And the views of the strategy on the Trades tab, and Confidence in Stats: a 95% range of each figure and its curve, the same range of the expectancy as in the list of the AI traders' strategies, the chance of profit, the trades needed.",
    "fix_note": "EXEC UD1179",
-   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide.",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide. For Confidence `tests/sure.test.ts`, the look parts sure and surewide, and `verification/strategy_monitor/confidence_install/sure_real.test.ts` on the real trades.",
    "recheck_action": "Move the stop of two open trades on the beta, one nearer and one farther, follow both to their end on candles of your own, and count Original and Adjusted anew from the three tables.",
    "evidence": "EXEC.md UD1179",
    "step8_fate": null,
@@ -90016,7 +90070,8 @@
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "938feeaf3",
-    "81f3529a5"
+    "81f3529a5",
+    "0de5475d2"
    ],
    "from": "feature"
   },
