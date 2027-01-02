@@ -1,6 +1,6 @@
 # Onboarding setup: dari ide strategi sampai berdiri di tabel Setups dengan benar
 
-> **Draf versi 2, 3 Januari 2027** (versi 1: 2 Januari; ditambah: peta berkas, Stats, Thesis, Confidence, stop yang digeser, M2080, M2090, M2091). Kalau disetujui, berkas ini pindah ke folder utama sebagai `SETUP_ONBOARDING.md` dan disebut di `AGENTS.md`.
+> Resmi sejak 3 Januari 2027 (user: "Pasang & resmikan"; `EXEC.md` UD1177, UD1179). `scripts/tests/test_setup_onboarding_doc.py` gagal kalau berkas, batas, atau nomor kejadian yang disebut di sini tidak lagi sama dengan kodenya.
 
 Referensi untuk AI yang akan memasukkan, mengubah, atau memeriksa sebuah strategi di Strategy Monitor → Setups. **Bukan SOP:** urutan langkah dan perintahnya ada di `apps/strategy-worker/README.md` ("A setup").
 Dokumen ini berisi hal yang tidak terlihat dari perintah itu: apa yang harus ada dulu, apa yang jangan dilakukan, kesalahan yang sudah pernah terjadi, dan cara tahu bahwa hasilnya benar-benar jadi.
