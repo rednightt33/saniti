@@ -1828,7 +1828,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2079 | PPGL stood in the Screener page's list and not in the answer in words: whether an undecided split lies within the days was judged by the days asked for in one place and by the first day with a deal in the other | KS-21 |
 | M2080 | A past asked for while the worker had just started was counted on 300 days and passed for all of it | KS-45, KS-14 |
 | M2081 | On a phone two words of a strategy's card ran together | KS-01 |
-| M2091 | A trade put back where its rule has it was still called "adjusted" | KS-21 |
 | M2082 | One question for the top brokers read 24,542 small pieces of the disk while nobody else was answered (18.6 s), and what it read stood as 0.9 GB of memory for 17 minutes | KS-39, KS-13 |
 | M2083 | The connector's instructions named the loaders' line, which the connector refuses: one text for two readers, one of whom has less | KS-24, KS-23 |
 | M2084 | "The menu could not be opened. Try again." on a page older than the site, whose file was gone for good | KS-26, KS-27 |
@@ -1836,6 +1835,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2087 | The Heatmap of Liquidation Levels counted all levels again at every change of the price scale, and drew them as a thousand pieces a frame: a zoom held a slow computer up 135 ms; the first cure was told as enough on one run | KS-13, KS-29 |
 | M2088 | The list of who may read a coin's contract ended one indicator early; the test that holds it had been skipped without a database and read as passed | KS-24, KS-29 |
 | M2089 | At 360 px the legend of Liquidation Levels had no room for its two distances: looked at with one day's figures, at 390 px | KS-01 |
+| M2091 | A trade put back where its rule has it was still called "adjusted" | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

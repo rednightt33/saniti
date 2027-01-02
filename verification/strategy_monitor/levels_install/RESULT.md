@@ -15,7 +15,7 @@
 | P3 | opening 379 ms (most 426), a strategy 19.4 (slowest round 19.8), a trade 11.6 | not slower than the slowest of before; a drag at most 16 ms a step | 391 ms (most 429), 19.5, 11.7; a drag 3.5 ms (most 11.9). Opening is 12 ms slower: 4 KB more script | PASS | `bench.mjs`, `bench_trades.mjs`, 20 openings of each build in turn |
 | P4 | most 0.272 GB | not above it | most 0.253, mean 0.220 GB, with two restarts in it | PASS | Railway's metrics, 15:12 to 15:43 |
 | R1 | | signals the same, no other deployment, both engines answer | so; the newest candle of every coin 15:40 at 15:45 | PASS | `compare.py`, Railway |
-| R2 | | no message of the restart, none twice | @R2@ | @R2S@ | the outbox |
+| R2 | | no message of the restart, none twice | in four hours one message, the signal of 13:05, sent once; none after 15:10 | PASS | the outbox |
 | R3 | | no new kind of error or warning | none of seven services, 15:10 to 15:50 | PASS | the logs |
 | R4 | | `/ready` of both sites; the page smoke green | 200 and 200; green on `90e0c858c` | PASS | `/ready`, CI |
 | R5 | "Record statuses" red | no check red that was green | images and page smoke green; "Record statuses" red as before (M2077 and M2082 to M2085 of another session); Backend tests, look-ahead gate and generated files were cut off by newer pushes and run on `32ec4e64a`, which holds this commit: not over yet | INCONCLUSIVE | CI |
