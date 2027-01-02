@@ -55,6 +55,7 @@ if only:                                 # the module, the page whose frame a pa
 if not only:                             # the Terminal hides its menu and tabs until the pointer comes to the edge: with every module in one file they stay, or there is no way on
     d['htmls'] = {k: v.replace('data-room-menu=\\"hidden\\"', 'data-room-menu=\\"pinned\\"').replace('data-room-tabs=\\"hidden\\"', 'data-room-tabs=\\"pinned\\"') for k, v in d['htmls'].items()}
 rules = json.loads((HERE / 'rules.json').read_text(encoding='utf-8'))
+d['gate'] = {k: (HERE.parents[1] / 'paywall' / f'{v}_v11.html').read_text(encoding='utf-8') for k, v in (('guest', 'final_1_guest'), ('free', 'final_2_user_free'))}
 data = base64.b64encode(gzip.compress(json.dumps(d, ensure_ascii=False).encode(), 9)).decode()
 out = (HERE / 'player.html').read_text(encoding='utf-8').replace('/*PI*/', (HERE / 'pi.js').read_text(encoding='utf-8').replace('</', '<\\/')).replace('/*RULES*/', json.dumps(rules, ensure_ascii=False, indent=1).replace('</', '<\\/')).replace('/*DATA*/', data).replace('<!--REAL-->', ''.join(real))
 Path(sys.argv[3]).write_text(out, encoding='utf-8')

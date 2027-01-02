@@ -34,4 +34,4 @@ A rule on a whole page (`body`) still asks only on what the page lets one press:
 `watchlist_all.py` gives the Watchlist all 865 stocks to search (a visitor's file holds 45). `watchlist_after.js` keeps what is tried in Add stocks on the page alone and throws it away when the window closes; `yet_at` in `rules.json` names what asks inside an open window (Done, Save). `open_watchlist.cjs` presses the page and both windows.
 `radar_full.py` gives the Radar its detail pages (a visitor's files hold the opening view alone): the publisher's own builder, read only, one level and gate, a year of results. `radar_after.js` names no stock nor company on it.
 `closed.js` is the one look of what is closed, for every module, the Terminal included: `dots` (a name), `pill` and `cover` (a part).
-`pi.js` is the draft of the two boxes, a Guest's and a Free user's, with their steps; `pi_check.cjs` goes through every module of the merged file with them.
+`pi.js` puts the two approved boxes (`verification/paywall/final_1_guest_v11.html`, `final_2_user_free_v11.html`) over the blurred page; `pi_check.cjs` goes through every module of the merged file with them.
