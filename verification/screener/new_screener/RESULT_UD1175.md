@@ -15,12 +15,12 @@ Criteria: `CRITERIA_UD1175.md` (K, written before the install) and `IMPACT_UD117
 | K6 the card and the AI Screener agree | PPGL in one list alone (M2079) | the same stocks | the same in 13 of 13 (198 and 198 for Top 6, 2 to 27 November) | PASS | `page` of `payers_live.py` |
 | K7 what was there goes on | the same questions | 3 s, the same | RSI 10 1.08 s, RSI 17 0.37 s, price change 0.08 s | PASS | the same |
 | K8 nothing of it in the connector | none | none | the setting is refused on FL39 and FL51 | PASS | the connector; but its instructions named it: ERRORS M2083 |
-| R1 every indicator's figures | the engine of `9b8d62a8b` | 0 differences | 0 of 1,719 questions | PASS, with a gap | 92 of 222 indicators have no figures in the local table (634 questions refused by both) |
+| R1 every indicator's figures | the engine of `9b8d62a8b` | 0 differences | 0 of 1,719 questions | PASS, with a gap | 92 of 222 indicators have no figures in the local table (634 questions refused by both). What both versions had wrong this cannot show: the names beside the loaders' line (M2085) and a broker that sold all it bought (M2077, five stocks) were found by counting by hand |
 | R2 answers given before | the same | 0 differences | 0 of 107 tables, lists of brokers, cards and tests of the past | PASS | both engines on the same files |
 | R3 the connector's tools | not timed before | 13 of 13 answer | 10 of 13 at once, three "cannot be reached" in the 18.6 s of M2082; 13 of 13 one by one | **FAIL** | the calls, Railway's log |
-| R4 pages that share the picker | all pass | all pass | @R4@ | @R4S@ | their suites |
-| R5 the Screener's page | 232 ms, 159.1 KB | rows 1 s, a view 100 ms, Screen now 250 ms, script below 160,000 bytes | @R5@ | PASS | both builds in a browser, one engine |
-| R6 the other ways through both pages | all pass | all pass | @R6@ | @R6S@ | browser suites |
+| R4 pages that share the picker | all pass | all pass | the built files of Broker P&L, the Leaderboard, the Backtest and the old Screener are the same byte for byte as those of `9b8d62a8b`; their unit suites pass too (194, 149, 156 and 2,452) | PASS | both versions built and hashed; the long look checks of two of them were stopped for that, unfinished |
+| R5 the Screener's page | first rows 232 ms, a sort 37, the Add window 51, Screen now 108, script 159,101 bytes | rows 1 s, a view 100 ms, Screen now 250 ms, script below 160,000 bytes | 223, 34, 45, 118 ms, 158,611 bytes | PASS | both builds in a browser, one engine |
+| R6 the other ways through both pages | all pass | all pass | the Screener with its rights, the connector and the neighbours' first paint 101 of 101; the AI Screener, desktop and phone, 117 of 118 at a full machine, the one (a wait of 30 s) 4 of 4 alone | PASS | browser suites |
 | R7 no new error | none of the engine | none | three "cannot be reached" (M2082), nine 404 for a file of an older page (M2084); no restart, no error of the engine's own. 346 lines of `strategy_rule_unread` are another session's | **FAIL** | Railway's log |
 | R8 the neighbours | edge-bff 236 MB, terminal-api 350, Postgres 653 | no more | 229, 350, 482 | PASS | Railway's figure, 50 minutes before and 43 after |
 | R9 what runs by itself | the run of 09:55 UTC | the table made again, patterns taken in | 865 stocks kept; patterns every two minutes, 200 | PASS | the log |
@@ -28,6 +28,10 @@ Criteria: `CRITERIA_UD1175.md` (K, written before the install) and `IMPACT_UD117
 | R11 errors mended before | M1814, M2039, M2077, M2078, M2079 | none back | all but M2077's two years | **FAIL** | their tests; K2 |
 
 **Found by the user the same day:** M2084, "The menu could not be opened": a page older than the site.
+
+**Found by the work on the failures:** M2085, the names beside the loaders' line were those of the day before wherever prices and broker data end on one day. On the beta that day they did not (30 and 23 December), so the names shown were right; a screen as of a past day had them wrong.
+
+**The mended version, tested here and not on the beta** (`096e9f22a`): 43 suites of the engine and the service's own (39), both pages' suites, the same 1,719 questions (1,711 the same, 8 mended, each by hand) and 107 answers (the same).
 
 **Not tested, and why.** Clicks on the beta itself: it opens after the user's login; the same build was clicked through in a browser here. The live site's engine: it has the same road for the top brokers (M2082) and was not asked, so as not to hold visitors up. Questions with the model: none, by the user's rule, while a limit is broken. Nobody but the
 author has checked any of this (`RECHECK.md`).
