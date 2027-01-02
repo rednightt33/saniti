@@ -9,7 +9,7 @@ import path from 'node:path';
 import { ENGINE_SOURCES, REPO_ROOT } from '../../screener-worker/src/version.ts';
 
 const sha = (x: string | Buffer): string => crypto.createHash('sha256').update(x).digest('hex');
-const OWN = 'apps/screener-table/src', /** what works a stock's figures out */ ENTRY = `${OWN}/calc-thread.ts`, /** beside the shared engine's folders: this service's own ways of reading a figure, and the list of them */ MINE = [`${OWN}/calc.ts`, 'apps/edge-bff/shared/every-bar.ts', `${OWN}/past.ts`, `${OWN}/place.ts`, ENTRY, 'apps/edge-bff/screener2/src/keys.ts'], LISTS = [`${OWN}/series.json`];
+const OWN = 'apps/screener-table/src', /** what works a stock's figures out */ ENTRY = `${OWN}/calc-thread.ts`, /** beside the shared engine's folders: this service's own ways of reading a figure, and the list of them */ MINE = [`${OWN}/calc.ts`, 'apps/edge-bff/shared/every-bar.ts', `${OWN}/past.ts`, `${OWN}/place.ts`, `${OWN}/lots.ts`, 'apps/edge-bff/shared/price-basis.ts', ENTRY, 'apps/edge-bff/screener2/src/keys.ts'], LISTS = [`${OWN}/series.json`];
 /** the word or sign before a slash after which it begins an expression, not a division */
 const WORD = /(?:^|[^\w$.])(?:return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|yield|await)$/;
 /** The code of a module without comments, with one line break or one space where any white space stood: a line that ends can end a statement. Strings, templates and expressions stay to the letter. `null`: it could not be followed to its end */

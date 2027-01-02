@@ -19,6 +19,7 @@ import { PAST_WHEN, WITHIN, type Ind, type PastKind } from './keys.ts';
 import { A_SERIES, charge } from './charge.ts';
 import { flowRef, matters, needOf, netFigure, type FlowRef, type NetFrom, type NetNeed } from './net.ts';
 import { paidFigure, type Paid, type PaidFrom } from './paid.ts';
+import { MOST_TOP } from './payers.ts';
 import { INDEX, type Bars } from './prices.ts';
 import { ON, Screener, type Cond } from './screen.ts';
 import { drawnAs } from './states.ts';
@@ -106,7 +107,7 @@ export class Made {
   /** the name a series that was made is kept under: one of the broker sums belongs to the days they had */
   private at(key: string): string { if (this.pays.has(key)) return `${key} ${this.paid?.()?.deals.id}`; return flowRef(seriesOf(partsOf(key).k)) ? `${key} ${this.net?.()?.flows.id}` : key }
   /** over how many days a series is made here; 0: it is not */
-  width(key: string): number { const y = this.pays.get(key); if (y) return this.paid?.() ? y.paid.as === 'line' ? 6 : y.paid.days : 0; const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= allSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  width(key: string): number { const y = this.pays.get(key); if (y) return this.paid?.() ? y.paid.as === 'line' ? 6 : y.paid.as === 'names' ? MOST_TOP : y.paid.days : 0; const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= allSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
   /** the name of a condition's series with settings of its own */
   named(...x: Parameters<typeof ownSeries>): string | null { const k = ownSeries(...x); return k?.includes('*') && !this.width(k) ? null : k }
   keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys(), ...firsts().filter(k => this.sums(k))] : [] }

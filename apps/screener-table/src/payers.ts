@@ -16,6 +16,7 @@ export const isPayer = (i: Pick<Ind, 'p'> | undefined): boolean => !!i?.p.some(q
 export const investorOf = (): Setting => ({ k: INVESTOR, l: 'Investor', d: 0, sum: 1, o: [{ t: 'All investors', s: {} }, { t: 'Foreign', s: { clients: 'F' } }, { t: 'Domestic', s: { clients: 'D' } }] });
 const t2 = (...xs: TypeId[]): Choice => ({ t: xs.map(x => TYPES[x][1]).join(' + '), s: { of: xs.map(x => `@${x}`) } });
 const brokersOf = (): Setting => ({ k: BROKERS, l: 'Brokers', d: 0, sum: 1, o: [{ t: 'All brokers', s: {} }, t2('inst'), t2('retail'), t2('inst', 'retail'), t2('mixed'), t2('niche'), { t: 'Choose brokers', s: {}, b: 1 }] });
+const BY_TYPE = 'Types of brokers: based on each broker\'s current type.';
 /** how many of the largest: those of the catalog first, so what was saved by its place goes on as it was */
 const TOPS = [1, 3, 5, 10], wordOf = (n: number, side: string): string => `Top ${n}${side ? ` ${side}${n === 1 ? '' : 's'}` : ''}`, sideOf = (rank: unknown): string => rank === 'net_sell' ? 'seller' : rank ? 'buyer' : '';
 export const ALL_OF = 'All of them';
@@ -24,13 +25,15 @@ function topsOf(q: Setting): Setting {
   return { ...q, l: 'Top', any: ['top', 1, MOST_TOP], o: [...q.o.map(o => o.b ? { ...o, old: 1 as const } : o), ...more, ...(ranks.length ? [{ t: ALL_OF, s: { scope: 'all' }, made: 1 as const }] : [])] };
 }
 /** The Loaders line of the Terminal (its box "Loaders", FL51) as an indicator of stocks: one line of all of them together (the user 2027-01-02: "Satu garis gabungan") */
-const LOADERS_IND = { id: LOADERS, n: 'Gap to loaders line', h: 'Gap to loaders line', s: 'Gap to loaders', g: 'Flow', made: 1, desc: 'How far the price is above or below the one line of the loaders: the brokers that bought the most shares on balance, what all of them paid together over the shares they bought',
-  f: [{ k: 'n1', l: 'Gap to loaders line', kind: 'number', u: '%', x: 1, ch: 0 }, { k: 'n2', l: 'Loaders line', kind: 'number', u: 'Rp', alone: 1 }] };
+const LOADERS_IND = { id: LOADERS, n: 'Gap to loaders line', h: 'Gap to loaders line', s: 'Gap to loaders', g: 'Flow', made: 1, y: ['Loaders', 'Loaders line', 'loaders', 'accumulators', 'bandar average'], d: 'n1', fix: 'Regular market',
+  desc: 'How far the price is from one line of what the biggest buyers by shares paid.', how: 'The line is what all of them paid together over the shares they bought. 2 means the price is 2% above it; below 0 they are at a loss together, though one of them may be in profit. Types of brokers: based on each broker\'s current type.',
+ 
+  f: [{ k: 'n1', l: 'Gap to loaders line', kind: 'number', u: '%', x: true, ch: true, o: {}, v: 2, op: 'lt' }, { k: 'n2', l: 'Loaders line', kind: 'number', u: 'Rp', x: false, ch: false, alone: 1, beside: 1, o: {}, v: 1000, op: 'gt' }, { k: 'w1', l: 'Loaders', kind: 'signal', st: 1, names: 1, beside: 1, o: {} }] };
 
 /** the catalog with these settings on every indicator of what brokers paid, and the Loaders line beside them */
 export const withPayers = <T extends { indicators: any[] }>(cat: T): T => {
   const model = cat.indicators.find(i => i.sub === 'Broker cost' && i.p.some((q: Setting) => q.k === 'window') && i.p.some(ranked)), its = (i: any): boolean => i.sub === 'Broker cost' && i.g === 'Flow' && i.p.some(ranked) && i.p.some((q: Setting) => spanned(q)) && !isPayer(i);
-  const one = (i: any): any => { if (!its(i)) return i; const named = i.p.some((q: Setting) => q.o.some(o => o.b)); return { ...i, p: [...(named ? [brokersOf()] : []) /* each day's own largest buyers are picked anew every day: of no brokers by their names */, investorOf(), ...i.p.map((q: Setting) => ranked(q) ? topsOf(q) : spanned(q) ? { ...q, any: [spanned(q)!, 1, Infinity] } : q)] } };
+  const one = (i: any): any => { if (!its(i)) return i; const named = i.p.some((q: Setting) => q.o.some(o => o.b)); return { ...i, ...(named ? { how: `${i.how} ${BY_TYPE}` } : {}), p: [...(named ? [brokersOf()] : []) /* each day's own largest buyers are picked anew every day: of no brokers by their names */, investorOf(), ...i.p.map((q: Setting) => ranked(q) ? topsOf(q) : spanned(q) ? { ...q, any: [spanned(q)!, 1, Infinity] } : q)] } };
   const indicators = cat.indicators.map(one); if (!model || cat.indicators.some(i => i.id === LOADERS)) return { ...cat, indicators }; const at = cat.indicators.indexOf(model), window = model.p.find((q: Setting) => q.k === 'window');
   return { ...cat, indicators: [...indicators.slice(0, at), { ...LOADERS_IND, sub: model.sub, p: [brokersOf(), investorOf(), { k: 'top', l: 'Top', d: 2, any: ['top', 1, MOST_TOP], o: TOPS.map(n => ({ t: wordOf(n, ''), s: { top: n }, made: 1 })) }, { ...window, any: ['window', 1, Infinity] }] }, ...indicators.slice(at)] };
 };
@@ -91,5 +94,37 @@ export function asTabled(i: { id: string; made?: 1; p: readonly unknown[] }, c: 
 export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { params: Record<string, unknown>; mode: 'window' | 'since'; n: number } {
   const { of: _, clients: _1, window, anchor_sessions, scope, top, rank, ...rest } = settings(i, c), all = scope === 'selected' || scope === 'all' /* they are picked before it: all there is left is one of them */; return { params: { ...rest, ...(scope === undefined ? {} : all ? { scope: 'all' } : { scope, rank }), ...(all || top === undefined ? {} : { top }) }, mode: window === undefined ? 'since' : 'window', n: Number(window ?? anchor_sessions) };
 }
+/** a filter the program itself puts beside the stocks (besideLine): the model is not told of it */
+export const isBeside = (f: object): boolean => 'beside' in f;
+/** a filter that names the brokers themselves: a column beside the stocks, and nothing to pick them by */
+export const isNames = (f: object | undefined): boolean => !!f && 'names' in f;
 /** the one number of a figure's filter that is a price, and not how far from it */
 export const isPrice = (f: Pick<Filter, 'u'>): boolean => f.u === 'Rp';
+
+/* ---- as the model writes them, and as it is told them ---- */
+const KEYS: [RegExp, 'brokers' | 'investor'][] = [[/^(?:brokers?|types?|groups?|by|of)$/i, BROKERS], [/^(?:investors?|clients?)$/i, INVESTOR]];
+/** The settings of such a figure as the model writes them: "brokers=Institutions + Mixed", "investor=Foreign", "who=Top 6 buyers", "window=13 days", "since=2026-11-02", and the brokers it names beside them. `no` refuses one by its place in the list, or the brokers (-1); `last`: the newest broker day */
+export function readPayer(i: { n: string; p: readonly unknown[] }, set: readonly unknown[], broker: string | null, last: string | null, no: (at: number, why: string) => never): { p: Record<string, number>; x?: Record<string, number>; br: string; since?: { from: string; to: string } } {
+  const qs = i.p as Setting[], p: Record<string, number> = {}, x: Record<string, number> = {}, brokers = qs.find(q => q.k === BROKERS), top = qs.find(ranked)!, chosen = brokers ? brokers.o.findIndex(o => o.b) : -1, seen = new Map<string, string>(); let br = '', since: { from: string; to: string } | undefined;
+  const name = (text: string, at: number): boolean => { const l = listOf(text); if (!l) return false; if (!brokers) no(at, `${i.n} is of the largest buyers of each day, of no brokers by their names. Leave them out, or take FL39 with them.`); if (br && br !== l) no(at, `two lists of brokers are written, ${listT(br)} and ${listT(l)}. Write one.`); br = l; return true };
+  for (const [k, y] of set.entries()) {
+    const [, key, word = ''] = /^\s*([^=]+?)\s*=\s*(.*?)\s*\*?\s*(?:\{[^}]*\})?\s*$/.exec(String(y)) ?? [], of = KEYS.find(([r]) => r.test(key ?? ''))?.[1], own = qs.find(q => [q.k, q.l].some(t => t.toLowerCase() === key?.toLowerCase())) ?? qs.find(q => q.k === of) ?? (/^(?:who|top|rank|count)$/i.test(key ?? '') ? top : /^(?:window|days|last|over|period|since|from)$/i.test(key ?? '') ? qs.find(q => q.any && q !== top) : undefined);
+    if (!own) no(k, `${i.n} has no setting ${JSON.stringify(key ?? y)}. It has ${qs.map(q => q.k).join(', ')}.`); const q = own as Setting, put = (q: Setting, n: number, v?: number): void => { const t = v === undefined ? q.o[n].t : wordAs(q, n, v); if (seen.has(q.k) && seen.get(q.k) !== t) no(k, `${q.k} is written twice, "${seen.get(q.k)}" and "${t}", and a figure has one.`); seen.set(q.k, t); p[q.k] = n; if (v === undefined) delete x[q.k]; else x[q.k] = v };
+    if (q.k === BROKERS) { if (/^(?:all|every|semua)\b/i.test(word)) put(q, 0); else if (word.toLowerCase() === q.o[chosen].t.toLowerCase()) put(q, chosen) /* which ones stands in broker */; else if (!name(word, k)) no(k, `brokers is ${JSON.stringify(word)}. Write a type ("Institutions", "Individual", "Mixed", "Niche"), several ("Institutions + Mixed"), or codes ("AK + BK", "AK foreign + BK domestic").`); continue }
+    const r = readAs(q, word) ?? (q.k === INVESTOR ? (w => w === '' ? { p: 0 } : w === 'F' ? { p: 1 } : w === 'D' ? { p: 2 } : null)(/^(?:all|every|semua|both)\b/i.test(word) ? '' : SIDE.find(([s]) => s.test(word.replace(/\b(?:clients?|investors?)\b/gi, '').trim()))?.[1] ?? 'no') : null); if (r) { put(q, r.p, (r as { x?: number }).x); continue }
+    // whose it is, written where how many of them stands: "who=Foreign", "who=Institutions"
+    if (q === top) { const s = SIDE.find(([s]) => s.test(word))?.[1]; if (s) { put(qs.find(z => z.k === INVESTOR)!, s === 'F' ? 1 : 2); continue } if (/^all\b/i.test(word)) { const n = top.o.findIndex(o => o.t === ALL_OF); if (n >= 0) { put(top, n); continue } } if (name(word, k)) continue }
+    const day = /^(\d{4}-\d\d-\d\d)$/.exec(word)?.[1]; if (day && q !== top && last) { since = { from: day, to: last > day ? last : day }; continue }
+    no(k, `${i.n}, ${q.k} is ${JSON.stringify(word)}. ${q === top ? `Write "${q.k}=${q.o[q.d].t}" with any number from 1 to ${MOST_TOP}${q.o.some(o => o.t === ALL_OF) ? `, or "${q.k}=${ALL_OF}"` : ''}.` : q.any ? `Write "${q.k}=${q.o[q.d].t}" with any number${last ? `, or dates for the trades between two days` : ''}.` : `Take one of: ${q.o.map(o => o.t).join(' | ')}.`}`);
+  }
+  if (broker && broker.trim() && !/^null$/i.test(broker.trim()) && !name(broker, -1)) no(-1, `broker is ${JSON.stringify(broker)}. Write codes ("AK", "AK+BK"), each with its own clients where that is asked ("AK foreign + BK domestic").`);
+  if (br && brokers) { const old = top.o.findIndex(o => o.b); if (p[BROKERS] && p[BROKERS] !== chosen) no(-1, `brokers=${brokers.o[p[BROKERS]].t} and ${listT(br)} are two lists of brokers. Write one.`); p[BROKERS] = chosen; /* a broker by its name, and nothing said of how many: what it paid, whatever its net */ if (p[top.k] === undefined && top.o.some(o => o.t === ALL_OF) && !br.includes('@') || p[top.k] === old) p[top.k] = top.o.findIndex(o => o.t === ALL_OF) }
+  return { p: Object.fromEntries(qs.map(q => [q.k, p[q.k] ?? q.d])), ...(Object.keys(x).length ? { x } : {}), br, ...(since ? { since } : {}) };
+}
+/** the same settings told to the model, those that are not the usual ones */
+export const tellPayer = (i: { p: readonly unknown[] }, c: Of): string[] => (i.p as Setting[]).flatMap(q => { const n = c.p[q.k], x = c.x?.[q.k]; return q.k === BROKERS && q.o[n].b ? [`${q.k}=${listT(c.br)}`] : c.dates && q.any && q.any[0] !== 'top' ? [] : x !== undefined ? [`${q.k}=${wordAs(q, n, x)}`] : n !== q.d ? [`${q.k}=${q.o[n].b ? ALL_OF : q.o[n].t}`] : [] });
+/** a line of the dictionary names only what it has of its own, and the head of their part says the rest for all of them */
+export const ofItself = (q: Setting): boolean => !(q.sum && (q.k === BROKERS || q.k === INVESTOR));
+export const PAYERS_SAY = `in set: "who=Top 6 buyers" (1 to ${MOST_TOP}, or "${ALL_OF}"); "window=13 days" or since, any number, or dates against the price now; "brokers=Institutions" (Individual, Mixed, Niche, joined by +, or "AK foreign + BK domestic"); "investor=Foreign"`;
+/** what stands beside the stocks a condition on the loaders' line picks, where nothing is said of its columns: the line itself, and who they are */
+export const besideLine = <C extends { i: string; f: string; p: Record<string, number>; br?: string; x?: unknown; dates?: unknown }>(conds: readonly C[]): Pick<C, 'i' | 'f' | 'p' | 'br' | 'x' | 'dates'>[] => conds.filter(c => c.i === LOADERS && c.f === 'n1').slice(0, 1).flatMap(({ i, p, br, x, dates }) => ['n2', 'w1'].map(f => ({ i, f, p, br, ...(x ? { x } : {}), ...(dates ? { dates } : {}) }) as never));

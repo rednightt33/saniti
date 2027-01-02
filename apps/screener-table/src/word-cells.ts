@@ -4,6 +4,7 @@
    number, by which the rows are put in order, and whether the stock has it, by which several stocks are counted. */
 import { DAY, WITHIN, type Filter } from './keys.ts';
 import { ACTIVE, isPattern, nameOfPattern, stageOf, type Pattern } from './patterns.ts';
+import { isNames } from './payers.ts';
 import type { Column, Cond, Screener } from './screen.ts';
 
 /** what one stock has: the words (null: nothing to tell), what the rows go by, and whether it counts as having it; null where every stock has one or the other, and a count says nothing */
@@ -22,6 +23,7 @@ const more = (n: number) => n > 1 ? ` +${n - 1}` : '';
 
 export function wordsAt(S: Screener, c: Cond): (k: number) => Told {
   const i = S.ind(c.i), f = i.f.find(x => x.k === c.f)!, base = { ...c, ...asWord(c.i, f) } as Cond, of = (x: Partial<Cond> = {}): Column => S.column({ ...base, ...x });
+  if (isNames(f)) { const who = S.paidBy(base); return k => { const xs = who(k); return xs.length ? { w: xs.join(', '), v: xs.length, has: true } : NONE } }
   // the pattern nearest its breakout first, as Pattern Scan has them; one type names itself in the head
   if (isPattern(c.i)) { const q = of(), any = /^cp_any_/.test(c.i); return k => { const ps = q.pat?.get(S.stock(k).ticker); return ps?.length ? { w: `${any ? `${nameOfPattern(ps[0].k)} · ` : ''}${stageOf(ps[0].st)}${more(ps.length)}`, v: 1 + ORDER.indexOf(ps[0].st), has: true, pat: ps } : NONE } }
   if (f.kind === 'line') { const up = of(), down = of({ op: 'be' }); /* how far apart two lines are is in a unit of each stock's own (an OBV of millions of shares): the side alone */ return k => up.ok[k] ? { w: 'Above', v: 1, has: true } : down.ok[k] ? { w: 'Below', v: -1, has: false } : NONE }

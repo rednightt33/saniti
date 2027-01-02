@@ -12,7 +12,7 @@ import { computeFlow, loadersTable, type FlowContext } from '../../edge-bff/term
 import type { ResolvedSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import { compute, reader, type Bound } from './calc.ts';
 import type { Deals, Rows } from './deals.ts';
-import { EVERYONE, LOADERS } from './payers.ts';
+import { EVERYONE, LOADERS, MOST_TOP } from './payers.ts';
 import type { Bars } from './prices.ts';
 
 /** One such figure. `n`: over its last so many candles, or since the candle so many before; `dates` in its place: of the days between those two, held against the price of now */
@@ -20,7 +20,7 @@ export interface Paid {
   metric: string; params: Record<string, unknown>; mode: 'window' | 'since'; n: number; dates?: { from: string; to: string };
   /** the brokers and clients that are counted: "AK", "AK:F", "@Institutional-heavy:D", "*:F" of every broker its foreign clients; none: all of them (payers.ts `whose`) */ of: string[];
   /** on how many of its newest days it is told */ days: number;
-  /** what is told of it: the formula's own number (a percent), the price itself, or how far the last price is from it as a line (calc.ts compute) */ as: 'number' | 'price' | 'line' }
+  /** what is told of it: the formula's own number (a percent), the price itself, or how far the last price is from it as a line (calc.ts compute) */ as: 'number' | 'price' | 'line' | /** who they are, by their places among the brokers, the largest first */ 'names' }
 export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string; type: string }[]> }
 
 /** which sides of each broker are counted, by its place: 1 domestic, 2 foreign */
@@ -47,7 +47,7 @@ export function loadersLine(c: FlowContext, top: number): { line: Num; codes: st
 }
 const valueOf = (metric: string, c: FlowContext, params: Record<string, unknown>): Num[] => (computeFlow(metric, c, params as never) as Record<string, Num[]>).value ?? [], real = (x: unknown): Num => typeof x === 'number' && Number.isFinite(x) ? x : null;
 /** a stock's figure on its newest candles, by their places among all its candles; `at`: the one it is told of */
-function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], steps: LotStep[] | undefined, open: readonly { ex: string }[] | undefined): { s: Num[]; at: number } | null {
+function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], steps: LotStep[] | undefined, open: readonly { ex: string }[] | undefined): { s: Num[]; at: number; codes?: string[] } | null {
   const end = T.length - 1, lo = T.findIndex(d => d >= r.dates[r.D[0]]), final = r.dates[r.D[r.rows - 1]]; let hi = end; while (hi >= 0 && T[hi] > final) hi--; if (lo < 0 || hi < lo) return null;
   if (steps?.length) { const f = lotFactor(steps); for (let k = 0; k < r.rows; k++) { const x = f(r.dates[r.D[k]]); if (x !== 1) { r.BL[k] *= x; r.SL[k] *= x } } }
   // the candle of each broker day, counted from the first that is read; a day that is no candle of the stock is left out, as the formulas leave it
@@ -55,13 +55,14 @@ function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], ste
   const first = has.indexOf(1), z = has.lastIndexOf(1), s: Num[] = new Array(T.length).fill(null); if (first < 0) return null;
   // across a corporate action that is not decided the lots are of two kinds of shares
   const whole = (a: number) => !open?.some(x => x.ex > T[lo + a] && x.ex <= T[end]), W = p.mode === 'window' ? p.n : p.n + 1, twin = TWIN[p.metric] ?? p.metric;
-  let all: FlowContext | null = null; const context = () => all ??= { rows: brokerFlowRows(r, T.slice(lo, hi + 1)), dates: T.slice(lo, hi + 1), close: C.slice(lo, hi + 1), before: null, volume: new Array(hi - lo + 1).fill(null), insider: [], classification: {} } as unknown as FlowContext;
+  let all: FlowContext | null = null, who: string[] = []; const context = () => all ??= { rows: brokerFlowRows(r, T.slice(lo, hi + 1)), dates: T.slice(lo, hi + 1), close: C.slice(lo, hi + 1), before: null, volume: new Array(hi - lo + 1).fill(null), insider: [], classification: {} } as unknown as FlowContext;
   /** what stood on candle e, counted from candle a, beside the price of candle `k` */
   const told = (a: number, e: number, k: number): Num => { if (a < first || !has[e] || !whole(a)) return null;
-    if (SUMMED.has(p.metric)) { const c = asOne(r, at, a, e, C[k], T[lo + e]); if (p.metric !== LOADERS) return real(valueOf(twin, c, { ...p.params, window: 1 })[0]); const { line } = loadersLine(c, p.params.top as number); return p.as === 'price' || line === null ? line : C[k] === null ? null : 100 * (C[k]! / line - 1) }
+    if (SUMMED.has(p.metric)) { const c = asOne(r, at, a, e, C[k], T[lo + e]); if (p.metric !== LOADERS) return real(valueOf(twin, c, { ...p.params, window: 1 })[0]); const { line, codes } = loadersLine(c, p.params.top as number); who = codes; return p.as === 'names' ? codes.length : p.as === 'price' || line === null ? line : C[k] === null ? null : 100 * (C[k]! / line - 1) }
     const c = sliceContext(context(), a, e); return real(valueOf(p.metric, p.dates ? { ...c, close: c.close.map(() => C[k]) } : c, { ...p.params, ...(p.mode === 'window' ? { window: e - a + 1 } : { anchor: c.dates[0] }) })[e - a]) };
-  if (p.dates) { s[end] = told(first, z, end); return { s, at: end } }
+  if (p.dates) { s[end] = told(first, z, end); return { s, at: end, codes: who } }
   // the loaders' line is held against the price of every candle, those after the last broker day too; the others stand on their broker days, as the table's do
+  if (p.as === 'names') { s[end] = told(z - W + 1, z, end); return { s, at: end, codes: who } }
   if (p.metric === LOADERS) { for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k) } return { s, at: end } }
   // over a window the formula gives every day at once
   const every = p.days > 1 && (p.mode === 'window' || p.metric in TWIN) ? valueOf(twin, context(), { ...p.params, window: W }) : null;
@@ -74,9 +75,9 @@ export async function paidFigure(p: Paid, from: PaidFrom, bound: Bound | null, r
   for (const [k, t] of names.entries()) { let x = p.dates ? B.newest(t, to, 0, day) : B.newest(t, to, need); await rest(); if (!x.T.length) continue; if (p.dates) { its.set(t, { k, ...x }); want.push({ t, ...p.dates }); continue }
     // as far back as its own candles say: a stock that missed days reads older ones
     let z = x.T.length - 1; while (z >= 0 && x.T[z] > W.last) z--; if (z < 0) continue; if (z + 1 < need && x.T.length >= need) { x = B.newest(t, to, need + x.T.length - 1 - z); z = x.T.length - 1; while (x.T[z] > W.last) z-- } its.set(t, { k, ...x }); want.push({ t, from: x.T[Math.max(0, z + 1 - need)], to: x.T[z] }) }
-  const all: [number, Float32Array][] = [], wide = bound ? bound.width : p.days;
+  const all: [number, Float32Array][] = [], wide = bound ? bound.width : p.as === 'names' ? MOST_TOP : p.days, at = new Map(W.brokers.map((b, k) => [b, k]));
   await W.each(want, whose, (t, r) => { const { k, T, C } = its.get(t)!, y = figureOf(p, r, T, C, from.steps[t], from.open[t]); if (!y) return; const out = new Float32Array(wide).fill(NaN);
-    if (bound) { const q = reader({ bars: { ticker: t, dates: T, bars: { T, O: C, H: C, L: C, C, V: C } } /* a line is held against the close */, rows: () => undefined, flow: { first: null, last: null, classification: {} } } as never, () => undefined); compute(bound, q.t, (s: ResolvedSeries) => (s as { flowEntry?: unknown }).flowEntry ? y.s : q.full(s), y.at, out, 0) }
+    if (p.as === 'names') { if (y.s[y.at] !== null) y.codes!.slice(0, wide).forEach((b, j) => { out[j] = at.get(b)! }) } else if (bound) { const q = reader({ bars: { ticker: t, dates: T, bars: { T, O: C, H: C, L: C, C, V: C } } /* a line is held against the close */, rows: () => undefined, flow: { first: null, last: null, classification: {} } } as never, () => undefined); compute(bound, q.t, (s: ResolvedSeries) => (s as { flowEntry?: unknown }).flowEntry ? y.s : q.full(s), y.at, out, 0) }
     else for (let d = 0; d < wide && y.at - d >= 0; d++) { const v = y.s[y.at - d]; if (v !== null) out[d] = v }
     if (out.some(v => !Number.isNaN(v))) all.push([k, out]) }, rest);
   if (!all.length) return null; all.sort((a, b) => a[0] - b[0]); const n = all.length, v = new Float32Array(n * wide); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * n + q] = y })); return { t: Uint16Array.from(all, x => x[0]), v, n, days: wide };

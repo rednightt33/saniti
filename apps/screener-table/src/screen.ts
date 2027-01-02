@@ -9,7 +9,7 @@ import { placeOf } from './place.ts';
 import type { RadarDay } from './build.ts';
 import type { Deals } from './deals.ts';
 import type { Paid } from './paid.ts';
-import { BROKERS, INVESTOR, MOST_TOP, asTabled, choiceOf, formulaOf, isPayer, isPrice, listT, mayBe, whose, wrongIn, type Setting } from './payers.ts';
+import { BROKERS, INVESTOR, MOST_TOP, asTabled, choiceOf, formulaOf, isNames, isPayer, isPrice, listT, mayBe, whose, wrongIn, type Setting } from './payers.ts';
 import { ANY_CANDLE, CANDLES, found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import { asWord, isWord, wordsAt } from './word-cells.ts';
 import type { Table } from './table.ts';
@@ -188,7 +188,7 @@ export class Screener {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) };
     const logic = body.logic ?? 'all'; if (!['all', 'any', 'some'].includes(logic)) no('logic', `logic is ${show(logic)}. Use "all", "any" or "some" (with need).`);
     if (!Array.isArray(body.conds)) no('conds', 'conds must be a list of conditions; send [] for none.'); if (body.conds.length > MAX_CONDITIONS) no('conds', `${body.conds.length} conditions; a screen takes at most ${MAX_CONDITIONS}. Take some out.`);
-    const lone = body.lone === 1, ids = new Set<string>(), conds = body.conds.map((c: any, k: number) => { const x = this.cond(c, `${at}conds[${k}].`, lone); if (ids.has(x.id)) no(`conds[${k}].id`, `The id ${show(x.id)} is used twice. Give each condition its own id.`); ids.add(x.id); return x }) as Cond[];
+    const lone = body.lone === 1, ids = new Set<string>(), conds = body.conds.map((c: any, k: number) => { const x = this.cond(c, `${at}conds[${k}].`, lone); if (isNames(this.inds.get(x.i)!.f.find(f => f.k === x.f))) no(`conds[${k}].f`, `${this.inds.get(x.i)!.n}: who they are is a column beside the stocks, and no condition. Take ${this.inds.get(x.i)!.f.filter(f => !isNames(f)).map(f => `${f.k} (${f.l})`).join(' or ')}.`); if (ids.has(x.id)) no(`conds[${k}].id`, `The id ${show(x.id)} is used twice. Give each condition its own id.`); ids.add(x.id); return x }) as Cond[];
     for (const [k, c] of conds.entries()) { if (c.after === undefined) continue; const at1 = `conds[${k}].after`, b = conds.find(x => x.id === c.after); if (!b || b === c) no(at1, b ? 'A condition does not come after itself.' : `There is no condition ${show(c.after)}. Send the id of the one that came first: ${conds.filter(x => x !== c).map(x => x.id).join(', ')}.`); if (logic !== 'all' || c.g || b!.g) no(at1, 'One after the other is asked of conditions that must all hold (logic "all"), none of them in a group.');
       for (const x of [b!, c]) if (ranks(x) || x.avg || x.place || x.dates || x.with?.c.dates || x.times) no(at1, this.notKept(x));
       for (let x: Cond | undefined = b, n = 0; x?.after !== undefined; x = conds.find(y => y.id === x!.after)) if (x.after === c.id || ++n > conds.length) no(at1, 'The conditions wait for one another. One of them has to come first, without after.') }
@@ -402,8 +402,10 @@ export class Screener {
   /** what of those that are worked out is asked for. `need`: on how many of its newest days */
   paidOf(c: Cond, need = 1): Paid | null {
     const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!; if (this.tabled(c, i)) return null; const of = whose(i, c); if (!of) return null; const line = f.kind === 'line';
-    return { metric: i.id, ...formulaOf(i, c), ...(c.dates ? { dates: { from: c.dates.from, to: c.dates.to } } : {}), of, days: !c.dates && (need > 1 || line && (c.op[0] === 'x' || (c.w ?? 1) > 1 || !!c.ago)) ? DAYS_KEPT : 1, as: line ? 'line' : isPrice(f) ? 'price' : 'number' };
+    return { metric: i.id, ...formulaOf(i, c), ...(c.dates ? { dates: { from: c.dates.from, to: c.dates.to } } : {}), of, days: !c.dates && (need > 1 || line && (c.op[0] === 'x' || (c.w ?? 1) > 1 || !!c.ago)) ? DAYS_KEPT : 1, as: line ? 'line' : isNames(f) ? 'names' : isPrice(f) ? 'price' : 'number' };
   }
+  /** the brokers a figure of what was paid is of, by their codes, of each stock by its place, the largest first */
+  paidBy(c: Cond): (k: number) => string[] { const i = this.inds.get(c.i)!, b = this.got(this.key(c, i, i.f.find(x => x.k === c.f)!), MOST_TOP), at = new Map(Array.from(b?.t ?? [], (k, j) => [k, j])), codes = this.deals?.brokers ?? []; return k => { const j = at.get(k); return j === undefined ? [] : Array.from({ length: b!.days }, (_, d) => b!.v[d * b!.n + j]).flatMap(x => Number.isNaN(x) ? [] : [codes[x]]) } }
   private key(c: Cond, i: Ind, f: Filter, need = 1): string { const paid = this.paidOf(c, need); if (paid) { const base = f.kind === 'line' ? seriesKey(this.own1.get(i.id)!, { f: f.k, p: Object.fromEntries(i.p.map(q => [q.k, 0])) }) : ''; return this.made?.pay(`${i.id}.${f.k}`, paid, this.same[base] ?? base) ?? '' } return this.key1(this.tabled(c, i) ?? c, i, f) }
   private key1(c: Cond, i: Ind, f: Filter): string { const of = (p: Record<string, number>): string => { const k = seriesKey(this.own1.get(i.id)!, { f: f.k, p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }); return this.same[k] ?? k }, own = of(c.p); if (!c.x && !c.as) return atTf(own, c.tf); if (this.bySums(c)) return `${own}*sum` /* added up over its own length (spans), and no series of the table */;
     /* every reading goes by a key: the table holds the choices of the catalog alone, and another number of a figure of prices or of net buying is worked out under a name of its own (history.ts ownSeries), never read as the nearest */ const k = this.made?.named(i, c, own, of), name = k && atTf(k, c.tf); if (!name || k.includes('*') && !this.made!.width(name)) throw new Refused('conds', this.offered(c)); return name }
@@ -412,7 +414,7 @@ export class Screener {
   private held?: Set<string>;
   /** where the figures of a filter lie now, from its lowest twentieth to its highest, in the catalog's unit, the settings the default ones; null where fewer than 20 stocks have one: it tells a reader the sign and the size of a number */
   range(id: string, filter: string): [number, number] | null {
-    const i = this.inds.get(id), f = i?.f.find(x => x.k === filter); if (!i || f?.kind !== 'number') return null; const p = Object.fromEntries(i.p.map(q => [q.k, q.o[q.d].b ? 0 : q.d]));
+    const i = this.inds.get(id), f = i?.f.find(x => x.k === filter); if (!i || f?.kind !== 'number' || 'made' in i) return null; const p = Object.fromEntries(i.p.map(q => [q.k, q.o[q.d].b ? 0 : q.d]));
     const v = Array.from(this.column({ id: '', i: id, f: filter, op: 'gt', v: 0, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick: '', tf: DAY }).v).filter(Number.isFinite).sort((a, b) => a - b); if (v.length < 20) return null; const at = (q: number) => Number(v[Math.floor(q * (v.length - 1))].toPrecision(2)); return [at(.05), at(.95)];
   }
   /** One condition on every stock. The figures are kept in single precision, so a number typed is compared in it too: 0.7
@@ -648,7 +650,7 @@ export class Screener {
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += r.hit[k]; return n }
   /** what a stock that is here today is told as of a day before its first one */
   /** of broker data, or of the trades of a day */
-  ofBrokers(c: Pick<Cond, 'i'> & Partial<Cond>): boolean { const K = this.table.file.meta.kinds; return !!K && ([...K.flow ?? [], ...K.trade ?? []].includes(c.i) || this.ofBoth(c)) }
+  ofBrokers(c: Pick<Cond, 'i'> & Partial<Cond>): boolean { const K = this.table.file.meta.kinds; return !!K && ([...K.flow ?? [], ...K.trade ?? []].includes(c.i) || this.pays(c.i) || this.ofBoth(c)) }
   /** a figure that reads the brokers' trades and HAKA/HAKI together: it is of the last day that has both (own.ts) */
   ofBoth(c: Pick<Cond, 'i'> & Partial<Cond>): boolean { return !!this.table.file.meta.kinds?.own?.includes(`${c.i}.${c.f}`) }
   /** The day a stock's own figure of broker data is of, where that is not the newest day of the prices: broker data comes later, and a stock that did not trade on its last day has it of a day before (VOKS, back on 28 December, "Big-trade day, today" of the 10th; ERRORS M1684) */
