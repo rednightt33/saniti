@@ -1299,7 +1299,7 @@ def test_a_timeframe_refused_at_the_press_does_not_keep_the_others_from_being_sc
 def test_a_screen_waits_for_the_publication_terminal_api_names_as_the_scheduled_scan_does(app, worker, database, monkeypatch):
     """E5-3: the worker still holds the publication before: its answer is not stored; once it has the new one, that is. A worker that
     stays behind is taken after BEHIND_SECONDS."""
-    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 1)          # 'at once' below is less than this: 0.05 passed by itself on a busy runner (run 53281068413)
     c = app
     worker.behind = publication()
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:00:00Z')

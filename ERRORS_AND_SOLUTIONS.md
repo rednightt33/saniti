@@ -29681,6 +29681,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2078 — Two tests that wait a few hundredths of a second went red on GitHub by themselves (found 2027-01-02 when the runs after the install of `0950e8ac6` were read; fixed in the tests, no service changed)
+
+- **Symptom:** on `9b8d62a8b` the Backend tests (run 53281068413) had `test_pattern_scan.py::test_a_screen_waits_for_the_publication_...`, "not asked again at once", and the look-ahead gate (run 53280913240) `server.test.ts` "preview_end", one preview ahead in place of two (seen once before, run 52019791829, 2026-12-27).
+- **Root cause (the first verified, the second suspected):** the page may ask the worker again after `POLL_SECONDS`, which the test sets to 0.05; a runner 0.2 s late passes that by itself (made so here: red as it was, green as mended). In the other a request had 30 ms to reach the queue before the next step; it was not made red here, the same kind of wait is read from its code. Both suites are green on `0950e8ac6` itself, and the gate on the second run of `9b8d62a8b` and on `4bdd1f255`.
+- **Class:** a test whose "at once" or "by now" is shorter than a busy machine's pause.
+- **Solution (permanent):** the first waits 1 s, the second has 150 ms a step and a first preview of 900 ms that outlasts them.
+- **Lesson:** a limit of time in a test is at least ten times what the step takes, and the step it must come before is made longer, not the wait shorter.
+
 ### M2077 — What brokers paid took 3.5 to 14 seconds on the beta, and a stretch of two years held everybody up until the service started again; here it had been 0.2 to 1.2 seconds (found 2027-01-02 by the agent in the check right after the deploy of `28814c66d`; on the beta since 07:17 UTC that day, fixed on the branch, not deployed)
 
 - **Symptom:** "Gap to loaders line (Institutions, Top 5)" for every stock, asked of `screener-table-beta` without a model: 5 days 7.3 s, 20 days 13.7 s, 40 days 13.6 s, 2 to 27 November 3.5 s; the same again 0.05 s. All days since January 2025: no answer within 80 s; in that time `/health` and the publication state went unanswered (`terminal_retry`, `state_unavailable`), and at 07:34:51 UTC the service started again.
