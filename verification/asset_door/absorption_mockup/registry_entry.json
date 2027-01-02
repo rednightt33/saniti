@@ -34,7 +34,8 @@
     "Price followed",
     "Price followed"
    ],
-   "noBadge": true
+   "noBadge": true,
+   "wordFrom": "real"
   },
   {
    "k": "all_s",
@@ -58,7 +59,8 @@
     "Price followed",
     "Price followed"
    ],
-   "noBadge": true
+   "noBadge": true,
+   "wordFrom": "real"
   },
   {
    "k": "took_l",
@@ -327,10 +329,9 @@
    "ev": "PROPOSED_DEFAULT",
    "opts": [
     "Absorbed",
-    "Whole flow",
-    "Percent"
+    "Flow and %"
    ],
-   "hint": "Absorbed: the part the price did not follow, in USDT. Whole flow: all that was bought or sold, the absorbed part in colour. Percent: how much of it was absorbed",
+   "hint": "Absorbed: the part the price did not follow, in USDT. Flow and %: all that was bought or sold, the absorbed part in colour and how much of it that is",
    "control": "segment"
   },
   {
@@ -358,7 +359,7 @@
   },
   {
    "k": "act_pct",
-   "label": "Judge flows above percentile",
+   "label": "Write the % on flows above percentile",
    "type": "number",
    "def": 80,
    "ev": "PROPOSED_DEFAULT",
@@ -471,7 +472,7 @@
  "fill": null,
  "fillOpacity": 14,
  "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
- "info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari 300 candle sebelumnya. Absorbed: bagian aliran (USDT) yang tidak menggerakkan harga. Whole flow: seluruh aliran, bagian yang tertahan diberi warna. Percent: berapa persen yang tertahan. 0% berarti harga bergerak seperti biasa, 100% tertahan semua, di atas 100% harga malah melawan arus, di bawah 0% harga bergerak lebih jauh dari biasa. Candle dengan arus kecil tidak dinilai, karena persennya menyesatkan. Menggambarkan keadaan, bukan sinyal arah harga.",
+ "info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari 300 candle sebelumnya. Absorbed: bagian aliran (USDT) yang tidak menggerakkan harga. Flow and %: tinggi batang adalah seluruh aliran, bagian berwarna adalah yang tertahan. Angka % menyebut berapa yang tertahan: 0% berarti harga bergerak seperti biasa, 100% tertahan semua, di atas 100% harga malah melawan arus. Angka × berarti harga bergerak lebih jauh: 1.6× berarti 1,6 kali gerak biasanya. Angka ditulis di arus besar saja, karena di arus kecil menyesatkan. Menggambarkan keadaan, bukan sinyal arah harga.",
  "display": "",
  "position": "Separate indicator pane"
 }
