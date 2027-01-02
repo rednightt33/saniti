@@ -256,6 +256,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270101_120_edge_bff_strategy_own.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_140_edge_bff_strategy_past.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_150_edge_bff_strategy_moves.sql').read_text())
+            # EXEC-VISITOR-LIVE: five tabs' pages with closed names, and the Terminal's closed broker data, for visitors and Free
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270103_010_edge_bff_visitor_pages.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

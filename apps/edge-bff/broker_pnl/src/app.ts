@@ -4,6 +4,7 @@
    Custom and Alt+B on the main page only with broker_pnl_lab.custom (the beta, UD126). Fixes: D-11 the table's headers
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
+import { visitor } from '../../shared/visitor.ts';
 import { htmlText } from '../../shared/html-text.ts';
 import { pickList, pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';

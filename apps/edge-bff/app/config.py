@@ -294,6 +294,9 @@ class Settings:
     prelaunch_enabled: bool | None = None
     # the upgrade box's contact (EDGE_UPGRADE_CONTACT, CONTACT); empty: the box says the contact comes soon
     upgrade_contact: str = ''
+    # EXEC-VISITOR-LIVE (the user 2027-01-02): what a visitor and the Free plan see, the boxes and the pages with closed names; false
+    # (EDGE_VISITOR_VIEW=old) is the way back to what stood before, without a deploy of other code
+    visitor_view: bool = True
     # the user, 2026-11-20 (EXEC option A): the Privacy and Terms links show only once their texts exist; the footer
     # links to these addresses (EDGE_PRIVACY_URL, EDGE_TERMS_URL: an https address or a path of this site), none until set
     privacy_url: str = ''
@@ -423,6 +426,7 @@ class Settings:
                 guests_enabled=optional_switch('EDGE_GUESTS'),
                 prelaunch_enabled=optional_switch('EDGE_PRELAUNCH'),
                 upgrade_contact=os.environ.get('EDGE_UPGRADE_CONTACT', '').strip(),
+                visitor_view=os.environ.get('EDGE_VISITOR_VIEW', '').strip() != 'old',
                 privacy_url=os.environ.get('EDGE_PRIVACY_URL', '').strip(),
                 terms_url=os.environ.get('EDGE_TERMS_URL', '').strip(),
                 guest_calls_per_hour=count_of('EDGE_GUEST_CALLS_PER_HOUR'),

@@ -9,6 +9,7 @@
    window keeps the focus on the control that had it (D05's mechanism), and the focus never rests outside the open window
    (D04, E03, F05: the Tab cycle took its first and last control only while the focus was inside). */
 import { phoneStrip } from '../../shared/phone-strip.ts';
+import { visitor } from '../../shared/visitor.ts';
 import { INFO_BTN, infoHtml } from './info.ts';
 import { S, type Who } from './state.ts';
 import { chosenLabel, chosenTitle } from './dialogs.ts';
@@ -64,7 +65,7 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   const w = openExpandWindow({ controls: phoneStrip, title: p.title(), cls: `fw fw-${id}`, width: 1400, height: 860, from: from ?? (document.activeElement as HTMLElement | null),
     keepEsc: '.pk, .bpk, input[type="search"]:not(:placeholder-shown)', closeLabel: W.close, onClose: () => { if (win === w) closed() }, onResize: () => drawWin(true) });
   win = w;
-  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: S.sel, range: null, wsec: sec ?? null, day: null, big: false });
+  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: visitor() && ['spnet', 'spcons', 'b4', 'b5', 'b6'].includes(id) ? null : S.sel, range: null, wsec: sec ?? null, day: null, big: false });
   w.el.dataset.p = id;
   w.body.innerHTML = '<div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>';
   document.body.classList.add('fw-on');
@@ -155,6 +156,8 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
      stocks than the range names), so the range is let go instead of naming stocks nobody picked */
   const names = ([x, y]: [number, number]) => all.slice(x, y + 1).map(v => v.t).join();
   if (WS.range && names(WS.range.at) !== WS.range.of) WS.range = null;
+  // a visitor's window opens on its red range (the user 2027-01-02, "cara 1"): from the first listed stock to what is sold most
+  const seen = visitor(); if (seen) { seen.hooks.range = () => WS.range?.of ?? null; seen.hooks.red = null; const low = new Set(b.map(x => x.s.t)), i = all.findIndex(x => low.has(x.t)); if (['f1', 'f2', 'f3', 'f6', 'p4'].includes(p.id) && i >= 0) { const red: [number, number] = [i, all.length - 1]; seen.hooks.red = names(red); WS.range ||= { at: red, of: names(red) } } }
   const at = () => WS.range?.at ?? null;
   const rowsFor = () => (WS.range ? all.slice(WS.range.at[0], WS.range.at[1] + 1).map(x => byT.get(x.t) as P.Item) : q() ? items : [...a, ...b]);
   const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range.at[1] - WS.range.at[0] + 1, all[WS.range.at[0]].t, all[WS.range.at[1]].t) : q() ? W.dist.found(q()) : P.sideWords(p, 20).head.map((x, k) => (k ? x.toLowerCase() : x)).join(' and '); ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(q() ? W.dist.foundSub : `20 per side · ${C.wLabel(w)}`) };
@@ -195,7 +198,7 @@ function scatterWin(id: string, l: HTMLElement, r: HTMLElement) {
   else { for (const x of rows) { const d = spec.dots.find(y => y.t === x.s.t)!; x.v = Math.pow(10, d.y); x.txt = times(x.v); Object.assign(x.x, { sh: d.x }) }
     cols = [P.colT, P.colS, num2('sh', 'Share of value', v => pctNz(v, 1, false)), { k: 'v', label: '× own 1Y avg', w: 100, get: x => x.v, html: x => `<td>${esc(x.txt)}</td>` }] }
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(W.table.t.split(' ·')[0])}s on the chart</b><span class="fw-ts">${rows.length}</span></div>${search('w:' + id)}</div><div class="fw-tab"></div>`;
-  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols, rows, key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'v', dir: -1 }] }, pick);
+  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols, rows, key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'v', dir: id === 'f4' && visitor() ? 1 : -1 }] }, pick);
   let inView: Set<string> | null = null;
   const shown = () => (inView ? rows.filter(x => inView!.has(x.s.t)) : rows);
   onView = v => {
@@ -246,6 +249,7 @@ function b1Win(l: HTMLElement, r: HTMLElement) {
 function sectorWin(id: string, l: HTMLElement, r: HTMLElement) {
   const w = S.w[id], d = P.sectorSums(w); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
   const lw = Math.max(320, Math.floor(l.getBoundingClientRect().width) - 32);
+  if (visitor()) WS.wsec ??= [...d.rows].sort((x, y) => ((y as any).last ?? (y as any).net) - ((x as any).last ?? (x as any).net))[0]?.sec ?? null;
   l.innerHTML = id === 'p2' ? `<div class="p2lg"></div><div class="dblw">${p2Svg(d.rows, lw, WS.wsec)}</div>` : p3Html(id, d.rows, WS.wsec);
   const bind = () => l.querySelectorAll<HTMLElement>('[data-sec]').forEach(g => { const go = () => { WS.wsec = g.dataset.sec as string; drawWin() }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
   // the legend draws the chart again, nothing else (PAGE_PERFORMANCE rule 3)

@@ -1,0 +1,8 @@
+/* The Radar for a Guest and for Free (the user 2027-01-01): "radar jangan lupa logo", "opsi 3 alright / klik boleh untuk membuka detail radar, ticker di SS di hide / table sortable oke", the row of choices over the table "juga clickable", of it "hanya search bar yang PI"; the stocks of a day "di hide".
+   A stock is its logo blurred and four dots with an eye (closed.js); its company is not named either. */
+EdgeVisitor.start(() => { const V = EdgeVisitor; const codes = V.codes;
+  document.head.insertAdjacentHTML('beforeend', `<style>.slg.cl-lg{display:grid!important;place-items:center;background:none!important;border:0!important;box-shadow:none!important} .cl-lg img{width:100%;height:100%;border-radius:50%;object-fit:cover;filter:blur(3.5px)} .rc .nm,.tkt small:empty{display:none!important} .tkc.gone .cl-nm{text-decoration:none}</style>`);
+  const stock = () => V.dots();
+  const f = () => { }; f.now = () => { for (const e of document.querySelectorAll('.slg:not(.cl-lg)')) { const t = e.dataset.t, n = document.createElement('span'); n.className = 'slg cl-lg'; n.style.cssText = e.style.cssText || `width:${e.width}px;height:${e.height}px`; n.innerHTML = `<img src="${V.logo(t)}" alt="">`; e.replaceWith(n) }
+    const w = document.createTreeWalker(document.body, 4), co = []; for (let n; n = w.nextNode();) { const t = n.data.trim(); if (t && !n.parentElement.closest('script,style') && (/^P\.?[Tt]\.?\s.+(Tbk|Persero)/.test(t))) co.push(n) } for (const n of co) n.data = ''; V.unsaid(stock);
+    for (const e of document.querySelectorAll('[title],[aria-label]')) for (const a of ['title', 'aria-label']) { const v = e.getAttribute(a); if (v && (/^P\.?[Tt]\.?\s.+Tbk/.test(v))) e.removeAttribute(a) } }; V.watch(f) });

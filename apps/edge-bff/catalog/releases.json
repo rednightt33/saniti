@@ -250,7 +250,8 @@
     {"kind": "dataset", "id": "reference", "stage": "released"},
     {"kind": "dataset", "id": "assets", "stage": "lab"},
     {"kind": "dataset", "id": "live", "stage": "released"},
-    {"kind": "dataset", "id": "live_hourly", "stage": "released"}
+    {"kind": "dataset", "id": "live_hourly", "stage": "released"},
+    {"kind": "dataset", "id": "broker_closed", "stage": "released"}
   ],
   "tabs": [
     {"id": "terminal", "stage": "released"},

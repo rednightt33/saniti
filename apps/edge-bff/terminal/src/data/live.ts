@@ -14,6 +14,7 @@ import { NotPublished } from './notPublished';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe, slotsAhead } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
+import { visitor } from '../../../shared/visitor';
 import { inCell } from '../app/gridHooks';
 import { algoHooks } from '../app/algoHooks';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
@@ -138,8 +139,11 @@ export async function lockRules(): Promise<Locks> {
   const held: Record<'indicator' | 'flow_indicator' | 'dataset', Set<string>> = { indicator:new Set(), flow_indicator:new Set(), dataset:new Set() };
   if (!all) await Promise.all((['indicator', 'flow_indicator', 'dataset'] as const).map(kind => edge.catalog(kind)
     .then(c => { held[kind] = new Set(c.entries.map(e => e.id)) }, () => {})));
-  return { guest, ticker:t => Array.isArray(tickers) && !tickers.includes(t), item:(kind, id) => !all && !held[kind].has(id),
-    feature:cap => !edge.can(cap), dataset:id => all || held.dataset.has(id) };
+  /* EXEC-VISITOR-LIVE: on the page a visitor and the Free plan have, what may be pressed stands in its rules (static/edge-visitor.js), so nothing is
+     marked as locked by the page itself but another ticker; what they may read stays the server's to say */
+  const open = all || !!visitor();
+  return { guest, ticker:t => Array.isArray(tickers) && !tickers.includes(t), item:(kind, id) => !open && !held[kind].has(id),
+    feature:cap => !visitor() && !edge.can(cap), dataset:id => all || held.dataset.has(id) };
 }
 /* a session that could not be read: a plan refusal's message, EDGE out of reach, or the sign-in sentence */
 function sessionFailure(e: unknown): unknown {
@@ -540,7 +544,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
       let given = reusing ? null : guessP.then(f => f.lists[name], () => null);
       rows = once(async () => {
         const with_ = await given; given = null;
-        return rowsOf(await download(refFile(with_?.url ? with_ : await api(`/reference/${name}`, csrf), name)));
+        const doc = await download(refFile(with_?.url ? with_ : await api(`/reference/${name}`, csrf), name));
+        const v = name === 'brokers' ? visitor() : undefined; if (v) v.hooks.brokers = Object.entries((doc as any)?.known || {});
+        return rowsOf(doc);
       });
       rows.catch(() => REFERENCES.delete(name));
     }

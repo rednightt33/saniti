@@ -1,0 +1,222 @@
+{
+ "list": {
+  "alerts": [
+   {
+    "alert_id": "al_1",
+    "name": "BBCA crosses 6,200",
+    "message": "",
+    "ticker": "BBCA",
+    "timeframe": "1D",
+    "conditions": [
+     {
+      "kind": "test",
+      "test": {
+       "kind": "event",
+       "signal": {
+        "lhs": {
+         "kind": "price",
+         "field": "close"
+        },
+        "op": "crosses",
+        "rhs": {
+         "value": 6200
+        }
+       }
+      }
+     }
+    ],
+    "trigger": "bar_close",
+    "expires_at": null,
+    "notify": {
+     "toast": true,
+     "browser": false,
+     "email": false,
+     "telegram": true,
+     "sound": null
+    },
+    "status": "active",
+    "revision": 1,
+    "created_at": "{start}T03:00:00Z",
+    "updated_at": "{start}T03:00:00Z",
+    "last_fired_at": null
+   },
+   {
+    "alert_id": "al_2",
+    "name": "TLKM above its breakout",
+    "message": "",
+    "ticker": "TLKM",
+    "timeframe": "1D",
+    "conditions": [
+     {
+      "kind": "test",
+      "test": {
+       "kind": "event",
+       "signal": {
+        "lhs": {
+         "kind": "price",
+         "field": "close"
+        },
+        "op": "crosses_above",
+        "rhs": {
+         "value": 2190
+        }
+       }
+      }
+     }
+    ],
+    "trigger": "bar_close",
+    "expires_at": null,
+    "notify": {
+     "toast": true,
+     "browser": false,
+     "email": false,
+     "telegram": true,
+     "sound": null
+    },
+    "status": "triggered",
+    "revision": 1,
+    "created_at": "{start}T03:00:00Z",
+    "updated_at": "{start}T03:00:00Z",
+    "last_fired_at": "{before}T09:10:00Z"
+   },
+   {
+    "alert_id": "al_3",
+    "name": "ASII crosses 5,400",
+    "message": "",
+    "ticker": "ASII",
+    "timeframe": "1D",
+    "conditions": [
+     {
+      "kind": "test",
+      "test": {
+       "kind": "event",
+       "signal": {
+        "lhs": {
+         "kind": "price",
+         "field": "close"
+        },
+        "op": "crosses",
+        "rhs": {
+         "value": 5400
+        }
+       }
+      }
+     }
+    ],
+    "trigger": "bar_close",
+    "expires_at": null,
+    "notify": {
+     "toast": true,
+     "browser": false,
+     "email": false,
+     "telegram": true,
+     "sound": null
+    },
+    "status": "active",
+    "revision": 1,
+    "created_at": "{start}T03:00:00Z",
+    "updated_at": "{start}T03:00:00Z",
+    "last_fired_at": "{day}T09:10:00Z"
+   },
+   {
+    "alert_id": "al_4",
+    "name": "ICBP below 6,800",
+    "message": "",
+    "ticker": "ICBP",
+    "timeframe": "1D",
+    "conditions": [
+     {
+      "kind": "test",
+      "test": {
+       "kind": "event",
+       "signal": {
+        "lhs": {
+         "kind": "price",
+         "field": "close"
+        },
+        "op": "crosses_below",
+        "rhs": {
+         "value": 6800
+        }
+       }
+      }
+     }
+    ],
+    "trigger": "bar_close",
+    "expires_at": null,
+    "notify": {
+     "toast": true,
+     "browser": false,
+     "email": false,
+     "telegram": true,
+     "sound": null
+    },
+    "status": "paused",
+    "revision": 1,
+    "created_at": "{start}T03:00:00Z",
+    "updated_at": "{start}T03:00:00Z",
+    "last_fired_at": null
+   }
+  ],
+  "held": 4,
+  "unread": 2,
+  "limits": {
+   "alerts": 25,
+   "emails_day": null,
+   "conditions": 5
+  }
+ },
+ "log": {
+  "events": [
+   {
+    "event_id": 2,
+    "alert_id": "al_3",
+    "alert_name": "ASII crosses 5,400",
+    "ticker": "ASII",
+    "timeframe": "1D",
+    "fired_at": "{day}T09:10:00Z",
+    "bar_time": "{day}T09:10:00Z",
+    "data_date": "{day}",
+    "late": false,
+    "message": "Close crossed 5,400",
+    "sent": {
+     "telegram": "sent"
+    },
+    "read_at": null,
+    "data_words": "Daily prices to {day}"
+   },
+   {
+    "event_id": 1,
+    "alert_id": "al_2",
+    "alert_name": "TLKM above its breakout",
+    "ticker": "TLKM",
+    "timeframe": "1D",
+    "fired_at": "{before}T09:10:00Z",
+    "bar_time": "{before}T09:10:00Z",
+    "data_date": "{before}",
+    "late": false,
+    "message": "Close crossed above 2,190",
+    "sent": {
+     "telegram": "sent"
+    },
+    "read_at": null,
+    "data_words": "Daily prices to {before}"
+   }
+  ],
+  "unread": 2,
+  "total": 2,
+  "more": false,
+  "since": "{start}T00:00:00Z"
+ },
+ "settings": {
+  "settings": {}
+ },
+ "telegram": {
+  "available": true,
+  "link": null
+ },
+ "state": {
+  "price_through": "{day}",
+  "broker_through": null
+ }
+}

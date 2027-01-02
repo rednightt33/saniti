@@ -12,12 +12,14 @@
    downloaded once and kept there (shared/reference-file.ts); the presigned URL changes on every answer, so the browser's
    own cache never held them. */
 import { readReferenceBytes, referenceJson, type RefAnswer } from './reference-file.ts';
+import { visitor } from './visitor.ts';
 export const LOGO_KEY = 'edge.watchlist.logos';
 const LOGO_HOURS = 12;
 const enc = encodeURIComponent;
 
 /** ticker → a short version of its logo (the image URL carries it, so a new logo is a new URL); {} when unreadable */
 export async function readIssuerLogos(reference: () => Promise<RefAnswer>): Promise<Record<string, string>> {
+  const seen = visitor(); if (seen) return seen.logos;
   try {
     const c = JSON.parse(localStorage.getItem(LOGO_KEY) || 'null');
     if (c && typeof c.at === 'number' && Date.now() - c.at < LOGO_HOURS * 3600e3 && c.map && typeof c.map === 'object') return c.map;
@@ -30,7 +32,7 @@ export async function readIssuerLogos(reference: () => Promise<RefAnswer>): Prom
 }
 
 /** the image URL of a ticker's logo at a version */
-export const issuerLogoSrc = (ticker: string, version: string) => `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
+export const issuerLogoSrc = (ticker: string, version: string) => visitor()?.logo(ticker) ?? `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
 
 /** the list this browser already holds, whatever its age, without reading anything ({} when it holds none). For an icon
     only: the image comes from the logo route, which counts against no quota (terminal-api main.py logo), while reading
