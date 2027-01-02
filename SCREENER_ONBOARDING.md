@@ -687,7 +687,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:733`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1190`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:734`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1200`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -715,12 +715,12 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   `test_catalog_and_universe_are_kept_per_worker_state_with_an_etag`,
   `test_a_newer_publication_seen_in_a_run_drops_the_cached_catalog_at_once`,
   `test_the_catalog_never_goes_back_and_ignores_transient_refresh_states`). edge-bff adds its own limits to the
-  catalog's `limits[]` (`own_limits`, `:664-697`: `saved_items` 50 per kind, `watchlist` 500,
+  catalog's `limits[]` (`own_limits`, `:665-698`: `saved_items` 50 per kind, `watchlist` 500,
   `saved_definition_bytes` 65,536, `request_bytes` 131,072, `inflight_per_page` 1).
-- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:1035`); an older call answers 409
+- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:1036`); an older call answers 409
   `SCREEN_REPLACED` or `PREVIEW_REPLACED`; a caller that left is stopped at the worker.
 - **Saved items** are validated by the worker before they are stored, with the `registry` and `screener_registry` of the
-  same answer (`validated`, `:1103-1127`; `/health` versions when an answer has none), and validated again on load when
+  same answer (`validated`, `:1104-1128`; `/health` versions when an answer has none), and validated again on load when
   they were saved under other versions ("needs review" with the field; nothing adjusted). Every store statement filters
   `owner_key`.
 - **Settings** (`apps/edge-bff/app/config.py:597-605` `screener_worker_url`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
@@ -729,7 +729,7 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:90, 119` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:893` `screener`) and `/screener-app/` with its assets (`main.py:971-1043` `page_app`) under
+- **Page and frame**: `/screener` (`main.py:901` `screener`) and `/screener-app/` with its assets (`main.py:979-1051` `page_app`) under
   `SCREENER_CSP` (`apps/edge-bff/app/main.py:188-191`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose

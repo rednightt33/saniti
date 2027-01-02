@@ -31,3 +31,23 @@
 **Not looked at:** the page signed in on the beta by the author (it is the owner's alone); the iPhone's own browser; a strategy that wins seldom and much, whose range can still be too narrow (measured: 79 to 92 of 100).
 
 **Verdict:** implemented: yes. Deployed: yes, on the beta. Validated: not whole. Open: F5 on a phone (the fix waits for the owner's go), F6 (the owner opens Confidence), R3 (GitHub).
+
+## The second install, 2027-01-02 17:46 UTC (CRITERIA_2.md was not changed after it)
+
+| # | Actual | Status |
+|---|---|---|
+| G1 | the beta `3ad8ed1a7`, the live site `f2f7c047d`; the strategy-worker not deployed by its README (`19d1585e` runs on) | PASS |
+| G2 | the look parts sure, surewide, stats, statswide, levelstats and tradeviews green; at 390 and at 360 px the pages of the five views are as high as those of `90e0c858c`, before the colours and Confidence, and differ only in the word Expectancy and the row of the views | PASS: F5 of the first install with it |
+| G3 | the same by `compare.py`, 2,451 s apart: 6 over, 2 open, 8 signals, settings, strategies, Stats of 29 rows | PASS |
+| G4 | no answer of 400 or above from the page, no error; one warning of the asset-indicator-worker (`past_cut_off`, a question cut off by the one who asked), not of this install. `/state` 71 ms over the 20 minutes (51 requests), 69 from 17:52 to 18:45 (62); the same code of the server answered in 42 and in 62 ms earlier the same evening, and this install changed no file of it | FAIL by 2 ms against the 69 set before; no cause in this install found |
+| G5 | Stats opened by the owner at 18:05, 18:06 and 18:31, each 304: the page had the same figures already | PASS |
+
+**GitHub, read to its end at 18:39 UTC on `3ad8ed1a7`** (R3): images and generated files green; three checks red, five causes:
+
+| Check | Cause | Whose | State |
+|---|---|---|---|
+| Backend tests, edge-bff (2/2) | a test of the moved stop read what another test had left | this work, UD1179 | mended (M2097) |
+| Backend tests, edge-bff (1/2) | `load-apart.ts` has no line in `test_first_reads.py` | the Screener's session | mended on its branch, not on `main` |
+| Backend tests, railway-cli-scope | the image of screener-table copies `shared/filter-start.ts`, its watch paths leave it out | the Screener's session | open: a setting of a live engine, the owner's to say |
+| Backtest look-ahead gate, screener-worker | seven line pointers of SCREENER_ONBOARDING.md off by a few lines since `e91b9607d` | the Screener's session | mended here |
+| Record statuses | M2082, M2092 to M2094 said "not deployed" | the Screener's session | mended on its branch, not on `main` |

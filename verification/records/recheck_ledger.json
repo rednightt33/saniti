@@ -89962,11 +89962,38 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "f8dc85022"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2097",
+   "finding_id": "M2097",
+   "title": "A test of the moved stop failed on GitHub by what a test of another file had left in the database",
+   "errors": [
+    "M2097"
+   ],
+   "finding": "test_strategy_moves.py::test_a_moved_stop_holds_from_the_next_candle_and_the_rule_is_followed_on found a past of Merah A that test_strategy_added.py had written: the fixture store does not empty edge_bff.strategy_past.",
+   "fix_note": "ERRORS M2097",
+   "author_test": "By its author only: the two tests one after the other, and the three files of the Strategy Monitor.",
+   "recheck_action": "Run the two tests in this order on the code before and after the fix.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2097",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "ddefcbd86"
    ],
    "from": "fix"
   },
