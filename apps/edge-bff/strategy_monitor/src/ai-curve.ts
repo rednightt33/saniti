@@ -1,6 +1,7 @@
 /* The account curves of the AI Trader tab (the user 2026-12-28, with a drawing: BTC over the whole week, the AI leaving its line where it began). One amount of money: held in BTC until an AI began, and run by the AI
    from there. So an AI above the line of BTC did better than BTC since it began, whenever that was. */
 import type { AiOne } from './ai-types.ts';
+import { waits } from './ai-view.ts';
 import type { BarsAnswer } from './types.ts';
 
 export type Price = [number, number];
@@ -19,6 +20,9 @@ const first = (t: AiOne, btc: readonly Price[], now: number): number | null => t
 export function held(t: AiOne, btc: readonly Price[], now: number): number | null { const a = first(t, btc, now), z = btc.at(-1)?.[1]; return a && z ? t.limits.start_balance * z / a : null }
 /** how much more (%) the AI has than BTC would have given since it began */
 export function versus(t: AiOne, btc: readonly Price[], now: number): number | null { const h = held(t, btc, now); return h ? 100 * (t.value / h - 1) : null }
+
+/** whose lines are drawn: the AIs that run (the user 2027-01-02: "clean up yang gak aktif dari chart"). One that is paused stays while a position of it runs, and where `who` names it; all of them paused: all, for an empty chart says nothing */
+export const drawn = (traders: readonly AiOne[], who: string): readonly AiOne[] => traders.every(t => t.paused) ? traders : traders.filter(t => !t.paused || t.trader === who || t.open.some(x => !waits(x)));
 
 export interface Curve { who: AiOne | null; t: number[]; y: number[]; /** where the AI leaves BTC's line; null: before the period, or before the points that are kept */ from: { t: number; y: number } | null }
 /** the lines of a period in dollars: BTC first. `base`: the AI whose balance the dollars are exactly; another one stands where its money would be, had it begun with what `base`'s was worth in BTC then */

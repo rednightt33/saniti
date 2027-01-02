@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=c1e40ed69d1c717d02e482a7a3ef1c6a, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=8dd74192afc1b10f147635cb10747861 -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=597f95bbb7e53722d28c26c37113d3b0, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=b0ba0728b5d90d04c6d5d1c3c48d234f -->
 
 ## 1. Dari mana angkanya datang
 
@@ -97,10 +97,19 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
 - **If all stops hit** menjumlah risk semua trade yang terbuka: rugi yang biasa terjadi saat stop kena, bukan jarak ke garis stop (Merah 1,75 x jarak stop karena menunggu candle 1 jam ditutup; strategi AI jarak stop ditambah biaya 0,2%). Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
 - **Belum dihitung:** biaya pendanaan (funding) dan selisih harga saat order terisi.
 
+**Stop dan target yang digeser user** (UD1179, 2 Januari 2027). Di tab Trades, label *Stop loss* dan *Take profit* di kanan chart bisa digeser atau diklik untuk mengetik harga. Baru berlaku sesudah Save.
+
+- **Mulai berlaku** di candle 5 menit berikutnya, tidak pernah untuk harga sebelum itu. **Contoh:** disimpan pukul 10.07, berlaku mulai candle 10.10. Kalau stop lama tersentuh pukul 10.08, trade-nya tetap berakhir di stop lama.
+- **Yang ditolak:** stop atau target yang sudah dilewati harga sekarang, dan stop di luar stop darurat (Merah), karena stop darurat tidak ikut bergeser. Level yang tidak diubah tidak diperiksa.
+- **Cara stop kena tetap sama:** strategi AI dan RP saat harga menyentuhnya, Merah saat candle 1 jam ditutup melewatinya.
+- **Risk** sesudah digeser = rugi di stop yang baru, dengan ukuran yang sama. **Contoh:** beli 100, stop 99, risk $20; stop digeser ke 97: risk $60. Stop di atas harga beli: $0.
+- **In R** tetap dibagi jarak stop menurut aturannya, supaya satu trade yang digeser masih bisa dibandingkan dengan yang lain.
+- **Catatan trade menyimpan stop dan target menurut aturan.** Geserannya disimpan terpisah (`edge_bff.strategy_moves`), jadi yang asli tidak pernah tertimpa.
+
 ## 7. Against the backtest
 
 Baris atas adalah trade Paper sejak mesin menyala; baris abu-abu adalah hasil di `HYPEUSDT_STRATEGIES.md` 8.1 (2025 dan 2026, KuCoin, tanpa stop darurat). Win rate = persen trade yang untung; expectancy = rata-rata hasil per trade dalam R; profit factor = total untung dibagi
-total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya lebih rendah daripada backtest karena setelannya dipilih di data yang sama.
+total rugi. Trade yang stop atau targetnya digeser user dihitung di sini menurut aturannya (sisi Original di bagian 10), karena di backtest tidak ada yang digeser. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya lebih rendah daripada backtest karena setelannya dipilih di data yang sama.
 
 ## 8. Kalau data berubah atau mesin berhenti
 
@@ -223,10 +232,17 @@ Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Pape
 | **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
 | **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
 
+**Original dan Adjusted** (UD1179: "ada 2 stats, original dan adjusted"). Keduanya hanya berbeda di trade Paper; Past selalu sama.
+
+- **Original** = Paper seandainya tidak ada stop atau target yang digeser. Trade yang digeser tetap diikuti di sampingnya dengan stop dan target aslinya sampai selesai, juga kalau di Paper sudah berakhir.
+- **Adjusted** = yang benar-benar terjadi. Saldo Paper memakai yang ini.
+- **Sinyal berikutnya ikut dihitung.** Stop yang dilebarkan bisa membuat trade bertahan lebih lama, sehingga Paper melewatkan sinyal berikutnya; menurut aturannya sinyal itu diambil, jadi ia ada di Original. Sebaliknya, stop yang dirapatkan bisa membuat Paper sempat mengambil sinyal yang menurut aturannya dilewati; trade itu hanya ada di Adjusted. Batas jumlah trade dan batas rugi harian juga dihitung sendiri-sendiri.
+- **Kalimat di atas tabel:** berapa trade yang digeser, lalu return Adjusted dikurangi return Original di bagian Paper. **Contoh:** Adjusted +9,9%, Original +9,2%: "+0.7% against the rule". *not over in both yet* = trade yang baru selesai di salah satu sisi, jadi selisihnya masih bisa berubah.
+
 Angka Past bisa sedikit berbeda dari angka di kartu kiri, karena angka di kartu itu dihitung saat strateginya ditaruh di tabel, sedangkan Past dihitung sekali lagi dengan data yang sejak itu bertambah.
 
 **Thesis** hanya ada di strategi riset pribadi (RP). *Why it should work*, *It fails when* dan *Why it goes in* ditulis tangan (`apps/edge-bff/catalog/strategy_thesis.json`). *When it gets out* dibuat dari aturannya sendiri: target dan stop dalam kelipatan "usual hourly move" (ATR 14 di timeframe strateginya), dan batas waktunya. **Contoh:** masuk di 72,14, ATR 0,93, target 3 kali:
-72,14 + 2,80 = 74,94. Kolom harganya memakai trade yang sedang terbuka; kalau tidak ada, di mana ketiganya seandainya masuk sekarang. *How often* = persen trade (Past dan Paper) yang berakhir di jalan keluar itu, dengan rata-rata hasilnya.
+72,14 + 2,80 = 74,94. Kolom harganya memakai trade yang sedang terbuka, di stop dan target menurut aturannya walaupun user menggesernya; kalau tidak ada, di mana ketiganya seandainya masuk sekarang. *How often* = persen trade (Past dan Paper) yang berakhir di jalan keluar itu, dengan rata-rata hasilnya.
 
 **Pine** masih kosong untuk semua strategi sampai user memvalidasi strateginya.
 
@@ -276,9 +292,9 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `c1e40ed69d1c717d02e482a7a3ef1c6a` |
+| `app/strategy.py` | `597f95bbb7e53722d28c26c37113d3b0` |
 | `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
 | `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
-| `strategy_monitor/src/report.ts` | `8dd74192afc1b10f147635cb10747861` |
+| `strategy_monitor/src/report.ts` | `b0ba0728b5d90d04c6d5d1c3c48d234f` |
 
 <!-- strategy-live:end -->

@@ -100,7 +100,8 @@ TELEGRAM_TABLES = set(TELEGRAM_GRANTS)
 AI_HISTORY_GRANTS = {'ai_screener_history':{'SELECT','INSERT','UPDATE','DELETE'}}
 AI_HISTORY_TABLES = set(AI_HISTORY_GRANTS)
 # EXEC-STRATEGY-ENGINE (migration 20261227_100): the strategy engine's signals, paper trades and settings are read, added and moved on, never deleted
-STRATEGY_GRANTS = {t:{'SELECT','INSERT','UPDATE'} for t in ('strategy_engine','strategy_trades','strategy_settings')}
+# UD1179 (migration 20270102_150): where a person moved a trade's stop and target to, and what the rule alone makes of the same signals
+STRATEGY_GRANTS = {t:{'SELECT','INSERT','UPDATE'} for t in ('strategy_engine','strategy_trades','strategy_settings','strategy_moves','strategy_rule_trades')}
 STRATEGY_TABLES = set(STRATEGY_GRANTS)
 # UD1120 (migration 20261231_150): the strategies of the AI traders put on the Setups table, and the rules of theirs that are read for it
 # UD1177 (migration 20270102_140): what each strategy made on past candles, written by the job that counts it, is read alone

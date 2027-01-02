@@ -24,6 +24,7 @@ import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Swi
 import { grid, LINES, setupView, tradeView } from './view.ts';
 import { reportView } from './report.ts';
 import { thesisHtml, type Levels } from './thesis.ts';
+import { adjustCard, at as worth, wrong, type Put } from './adjust.ts';
 import { actives, bar, bare, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
 
 export const POLL_MS = 5000;
@@ -112,7 +113,7 @@ export function start(api: Api & AiApi) {
       const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), pn = $('#scw').parentElement!, hid = pn.classList.contains('nosc'), one = (pn.classList.remove('nosc'), (li && parseFloat(getComputedStyle(li).minHeight)) || 36),      // the height of a condition as it is beside the score, also where the last row left that no room
          two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + $('#dD').offsetHeight + strip() + (n + 1) * one + (two ? one : 0); pn.classList.toggle('nosc', hid);
       const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
-      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) - $('#dD').offsetHeight, room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
+      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) - (rowsShown > FEW ? $('#dD').offsetHeight : 0), room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
     }
     // after a resize the list stands on whole rows again, on the row it stood on
     el.scrollTop = topRow === null ? at : topRow * tall();
@@ -159,7 +160,7 @@ export function start(api: Api & AiApi) {
   const tk = (t: Trade) => `${logo(t.ticker, 18)}<b>${esc(sym(t.ticker))}</b> ${way(t)}<span class="mut sn">${esc(setupName(t.setup))}</span>`, when = (t: number) => stamp(t).replace(/ (\d\d:\d\d)$/, ' <span class="tm">$1</span>'), narrow = (el: HTMLElement) => el.classList.toggle('nar', el.clientWidth < 430), sortOf = (k: Sorted_) => ({ get: () => st.keys[k], set: (v: SortKey[]) => { st.keys[k] = v; drawTrades() } });
   /** where the price is between the stop and the target, the entry marked */
   function track(t: Trade) {
-    const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, top = t.target ?? (q > 0 ? Math.max(t.entry! + 3 * (t.entry! - t.stop!), last) : Math.min(t.entry! - 3 * (t.stop! - t.entry!), last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);
+    const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, far = 3 * Math.abs(t.entry! - (t.rule?.stop ?? t.stop!)), top = t.target ?? (q > 0 ? Math.max(t.entry! + far, last) : Math.min(t.entry! - far, last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);
     return `<span class="trk" title="Stop ${p(t.stop)}, entry ${p(t.entry)}, now ${p(last)}, ${t.target ? 'take profit ' + p(t.target) : 'no take profit'}"><i class="z1" style="width:${e}%"></i><i class="z2${t.target ? '' : ' nt'}" style="left:${e}%"></i><i class="e" style="left:${e}%"></i><i class="p ${ud(q * (last - t.entry!))}" style="left:${w(last)}%"></i></span><span class="trl"><span><i>Stop </i>${p(t.stop)}</span><span>${t.target ? '<i>Target </i>' + p(t.target) : 'No target'}</span></span>`;
   }
   /** the two prices under the bar never touch: the words go first (the head says them), then the bar grows, one width for all rows */
@@ -176,7 +177,7 @@ export function start(api: Api & AiApi) {
   const pick = (id: string) => { st.trade = id; markRow($('#ot'), id); markRow($('#lt'), id); void chosen() };
   function drawOpen() {
     const o = open(), now = Math.max(0, ...S!.tickers.map(t => (t.candle_t ?? 0) + 300)), waiting = S!.running.length - o.length;
-    if (o.length) table<Trade>($('#ot'), [{ k: 'dir', h: 'Direction', side: 'l', text: true, cell: t => dirc(t.side), v: t => t.side === 'long' ? 1 : -1, hide: 600 }, { k: 'key', h: 'Ticker', side: 'l', text: true, cell: t => `<span class="tkc">${logo(t.ticker)}<span><b>${esc(sym(t.ticker))}</b><small>${way(t)}${esc(setupName(t.setup))}</small></span></span>`, v: t => sym(t.ticker) + setupName(t.setup) }, { k: 'p', h: 'Entry', side: 'r', cell: t => `${pr(t.entry, t.ticker)}<small>${stamp(t.entry_t!)}</small>`, v: t => t.entry, hide: 430 }, { k: 'last', h: 'Now', side: 'r', cell: t => pr(t.price ?? null, t.ticker), v: t => t.price ?? null, hide: 520 },
+    if (o.length) table<Trade>($('#ot'), [{ k: 'dir', h: 'Direction', side: 'l', text: true, cell: t => dirc(t.side), v: t => t.side === 'long' ? 1 : -1, hide: 600 }, { k: 'key', h: 'Ticker', side: 'l', text: true, cell: t => `<span class="tkc">${logo(t.ticker)}<span><b>${esc(sym(t.ticker))}</b><small>${way(t)}${esc(setupName(t.setup))}${t.rule ? ', <b class="adt">adjusted</b>' : ''}</small></span></span>`, v: t => sym(t.ticker) + setupName(t.setup) }, { k: 'p', h: 'Entry', side: 'r', cell: t => `${pr(t.entry, t.ticker)}<small>${stamp(t.entry_t!)}</small>`, v: t => t.entry, hide: 430 }, { k: 'last', h: 'Now', side: 'r', cell: t => pr(t.price ?? null, t.ticker), v: t => t.price ?? null, hide: 520 },
       { k: 'ret', h: 'Result', side: 'r', cell: t => `<b class="${ud(t.result_pct ?? 0)}">${sg(t.result_pct ?? 0)}%</b><small class="${ud(t.result_usd ?? 0)}">${usdSigned(t.result_usd ?? 0)}</small>`, v: t => t.result_pct }, { k: 'pos', h: 'Stop to target', side: 'l', cell: track, v: t => ((t.price ?? t.entry!) - t.stop!) / ((t.target ?? t.entry! + 8 * (t.entry! - t.stop!)) - t.stop!) }, { k: 'until', h: 'Time left', side: 'r', cell: t => left(t.until! - now), v: t => t.until, hide: 640 }], o, st.trade, sortOf('open'), pick, roomy);
     else $('#ot').innerHTML = `<div class="empty"><strong>${waiting ? `Opens at ${hhmm(Math.min(...S!.running.map(t => t.due ?? t.signal_t + 300)))} WIB` : 'No open trade'}</strong>${waiting ? 'A signal was taken. Its trade opens with the first price from then on.' : 'A signal opens one here.'}</div>`; $('#oS').textContent = o.length ? `${o.length} running` : '';
   }
@@ -205,7 +206,16 @@ export function start(api: Api & AiApi) {
   }
 
   /* ---- the chart of the setup or the trade chosen ---- */
-  const chart = makeChart($('#cvw'), $('#ohlc'), $('#ctx'), num); let asked = 0, shownKey = '', drawn = '', broken = false; const kept = new Map<string, Promise<unknown>>();
+  const openTrade = () => st.tab === 'trades' ? S!.running.find(q => String(q.id) === st.trade && q.status === 'open' && q.entry !== null) ?? null : null;
+  const chart = makeChart($('#cvw'), $('#ohlc'), $('#ctx'), num, { move: (k, v) => { const t = openTrade(); if (t) redraw(adjust.drag(t, k, v)) }, end: () => {}, press: k => { const t = openTrade(); if (t) { if (adjust.of() !== t.id) adjust.open(t); adjust.focus(k) } } });
+  /* a trade that is open: its stop and its target are moved at their badges (UD1179, mockup v17) */
+  let drawnTrade: ((t: Trade) => View) | null = null;
+  const adjust = adjustCard($('#adj'), { price: (v, t) => pr(v, t.ticker), fee: () => S!.fee_pct, put: p => redraw(p), done: () => stand(),
+    from: t => { const c = tick(t.ticker)?.candle_t; return c ? `${hhmm(c + 600)} WIB` : 'the next candle' }, save: async (t, p) => { const a = await api.adjust(t.id, p.stop, p.target); toast(`${sym(t.ticker)} ${setupName(t.setup)}: stop ${pr(p.stop, t.ticker)}${p.target === null ? '' : `, take profit ${pr(p.target, t.ticker)}`}${a.since ? `, from ${hhmm(a.since)} WIB` : ''}.`); turns++; const s = await api.state().catch(() => null); if (s) { take(s); drawTrades(); void chosen() } } });
+  /** the levels of the trade that is shown, as they stand, or as the open card has them */
+  function stand() { const t = openTrade(); if (!t || !drawnTrade) return; if (adjust.of() === t.id) { adjust.see(t); redraw(adjust.put()); return } const V = drawnTrade(t); chart.levels(V.levels, V.zone) }
+  function redraw(p: Put) { const t = openTrade(); if (!t || !drawnTrade) return; const rule = t.rule ?? { stop: t.stop!, target: t.target, since: 0 }, V = drawnTrade({ ...t, stop: p.stop, target: p.target, rule }); for (const l of V.levels) if (l.grip && pr(l.v, t.ticker) !== pr(t[l.grip], t.ticker) && !wrong(t, p, v => pr(v, t.ticker))) l.note = usdSigned(worth(t, l.v, S!.fee_pct)); chart.levels(V.levels, V.zone) }
+  let asked = 0, shownKey = '', drawn = '', broken = false; const kept = new Map<string, Promise<unknown>>();
   /** an answer kept while the engine's candle is the same; a failed one is asked again */
   function once<T>(key: string, ask: () => Promise<T>): Promise<T> { let p = kept.get(key) as Promise<T> | undefined; if (!p) { p = ask(); kept.set(key, p); p.catch(() => kept.delete(key)); while (kept.size > 40) kept.delete(kept.keys().next().value!) } return p }
   const fact = (a: string, b: string, c = '') => `<span>${a} <b class="${c}">${b}</b></span>`, step = (s: string, w = false) => `<span class="s${w ? ' w' : ''}">${s}</span>`;
@@ -240,7 +250,7 @@ export function start(api: Api & AiApi) {
   type Face = 'chart' | 'thesis' | 'stats' | 'pine'; let face: Face = 'chart', thesisOf = '', thesisNow = ''; const rep = reportView($('#cR'));
   /** what the strategy made: read anew when a trade of it ended, and the one that is open now as the page knows it */
   async function stats(r: Row): Promise<void> {
-    const id = rowId(r), mine = S!.running.filter(t => t.setup === r.setup && t.ticker === r.ticker && t.status === 'open'), open_ = () => mine.map(t => ({ t: t.entry_t!, pct: t.result_pct ?? 0 }));
+    const id = rowId(r), mine = S!.running.filter(t => t.setup === r.setup && t.ticker === r.ticker && t.status === 'open'), open_ = () => mine.map(t => ({ t: t.entry_t!, pct: t.result_pct ?? 0, over: !!t.rule_over }));
     try { const d = await once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)); if (face === 'stats' && st.tab === 'setups' && id === st.sel) rep.show(id, d, open_(), (tick(r.ticker)?.candle_t ?? 0) + 300) } catch (e) { if (id === st.sel) rep.failed(id, e instanceof Error ? e.message : '') }
   }
   /** why the strategy should work, when it goes in and when it gets out; what its trades made stands beside the ways out where it can be read */
@@ -248,7 +258,7 @@ export function start(api: Api & AiApi) {
     const id = rowId(r), here = () => face === 'thesis' && st.tab === 'setups' && id === st.sel, put = (h: string) => { const el = $('#cW'); if (thesisOf !== id) el.scrollTop = 0; thesisOf = id; if (thesisNow !== h) el.innerHTML = thesisNow = h }; if (thesisOf !== id) put('<p class="nt">Loading…</p>');
     try {
       const [t, a] = await Promise.all([once(`h|${r.setup}`, () => api.thesis(r.setup)), once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)).catch(() => null)]); if (!here()) return;
-      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, stop: o.stop!, target: o.target, until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
+      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, .../* where its rule gets out, also of one a person moved */(o.rule ? { stop: o.rule.stop, target: o.rule.target } : { stop: o.stop!, target: o.target }), until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
       put(thesisHtml(t, r.side === 'long', lv, a, v => pr(v, r.ticker)));
     } catch (e) { if (here()) put(`<div class="empty"><strong>The thesis could not be read</strong>${esc(e instanceof Error ? e.message : '')}</div>`) }
   }
@@ -265,7 +275,8 @@ export function start(api: Api & AiApi) {
     try {
       const [b, a] = await Promise.all([ask<BarsAnswer>(`b|${t ? 't' + t.id : what.ticker}`, () => api.bars(what.ticker, id)), ask<ChartAnswer>(`c|${tag}|${what.setup}`, () => api.chart(what.ticker, what.setup, id))]); if (n !== asked) return;
       const now = tick(what.ticker), live = now?.forming && a.candle_t === now.candle_t ? now.forming : null, G = grid(b, live), V = r ? setupView(S!.rows.find(q => rowId(q) === rowId(r)) ?? r, sym(r.ticker), decOf(r.ticker), G, a) : tradeView(allTrades().find(q => q.id === t!.id) ?? t!, sym(t!.ticker), setupName(t!.setup), decOf(t!.ticker), G, a);
-      $('#cvE')?.remove(); shownKey = live ? what.ticker : ''; drawn = what.ticker; broken = false; legend(V, a, Object.fromEntries((r?.conditions ?? []).map(c => [c.n, c.ind ?? c.name]))); chart.show(V);
+      drawnTrade = t ? q => tradeView(q, sym(t.ticker), setupName(t.setup), decOf(t.ticker), G, a) : null; if (!t || t.status !== 'open' || adjust.of() !== t.id) adjust.close();
+      $('#cvE')?.remove(); shownKey = live ? what.ticker : ''; drawn = what.ticker; broken = false; legend(V, a, Object.fromEntries((r?.conditions ?? []).map(c => [c.n, c.ind ?? c.name]))); chart.show(V); if (t && adjust.of() === t.id) stand();
     } catch (e) { if (n === asked) { broken = true; blank(`<strong>The candles could not be read</strong>${esc(e instanceof Error ? e.message : '')}`) } } finally { clearTimeout(slow) }
   }
 
@@ -298,7 +309,7 @@ export function start(api: Api & AiApi) {
     const began = (x: State) => x.tickers.map(t => t.forming?.t ?? 0).join(), same = <K extends keyof State>(k: K) => JSON.stringify(was[k]) === JSON.stringify(next[k]), candle = next.tickers.some(t => was.tickers.find(q => q.ticker === t.ticker)?.candle_t !== t.candle_t) || began(was) !== began(next), rows = !same('rows') || !same('settings') || !same('sides'), trades = JSON.stringify(was.running.map(t => [t.id, t.status])) !== JSON.stringify(next.running.map(t => [t.id, t.status])) || was.over !== next.over;
     const fresh = next.rows.filter(r => r.signal && !was.rows.some(q => rowId(q) === rowId(r) && q.signal)); if (fresh.length) toast([...new Set(fresh.map(r => `${r.side}|${r.ticker}`))].map(k => { const mine = fresh.filter(r => `${r.side}|${r.ticker}` === k); return `${mine[0].side === 'long' ? 'Buy' : 'Sell'} signal: ${sym(mine[0].ticker)}, ${mine.map(r => r.name).join(', ')}` }).join('. '));      // one line of words: a second toast takes the first away
     if (st.tab === 'setups') { if (rows) holding($('#tw'), drawSetups); if (rows || candle || broken) void chosen(); else if (trades || !same('running')) views() }      // a trade that ended, or the one that runs, is in its Stats
-    else { void history(); if (trades || !same('settings')) drawTrades(); else { if (!same('totals')) drawKpis(); if (!same('running')) { holding($('#ot'), drawOpen); const t = allTrades().find(q => String(q.id) === st.trade); if (t?.status === 'open') facts(null, t) } } if (trades || candle || broken) void chosen() }
+    else { void history(); if (trades || !same('settings')) drawTrades(); else { if (!same('totals')) drawKpis(); if (!same('running')) { holding($('#ot'), drawOpen); const t = allTrades().find(q => String(q.id) === st.trade); if (t?.status === 'open') { facts(null, t); const at = (x: State) => { const q = x.running.find(y => y.id === t.id); return String([q?.stop, q?.target]) }; if (adjust.of() === t.id || at(was) !== at(next)) stand() } } } if (trades || candle || broken) void chosen() }
     if (!candle && shownKey) { const f = tick(shownKey)?.forming; if (f) chart.tick(f) }
   }
   /* a list drawn anew under a finger or a pressed button takes the press with it (KS-10, ERRORS M1922): a state that comes meanwhile waits until it is let go, at most PRESS_MS */

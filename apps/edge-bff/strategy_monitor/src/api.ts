@@ -38,6 +38,7 @@ export const api: Api & AiApi = {
   chart: (ticker, setup, trade) => get<ChartAnswer>('/chart' + q(trade === null ? { ticker, setup } : { trade })),
   save: (settings: Settings, revision) => send('PUT', '/settings', { settings, revision }),
   pause: (side, paused) => send('POST', '/pause', { side, paused }),
+  adjust: (id, stop, target) => send('POST', '/levels', { id, stop, target }),
   trade: (ticker, setup, on) => send('POST', '/trade', { ticker, setup, on }),
   offer: (trader, name) => get<Offer>('/added/offer' + q({ trader, name })),
   count: (trader, name, ticker) => get<OfferCoin>('/added/count' + q({ trader, name, ticker })),
