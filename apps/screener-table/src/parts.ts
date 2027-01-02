@@ -11,7 +11,7 @@ import { asOld, baseOf } from './free-said.ts';
 import type { Cat, TableAsk } from './chat.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { isOwnFig } from './measure.ts';
-import { BROKERS, listT, nearest, type Setting } from './payers.ts';
+import { BROKERS, besideOf, listT, nearest, type Setting } from './payers.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { CHANGED, isTime, settingsIn, sumsOf } from './sums.ts';
 import { tableOf } from './tables.ts';
@@ -171,6 +171,12 @@ function rows(S: Screener, cat: Cat, h: Held, k: string, v: string): { title: st
 const place = (u: any, k: string): string[] => { const [not, f] = k.startsWith('not.') ? [true, k.slice(4)] : [false, k]; if (!not) return u[f] ??= []; u.not ??= {}; return u.not[f] ??= [] };
 /** the request with one change in it, as this service takes it */
 export async function changed(S: Screener, cat: Cat, h0: Held, ch: Change): Promise<Held> {
+  const h = await changedOnly(S, cat, h0, ch), was = h0.ask.conds; let moved = false; if (!h.ask.cols?.length) return h;
+  // what stands beside a condition goes with it: "Top 6 → 3" of the loaders' line gives the line and the names of those three
+  const cols = h.ask.cols.flatMap((x): typeof x[] => { const x0 = h0.ask.cols?.find(y => y.id === x.id), c0 = x0 && !('own' in x0) ? besideOf(x0, was, indOf(S, x0 as Cond).f.find(f => f.k === (x0 as Cond).f)) : undefined; if (!c0 || ch.k === 'col' && ch.v === x.id) return [x]; const c = h.ask.conds.find(y => y.id === c0.id && y.i === c0.i); moved = true; if (!c) return []; const { x: _, dates: _1, br: _2, ...rest } = x as Cond; return [{ ...rest, p: c.p, br: c.br, ...(c.x ? { x: c.x } : {}), ...(c.dates ? { dates: c.dates } : {}) } as typeof x] });
+  return moved ? checked(S, { ...h, ask: { ...h.ask, cols } }) : h;
+}
+async function changedOnly(S: Screener, cat: Cat, h0: Held, ch: Change): Promise<Held> {
   let h = structuredClone(h0) as Held; const k = String(ch.k), v = String(ch.v ?? ''), u = h.ask.uni as any; if (ch.add && ch.c) { const a = h.ask; a.conds.push({ ...ch.c, id: a.conds.some(x => x.id === ch.c!.id) ? freeId(a.conds.map(x => x.id)) : ch.c.id }); if (ch.logic && a.conds.length > 1) { a.logic = ch.logic; a.need = ch.logic === 'some' ? Math.min(ch.need ?? 1, a.conds.length) : 1 } return checked(S, h) } if (ch.add) return checked(S, await added(S, cat, h, k, v));
   if (ch.off) {
     if (k === 'fig') { const t = h.table ?? no('k', 'This answer is no table.') as never as TableAsk, n = Number(v), many = figsOf(t).length; if (!figsOf(t)[n]) no('v', 'There is no such figure.'); if (many < 2) no('v', 'A table has at least one figure.');
@@ -238,7 +244,8 @@ export function handOf(S: Screener, cat: Cat, first: Held, now: Held): Hand[] {
   const both = <T>(xs: T[], ys: T[], key: (x: T) => string, met: (x: T, y: T) => void, gone: (x: T) => void, more: (y: T) => void) => { const left = [...xs], pairs: [T, T][] = [], rest: T[] = []; for (const y of ys) { const at = left.findIndex(x => key(x) === key(y)); if (at < 0) rest.push(y); else pairs.push([left.splice(at, 1)[0], y]) } for (const [x, y] of pairs) met(x, y); left.forEach(gone); rest.forEach(more) };
   const keyed = (c: Cond) => kinOf(S, c)[0]?.to ?? `${c.i}.${c.f}`, cond = (c: Cond) => rowsOf(S, c, true), colN = (c: any) => 'own' in c ? String(c.own) : bareName(c, indOf(S, c));
   both(a.conds, b.conds, c => `${c.id} ${keyed(c)}`, (x, y) => same(bareName(y, indOf(S, y)), cond(x), cond(y)), x => out.push({ t: `${textOf(S, x, cond(x))} taken off` }), y => out.push({ t: `${textOf(S, y, cond(y))} added` }));
-  both((a.cols ?? []).filter(c => !(c as { off?: 1 }).off), (b.cols ?? []).filter(c => !(c as { off?: 1 }).off), c => 'own' in c ? c.own : keyed(c), (x, y) => { if (!('own' in x) && !('own' in y)) same(bareName(y, indOf(S, y)), rowsOf(S, x, false), rowsOf(S, y, false)) }, x => out.push({ t: `column ${colN(x)} taken off` }), y => out.push({ t: `column ${colN(y)} added` }));
+  const shown = (x: Ask) => (x.cols ?? []).filter(c => !(c as { off?: 1 }).off && ('own' in c || !besideOf(c, x.conds, indOf(S, c as Cond).f.find(f => f.k === (c as Cond).f)))) /* what stands beside a condition is told with it */;
+  both(shown(a), shown(b), c => 'own' in c ? c.own : keyed(c), (x, y) => { if (!('own' in x) && !('own' in y)) same(bareName(y, indOf(S, y)), rowsOf(S, x, false), rowsOf(S, y, false)) }, x => out.push({ t: `column ${colN(x)} taken off` }), y => out.push({ t: `column ${colN(y)} added` }));
   for (const [k, v] of [['rank', ''], ['like', ''], ['cap', ''], ['adv', ''], ['price', ''], ...Object.keys(a.uni.radar).map(r => ['radar', r]), ...(a.topics ?? []).map(t => ['topic', t.t])] as [string, string][]) { const there = (x: Held) => k === 'rank' ? !!x.ask.rank : k === 'like' ? !!x.ask.like : k === 'cap' ? x.ask.uni.cap.some(n => n !== null) : k === 'adv' || k === 'price' ? x.ask.uni[k] !== null : k === 'radar' ? !!x.ask.uni.radar[v] : !!x.ask.topics?.some(t => t.t === v), x = there(first) ? rows(S, cat, first, k, v) : null, y = there(now) ? rows(S, cat, now, k, v) : null; if (x && y) same(x.title, x.rows, y.rows); else if (x) out.push({ t: `${x.title} taken off` }); else if (y) out.push({ t: `${y.title} added` }) }
   if (a.logic !== b.logic && b.conds.length > 1 && a.conds.length > 1) out.push({ t: b.logic === 'all' ? 'any of them → all of them' : 'all of them → any of them' });
   if (first.table && now.table) {

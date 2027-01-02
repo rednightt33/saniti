@@ -2,7 +2,7 @@
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { beforeOf, turnsOf } from '../../edge-bff/shared/in-order.ts';
 import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
-import { ALL_OF, BROKERS, INVESTOR, isPayer, listT, onPage } from './payers.ts';
+import { ALL_OF, BROKERS, INVESTOR, besideOf, isPayer, listT, onPage } from './payers.ts';
 import { anotherThan, besides, lengthBeside, saidInstead, unsaid } from './marks.ts';
 import { unitAs } from './states.ts';
 import type { Range } from './flows.ts';
@@ -171,9 +171,9 @@ function toldOf(a: Ask, inds: Map<string, any>, lists: { code: string; name: str
 }
 /** What the columns asked for are called, in the order they stand: a figure of the Columns menu as the menu says it, any other by the catalog's names; two under one head take what is each one's own. Both pages write their heads and
     figures from this. `low`: the least a figure can be, as the table has it */
-export function tellCols(a: Pick<Ask, 'cols'>, inds: Map<string, any>, low: (i: string, f: string) => number | undefined, lists?: Map<string, string>, now = ''): ColTold[] {
+export function tellCols(a: Pick<Ask, 'cols'> & Partial<Pick<Ask, 'conds'>>, inds: Map<string, any>, low: (i: string, f: string) => number | undefined, lists?: Map<string, string>, now = ''): ColTold[] {
   const out = (a.cols ?? []).map((c: Col): ColTold => { if ('own' in c) return { id: c.id, own: c.own, ...(c.off ? { off: 1 as const } : {}), text: OWN[c.own][0], head: OWN[c.own][1], sub: '', unit: '' };
-    const i = inds.get(c.i), f = i.f.find((x: Filter) => x.k === c.f), word = isWord(f), n = named(c, i), h = c.with ? { head: c.with.how !== 'per' ? 'Difference' : 'Share', sub: '' } : word ? wordHead(c, i, now) : headOf(c, i, now), tf = c.tf === DAY ? '' : tfOf(c.tf), change = c.sh ? `${step(c.tf, c.sh)} change` : '', more = [change, tf].filter(Boolean).join(', '), signed = !!c.sh || !!c.with && c.with.how !== 'per' || (low(c.i, c.f) ?? 0) < 0;
+    const i = inds.get(c.i), f = i.f.find((x: Filter) => x.k === c.f), its = besideOf(c, a.conds ?? [], f); if (its) return { id: c.id, of: its.id, text: f.l, head: f.l, sub: '', unit: isWord(f) ? '' : unitIn(i, f, c), ...(isWord(f) ? { word: 1 as const } : {}), ...onPage(i, c) }; const word = isWord(f), n = named(c, i), h = c.with ? { head: c.with.how !== 'per' ? 'Difference' : 'Share', sub: '' } : word ? wordHead(c, i, now) : headOf(c, i, now), tf = c.tf === DAY ? '' : tfOf(c.tf), change = c.sh ? `${step(c.tf, c.sh)} change` : '', more = [change, tf].filter(Boolean).join(', '), signed = !!c.sh || !!c.with && c.with.how !== 'per' || (low(c.i, c.f) ?? 0) < 0;
     return { id: c.id, text: n?.t ?? textOfCol(`${brieflyOf(titleOf(c, i, lists, inds), c, now)}${change ? `, ${change}` : ''}`, c, i, f), head: n?.h ?? h.head, sub: n?.sub ?? [h.sub, more].filter(Boolean).join(', '), unit: word ? '' : unitIn(i, f, c), ...(word ? { word: 1 as const } : {}), ...(f.whole ? { whole: 1 as const } : {}), ...(signed ? { signed: 1 as const } : {}), ...onPage(i, c) } });
   // two heads that read the same are told apart by the whole name of each
   return out.map((x, k) => out.some((y, j) => j !== k && y.head === x.head && y.sub === x.sub) ? { ...x, sub: x.text.startsWith(x.head) ? x.text.slice(x.head.length).replace(/^[\s,(]+|\)$/g, '') || x.sub : x.text } : x);

@@ -28,7 +28,7 @@ function topsOf(q: Setting): Setting {
 const LOADERS_IND = { id: LOADERS, n: 'Gap to loaders line', h: 'Gap to loaders line', s: 'Gap to loaders', g: 'Flow', made: 1, y: ['Loaders', 'Loaders line', 'loaders', 'accumulators', 'bandar average'], d: 'n1', fix: 'Regular market',
   desc: 'How far the price is from one line of what the biggest buyers by shares paid.', how: 'The line is what all of them paid together over the shares they bought. 2 means the price is 2% above it; below 0 they are at a loss together, though one of them may be in profit. Types of brokers: based on each broker\'s current type.',
  
-  f: [{ k: 'n1', l: 'Gap to loaders line', kind: 'number', u: '%', x: true, ch: true, o: {}, v: 2, op: 'lt' }, { k: 'n2', l: 'Loaders line', kind: 'number', u: 'Rp', x: false, ch: false, alone: 1, beside: 1, o: {}, v: 1000, op: 'gt' }, { k: 'w1', l: 'Loaders', kind: 'signal', st: 1, names: 1, beside: 1, o: {} }] };
+  f: [{ k: 'n1', l: 'Gap to loaders line', kind: 'number', u: '%', x: true, ch: true, o: {}, v: 2, op: 'lt' }, { k: 'n2', l: 'Loaders line', kind: 'number', u: 'Rp', x: false, ch: false, alone: 1, beside: 1, o: {}, v: 1000, op: 'gt' }, { k: 'w1', l: 'Loaders', kind: 'signal', st: 1, names: 1, alone: 1, beside: 1, o: {} }] };
 
 /** the catalog with these settings on every indicator of what brokers paid, and the Loaders line beside them */
 export const withPayers = <T extends { indicators: any[] }>(cat: T): T => {
@@ -102,6 +102,10 @@ export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { pa
 }
 /** a filter the program itself puts beside the stocks (besideLine): the model is not told of it */
 export const isBeside = (f: object): boolean => 'beside' in f;
+/** The condition such a column stands beside: of the same indicator and the same settings. It is a part of that condition: told with it, changed with it and taken off with it (ERRORS M2042) */
+export function besideOf<C extends { i: string; p: Record<string, number>; br?: string; x?: Record<string, number>; dates?: unknown }>(col: object, conds: readonly C[], f: object | undefined): C | undefined {
+  const own = (c: C) => JSON.stringify([Object.entries(c.p).sort(), c.br ?? '', Object.entries(c.x ?? {}).sort(), c.dates ?? null]), x = col as C; return f && isBeside(f) ? conds.find(c => c.i === x.i && own(c) === own(x)) : undefined;
+}
 /** a filter that names the brokers themselves: a column beside the stocks, and nothing to pick them by */
 export const isNames = (f: object | undefined): boolean => !!f && 'names' in f;
 /** the one number of a figure's filter that is a price, and not how far from it */
