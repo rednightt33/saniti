@@ -89991,7 +89991,7 @@
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "938feeaf3",
-    "81f3529a5"
+    "81f3529a5", "0de5475d2"
    ],
    "from": "feature"
   },
