@@ -29681,6 +29681,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2075 — GitHub's `Backend tests` red on `main` since `7204f39ce`: a test read one file of another service, which now reads the file beside it (found 2027-01-02 when the runs of `c215c8efc` were read; fixed in the test, no service changed)
+
+- **Symptom:** `edge-bff (2/2)`: `tests/test_strategy_added.py::test_the_figures_are_those_the_ai_trader_page_counts`, "attempted relative import with no known parent package", in the runs of `7204f39ce`, `98a468815` and `c215c8efc`. Nothing on the beta was wrong.
+- **Root cause (verified: the log and the code):** the test loads `apps/ai-gateway/app/replayed.py` as a file by itself; since `6b39e887c` that file begins with `from . import edge_stat`, and a file by itself has no folder. The suite of `ai-gateway`, run before that push, does not hold the test: it stands in `edge-bff`.
+- **Class:** a test of one service that reads a module of another; a change of the other is not met by its own suite.
+- **Solution (permanent):** the test gives the gateway's folder as a package of its own name, so the module brings in whatever stands beside it. The figures of both sides agree, which the test could not tell for a day.
+- **Lesson:** before a push that changes a module, `git grep` its path in the tests of the other services.
+
 ### M2074 — No line could be drawn in the pane of an indicator whose first line is off (found 2027-01-02 by the author while M2073 was checked; fixed on the branch, not deployed)
 
 - **Symptom:** in Share · Volume (or any indicator with a Side) set to Sell alone, the line tool stays armed and a click in the pane draws nothing.
@@ -29733,13 +29741,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/dialog-contract.test.ts` M2069: every condition the window offers on every Flow line is taken **and** read, and has a value (over 1,400 conditions); it fails on the engine before. Tested by its author only.
 - **Lesson:** a test of "is taken" must go on to "is read": what is accepted and silent is worse than what is refused.
 
-### M2068 — GitHub's `Backend tests` red on `main` since `7204f39ce`: a test read one file of another service, which now reads the file beside it (found 2027-01-02 when the runs of `c215c8efc` were read; fixed in the test, no service changed)
+### M2068 — A new year took a quarter of the past away, and rules that won were held back for too few trades (found 2027-01-02 in the report of 10:13 WIB; mended on dev the same day: `asset-publisher` by a variable, the engine in `5d52bf8a6`)
 
-- **Symptom:** `edge-bff (2/2)`: `tests/test_strategy_added.py::test_the_figures_are_those_the_ai_trader_page_counts`, "attempted relative import with no known parent package", in the runs of `7204f39ce`, `98a468815` and `c215c8efc`. Nothing on the beta was wrong.
-- **Root cause (verified: the log and the code):** the test loads `apps/ai-gateway/app/replayed.py` as a file by itself; since `6b39e887c` that file begins with `from . import edge_stat`, and a file by itself has no folder. The suite of `ai-gateway`, run before that push, does not hold the test: it stands in `edge-bff`.
-- **Class:** a test of one service that reads a module of another; a change of the other is not met by its own suite.
-- **Solution (permanent):** the test gives the gateway's folder as a package of its own name, so the module brings in whatever stands beside it. The figures of both sides agree, which the test could not tell for a day.
-- **Lesson:** before a push that changes a module, `git grep` its path in the tests of the other services.
+- **Symptom:** after the daily count of 2 January three launched strategies of 15 minutes of claude-8 were held back on coins they had met the figures on the evening before: `short_long_telat_di_puncak` 57 trades in the evening and 28 in the morning by the same rule (LIT 9 and 4, RAY 11 and 4, XMR 7 and 3), and launched on no coin any more; `long_dua_sisi_disapu` 81 and 69, `short_ramai_habis_btc_patah` 61 and 40.
+- **Root cause (verified in the code, the settings of the service, the files and the stored counts):** `apps/asset-publisher/publisher.py` cuts the candles at calendar months (15m in blocks of three, 5m of one) and lists the two newest blocks for a chart; the blocks before them were listed for 30m, 1h and 4h alone. The publication of 2 January 01:08 UTC was the first that held 2027: the block of July to September left the list, and the past of 15 minutes began on 16 October where it had begun on 16 July (5 minutes: 1 December, 1 November before). In the database nothing was missing.
+- **Class:** a length of the past that hangs on the calendar, and a judgement that takes "fewer trades" for "a worse rule" without asking how much was read. Every AI, every coin, every rule of 15 minutes each quarter and of 5 minutes each month, `count_entry`, the tests of the AIs, and the 5-minute candles the ways out are measured on. 1 and 4 hours had their older blocks.
+- **Solution (permanent), at both layers:** 1. `ASSET_CONTRACT_OLDER_TIMEFRAMES=15m,5m` on dev: every block of a coin with a contract is listed, for whoever asks with `since`; what a chart opens with stays. 2. `replayed.shorter`: a count in which a coin's past begins later than in the one before, by more than the days between them explain, is not used. The one before stands with its figures and its coins, the engine logs `count_not_used`, and the journal of the AI says why. What stays shorter is taken as it is once as many days went by as it lost.
+- **Result on dev, the fourteen newest 15-minute rules of the AIs at work counted again at 03:55 UTC:** 87, 81 and 62 trades for the three above; RAY and XMR, XMR, and ETH and GRAM go in again. LIT stays held back (18 trades, 77% of the interval above 0), CVX too (one trade of the newest rule). The short past had also flattered: an unlaunched rule on PEPE read +0.19 R over 82 trades and reads -0.04 R over 1,345. Rules of 1 and 4 hours counted again on BTC and ETH: the number of trades the same or one apart, the average at most 0.06 R apart (the 5-minute candles their ways out are measured on reach a year back now).
+- **Not covered:** the first count of a rule, which has none before it; a point an AI had counted (`count_entry`), which holds nothing back.
+- **Tests:** `tests/test_engine.py` `test_a_count_that_read_less_of_the_past_…`; `apps/asset-publisher/test_publisher.py` `test_the_past_of_a_coin_with_a_contract_does_not_begin_later_when_a_year_or_a_quarter_turns`.
 
 ### M2067 — The list of indicators not tried yet offered one that every tool refuses (found 2027-01-02 by claude-3, in its handover of 1 January 21:50 UTC; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 

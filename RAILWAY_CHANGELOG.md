@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the past of 15 and 5 minutes no longer hangs on the calendar, and a count that read less of it holds no coin back (ERRORS M2068); `asset-publisher` `a5ee7439`, `ai-trader-engine` `ab2a83f3` and `ai-gateway` `3dc36140`, both on `5d52bf8a6`
+
+- **The user's go:** the plan approved on its screen after the report of 10:13 WIB.
+- **1. `asset-publisher` `a5ee7439`** (it was `2b98dbaf`), 03:24 UTC SUCCESS: the variable `ASSET_CONTRACT_OLDER_TIMEFRAMES` set to `15m,5m`, the same source, no upload. Its run of 03:35: `todo=11 why={"derivatives":11}`, 1,272 files, 369.7 MB, 11,399,871 rows, 712 s, cache evicted. What a chart opens with did not change.
+- **2. `ai-trader-engine` `ab2a83f3`** (it was `efcb5bdf`) and **`ai-gateway` `3dc36140`** (it was `64ff552b`), CLI uploads of `5d52bf8a6`, 03:30 UTC SUCCESS, `/health` ok; no AI was at work. Before it 148, 84 and 84 tests, and the new one of the publisher.
+- **Read back on dev:** 15 minutes begin on 2019-12-31 (BTC, ETH), 2022-09-22 (CVX), 2024-12-10 (RAY), 2026-05-16 (LIT, XMR, HYPE), where all began on 2026-10-16; 90,370 candles of CVX from June 2024 on in 5 s. Fourteen 15-minute rules counted again in 4 and a half minutes, one table updated for it (`ai_trader.replay.tried_at` of those fourteen, by a job on orc-test-runner).
+- **Cost:** storage under a cent a month; what the tests of the AIs take out of Railway and the length of the daily count are measured next (limit of the user: US$ 5 more a month). Measured before it on made-up candles: the heaviest count, 19 rules on three years of 15 minutes and one of 5, took 35 s of the 120 allowed and 619 MB.
+- **Not touched:** asset-indicator-worker, terminal-api, the pages, the texts of the AIs, edge-bff-live, the Terminal.
+- **Way back:** the variable emptied and one run of the publisher; `ai-trader-engine` `efcb5bdf`, `ai-gateway` `64ff552b`.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the journal of an AI with many strategies is whole again, and the calculator reads a percentile as EDGE does (ERRORS M2065 to M2067); `ai-gateway` `64ff552b` on `fb491b2a2`, `edge-bff` `09a679ac` on `93bef2795`
 
 - **The user's go:** the plan approved on its screen after the report of 06:13 WIB: the page to the beta and the three repairs.

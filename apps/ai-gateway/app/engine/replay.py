@@ -8,14 +8,15 @@ from psycopg.types.json import Jsonb
 
 from ..checks import FEE_PCT, LEAST_REWARD
 from ..alarms import HELD_BACK, same_test
-from ..replayed import GRID, beside, dates, figures, met_on, usual
+from ..replayed import GRID, beside, dates, figures, met_on, shorter, usual
 from .. import alarms
 from ..worker import Unavailable
 
 LOOK_S, SOON_S, DAILY, AGAIN = 60, 3, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
 MOST_RULES = 20                                             # in one question: an AI that asks for a past meanwhile waits for one question, not for all
 # the version in use of every strategy that has an entry rule, of an AI that does not rest, and those an open trade went in by
-DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_at, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule
+DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_at, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule, r.counted_at,
+    (SELECT jsonb_object_agg(k.key, k.value -> 'since') FROM jsonb_each(r.figures -> 'coins') k WHERE k.value ->> 'since' IS NOT NULL) AS began
     FROM ai_trader.strategy s JOIN ai_trader.account a USING (trader) LEFT JOIN ai_trader.replay r USING (strategy_id)
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
     WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT a.paused AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
@@ -29,6 +30,8 @@ OLDER_SINCE = datetime(2026, 12, 30, 5, tzinfo=timezone.utc)                # fr
 HANDED = "SELECT asked, created_at FROM ai_trader.call WHERE trader = (SELECT trader FROM ai_trader.experiment WHERE experiment_id = %(e)s) AND name = 'history.csv' AND ok AND asked ->> 'experiment' = %(e)s::bigint::text"
 KEEP = '''INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures, wrong) VALUES (%(id)s, %(now)s, CASE WHEN %(figures)s::jsonb IS NULL THEN NULL ELSE %(now)s::timestamptz END, %(figures)s, %(wrong)s)
     ON CONFLICT (strategy_id) DO UPDATE SET tried_at = excluded.tried_at, wrong = excluded.wrong, counted_at = coalesce(excluded.counted_at, replay.counted_at), figures = coalesce(excluded.figures, replay.figures)'''
+# a count that read less of the past than the one before it (replayed.shorter): that one stands, and says so. It is not tried again within the day: what is published comes once a day
+STANDS = "UPDATE ai_trader.replay SET tried_at = %(now)s, wrong = %(wrong)s, figures = figures || jsonb_build_object('less', %(less)s::text) WHERE strategy_id = %(id)s"
 OWN = '''SELECT x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.experiment_coin x WHERE x.experiment_id = %s AND x.rule = %s'''
 
 
@@ -114,6 +117,8 @@ class Replay:
         wrong = '; '.join(f'{t.split(":")[1]}: {x["error"]}' for t, x in s['told'].items() if 'error' in x)[:1000] or None
         if all('error' in x for x in s['told'].values()):
             return await self.keep(s, None, wrong)
+        if less := shorter(s['told'], s['began'], s['counted_at'], self.desk.now()):
+            return await self.keep(s, None, wrong, less)
         given = {}
         if s['test']:
             handed = await self.rows(HANDED, {'e': s['test']})
@@ -136,10 +141,12 @@ class Replay:
                 given[t] = min(was[0], a), max(was[1], z)
         return {'tests': [x['experiment_id'] for x in tests], 'changed': not same_test(tests[0]['entry'], s['entry']), 'given': {t: d for t, d in given.items() if t in s['told']}}
 
-    async def keep(self, s, counted, wrong):
+    async def keep(self, s, counted, wrong, less=None):
         async with self.desk.pool.connection() as c:
-            await c.execute(KEEP, {'id': s['strategy_id'], 'now': self.desk.now(), 'figures': counted and Jsonb(counted), 'wrong': wrong})
+            await c.execute(STANDS if less else KEEP, {'id': s['strategy_id'], 'now': self.desk.now(), 'figures': counted and Jsonb(counted), 'wrong': wrong, 'less': less})
         await self.held_back()
+        if less:
+            self.desk.log('count_not_used', trader=s['trader'], strategy=f'{s["name"]} v{s["version"]}', read_less=less[:200])
         if wrong:
             self.desk.log('not_counted', trader=s['trader'], strategy=f'{s["name"]} v{s["version"]}', whole=counted is None, error=wrong[:200])
 

@@ -32653,6 +32653,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Strategi yang lolos tetapi ditahan: siapa dan kenapa, dan dua hitungan (yang terjadi, dan seandainya diluncurkan); data dari `efcb5bdf` (dev)
 - [x] Halamannya (label, dua hitungan, ringkasan per AI): gambar disetujui user (rencana disetujui 2 Jan); terpasang di beta `93bef2795`
 - [x] Jurnal AI dengan banyak strategi utuh lagi, kalkulator membaca persentil seperti EDGE, daftar "belum dicoba" tanpa yang ditolak EDGE (rencana disetujui 2 Jan; ERRORS M2065 sampai M2067); terpasang `64ff552b` (dev)
+- [x] Data lama 15 dan 5 menit tidak lagi terpotong saat kuartal atau bulan berganti, dan hitungan yang datanya memendek tidak menahan strategi (rencana disetujui 2 Jan; ERRORS M2068); dev: `asset-publisher` `a5ee7439`, `ai-trader-engine` `ab2a83f3`, `ai-gateway` `3dc36140`
 - [ ] Ditunda user ("risk management ini kita put pending dulu"): batas total risiko 15% per AI, posisi minimal 0,5x, tiga metrik risiko
 
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")

@@ -1238,6 +1238,28 @@ def test_the_derivatives_before_what_a_chart_opens_with_are_published_with_the_o
 
 
 @needs_db
+def test_the_past_of_a_coin_with_a_contract_does_not_begin_later_when_a_year_or_a_quarter_turns(world):
+    """2 Jan 2027: a chart opens with two parts of the calendar, and a count that read no more lost July to September of the 15 minutes as 2027 began (ERRORS M2068)"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va, days=220)                              # 2026-09-01 to 2027-04-08
+    perpetual(world, a, T0, T0 + 220 * DAY, spot=False)
+    begins = lambda: {tf: (world.manifest('CRYPTO:AAA')['intraday'][tf]['history']['published_from'], world.manifest('CRYPTO:AAA')['derivatives']['begins'][tf]['c']) for tf in ('5m', '15m')}  # noqa: E731
+
+    def at(day, **how):
+        """what is published on a day: the candles after it are not there yet"""
+        for table in ('asset_price', 'asset_derivative_5m'):
+            world.db.execute(f'DELETE FROM {table} WHERE bar_time >= to_timestamp(%s)', (day,))
+        world.now = dt.datetime.fromtimestamp(day, dt.timezone.utc)
+        world.run('backfill', older='1h', **how)
+        return begins()
+    last = at(ts(2027, 4, 2), deep='15m,5m')
+    assert {tf: v[1] for tf, v in last.items()} == {'5m': T0, '15m': T0}
+    assert at(ts(2027, 1, 2), deep='15m,5m') == last
+    assert at(ts(2027, 1, 2))['15m'][0][:10] == '2026-10-01', 'without it two parts are all there is, and of 15 minutes the quarter before them is gone'
+    assert at(ts(2026, 12, 31), deep='15m,5m') == last
+
+
+@needs_db
 def test_the_figures_before_their_five_minutes_come_from_the_longer_candles(world):
     """ERRORS M1497: the running funding rate and the liquidations begin later in the 5 minutes than in each longer timeframe"""
     a, va = world.asset(1, 'AAA')
