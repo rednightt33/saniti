@@ -185,7 +185,7 @@ def unusual_text(u, catalog):
 
 
 # what a journal may take of an answer, so that it can be read whatever was written into it: nothing in it can ever be deleted
-RULES_CHARS, STRATEGIES_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN, FOUND_MOST = 10_000, 22_000, 8_000, 2_500, 12, 8, 60
+RULES_CHARS, STRATEGIES_CHARS, RULED_CHARS, SECTION_CHARS, ENTRY_CHARS, ACTIVE_SHOWN, RETIRED_SHOWN, FOUND_MOST = 10_000, 22_000, 3_500, 8_000, 2_500, 12, 8, 60
 
 
 def cut(text, most, rest=''):
@@ -365,9 +365,9 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         while len(rows) > kept and sum(map(len, rows)) > room:
             rows.pop()
         many = min(many, len(rows))
-        for ruled in (True, False):
+        for ruled, most in ((True, room), (False, room + RULED_CHARS)):       # what EDGE runs by is worth more than a longer list of tests: it goes last
             for i in reversed(range(len(rows))):
-                if sum(map(len, rows)) > room and active[i]['name'] not in held:
+                if sum(map(len, rows)) > most and active[i]['name'] not in held:
                     rows[i] = min(rows[i], short(active[i], ruled), key=len)
     rest, judged = active[many:], any(s['entry'] for s in active)
     head = '# Strategies, the newest version of each: those with an open position, the launched ones, then the newest' + (f'. "EDGE runs" is said by EDGE from the rule itself: where your words say otherwise, they are out of date. {replayed.HEAD}' if judged else '')

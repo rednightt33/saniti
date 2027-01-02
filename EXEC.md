@@ -32650,7 +32650,8 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Tinjauan sekali atas 54 strategi oleh keempat AI (selesai 2 Jan: diluncurkan 28 menjadi 51); `task/once.md` dihapus
 - [x] AI memakai ukuran EDGE sejak merancang strategi: kriteria di setiap uji, satu kalkulator, uji dinilai dalam R (user 2027-01-02; ERRORS M2064); terpasang `af41f0c3` (dev), teks Claude 2, 3, 8, 9
 - [x] Strategi yang lolos tetapi ditahan: siapa dan kenapa, dan dua hitungan (yang terjadi, dan seandainya diluncurkan); data dari `efcb5bdf` (dev)
-- [ ] Halamannya (label, dua hitungan, ringkasan per AI): gambar ke user dulu, lalu beta sesudah disetujui
+- [ ] Halamannya (label, dua hitungan, ringkasan per AI): gambar disetujui user (rencana disetujui 2 Jan); dipasang di beta dengan push ke `main`
+- [x] Jurnal AI dengan banyak strategi utuh lagi, kalkulator membaca persentil seperti EDGE, daftar "belum dicoba" tanpa yang ditolak EDGE (rencana disetujui 2 Jan; ERRORS M2065 sampai M2067); terpasang `GWDEPLOY` (dev)
 - [ ] Ditunda user ("risk management ini kita put pending dulu"): batas total risiko 15% per AI, posisi minimal 0,5x, tiga metrik risiko
 
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
