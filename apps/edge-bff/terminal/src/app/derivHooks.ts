@@ -7,6 +7,8 @@ export interface DerivApi {
   spot: boolean;
   /** the candles' keys */
   keys: readonly string[];
+  /** the candles' highs, lows and closes, the running one's as they stand */
+  bars: () => { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayLike<number> };
   /** an indicator's own computation, with the contract's figures beside the candles (`B.D`) */
   run: (key: string, params: any, figures: Figures) => any;
   /** computes every such indicator on the chart again; false: none is left, or the chart was built again */

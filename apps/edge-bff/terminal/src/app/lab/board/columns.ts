@@ -19,7 +19,7 @@ const all = (r: unknown) => (Array.isArray(r) ? r : Object.values(r as any).find
     tambahin ya, across time frame. Stochastic juga, RSI juga") */
 export const TECHNICAL = ['alpha_price_structure_v2', 'price_structure_break', 'alpha_volatile', 'price_action_buy', 'alpha_extract', 'alpha_stochastic', 'stochastic', 'rsi', 'ema'] as const;
 /** the contract's indicators without a figure per candle to put in a cell, and why */
-export const NOT_A_COLUMN: Record<string, string> = { dv_entry:'counted from a point the user picks on the chart', dv_inventory:'counted from a point the user picks on the chart', dv_inventory_price:'counted from a point the user picks on the chart',
+export const NOT_A_COLUMN: Record<string, string> = { dv_liq_levels:'levels of price under and over the market, not one figure', dv_entry:'counted from a point the user picks on the chart', dv_inventory:'counted from a point the user picks on the chart', dv_inventory_price:'counted from a point the user picks on the chart',
   dv_bubbles:'the figures of Absorption, drawn on the price', dv_breakout:'something that happens on one candle in many, told on the chart by its level' };
 
 const rowsByKey = new Map<string, Row>([...contract, ...priced].map(r => [r.key, r]));
