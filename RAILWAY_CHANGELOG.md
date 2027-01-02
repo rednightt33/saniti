@@ -3,12 +3,23 @@
 ## 2027-01-02 — Alerts on Trade Flow, on the band of Institutional vs Retail Net and on lines drawn in a pane (EXEC UD641, UD1176); `edge-bff` `dc0f6c49` and `alert-worker` `22cfe9ca`, both on `0950e8ac6`
 
 - **The user's go:** "Ok", to "Boleh saya pasang mesin alert yang baru, lalu halaman beta?", then the plan of the install approved on its screen; "detelah deploy kau verify that its working. define kriteria works before hand." The criteria were committed before the install (`83da813e3` of the branch, `verification/terminal_api/alerts/trade_install/CRITERIA.md`); what came of each is in `RESULT.md` beside them.
-- **Sync:** `main` `28814c66d` was in the branch. The beta ran it since 07:18 UTC (`edge-bff` `d40eb3e7`, with `screener-table-beta` `c37a49c4`, another session's Screener work; its record comes with that session's next push).
+- **Sync:** `main` `28814c66d` was in the branch. The beta ran it since 07:18 UTC (`edge-bff` `d40eb3e7`, with `screener-table-beta` `c37a49c4`, another session's Screener work, recorded below).
 - **1. `main` `28814c66d` to `0950e8ac6`: `edge-bff` `dc0f6c49`** SUCCESS, `/version` and `/ready` read back; the public files of the Terminal are byte for byte those that were tested.
 - **2. `alert-worker` `22cfe9ca`** (it was `c31241f3`), pinned to `0950e8ac6`, SUCCESS 08:15 UTC: one alert of the beta and none of the live site, all read.
 - **Memory of `alert-worker`:** 297 MB at its start and 130 MB at rest; the day before 306 MB and 120 to 146 MB.
 - **Not touched:** the live site (`f2f7c047d`), `screener-table`, `screener-table-beta`, `terminal-api`, the database: no migration, no variable.
 - **Way back:** `alert-worker` pinned to `c215c8efc`, `edge-bff` `d40eb3e7`.
+
+## 2027-01-02 — The chips of "Understood as" are changed by hand, the loaders' line in words, columns of words, and prices across a split (EXEC UD1173, UD1174 stage 1, UD1175 in words); `screener-table-beta` `c37a49c4`, `edge-bff` `d40eb3e7`, both on `28814c66d`
+
+- **The user's go:** "Pasang sekarang", to the question when what is finished goes to the beta, asked with what it holds, that the engine works its figures out again for some 15 minutes with 3 to 4 GB, and that the live site stays as it is; then the plan approved on its screen.
+- **Sync:** `origin/main` `e274265e7` was merged into the branch and tested there; nothing building or waiting; `live` `f2f7c047d`.
+- **1. `screener-table-beta` `c37a49c4`** (it was `f202b2e3`), CLI upload of the tree of `28814c66d`, listening 07:17:23 UTC with the table it had; the new table `2026-12-30-9072a70ef543` in use 07:28:41 (11 minutes, 3.7 GB at the highest, 109 MB after it); the broker days for prices written in 15 s, 472 days, 255 MB on the volume.
+- **2. `main` `e274265e7` to `28814c66d`: `edge-bff` `d40eb3e7`** (it was `09a679ac`) SUCCESS, `/version` read back, `/ready` 200.
+- **Read back without a model** (`verification/screener/new_screener/payers_live.py`, orc-test-runner): the loaders' line of MMIX over 2 to 27 November 398, as here; PPGL left out and named, for its lots are not decided across a corporate action; a change to the top 3 takes the columns along; the same question again 0.05 s.
+- **Not right: the time.** The first time 3.5 to 14 s where 0.2 to 1.2 s had been measured, and all days since January 2025 held the service for two minutes; it started again at 07:34:53 UTC (ERRORS M2077). Over the 3 s the user set as the limit, so nothing more was put there; mended on the branch in `e3455aa24`, waiting for the user's go. No paid question was asked yet.
+- **Not touched:** `screener-table` and the live site, the Terminal's own code, the connector.
+- **Way back:** `screener-table-beta` `f202b2e3`, `edge-bff` `09a679ac` (`93bef2795`).
 
 ## 2027-01-02 — EXEC-AI-TRADER, a test follows its trades on the very 5-minute candles EDGE's count does (ERRORS M2076); `asset-indicator-worker` `f99365c7` and `ai-gateway` `efa0317e`, both on `8140f2a58`
 

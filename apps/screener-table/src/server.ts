@@ -14,6 +14,7 @@ import { TerminalApi } from '../../broker-pnl-worker/src/api.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { A_DAY, A_QUESTION, charge, paidBy } from './charge.ts';
 import { describeConfig, loadConfig, type Config } from './config.ts';
+import { addsOf } from './parts.ts';
 import { pageCatalog } from './page-catalog.ts';
 import { cutOut } from './given.ts';
 import { Away, One } from './one.ts';
@@ -128,7 +129,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'POST /v1/why') { const b = await body(req), a = S.ask(ours(b?.ask), 'ask.'); if (typeof b.ticker !== 'string') throw new Refused('ticker', 'Send the stock\'s code, for example {"ticker": "BBCA", "ask": {...}}.'); spend(owner, 1 + a.conds.length); const s = S; return ready(s, () => s.why(b.ticker, a)) }
     // the AI Screener: what it starts with; a question; a screen of an answer asked again (a condition taken off), without the model
     if (at === 'GET /v1/ask/names') { spend(owner, 1); return namesOf(S, catalog) }
-    if (at === 'GET /v1/ask/columns') { spend(owner, 1); const s = S; return columnMenu(catalog, i => s.has(i)) }
+    if (at === 'GET /v1/ask/columns') { spend(owner, 1); const s = S; return { ...columnMenu(catalog, i => s.has(i)), adds: addsOf(s) } }
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { spend(owner, A_QUESTION) /* a press on an answer, or the same question again, asks no model and passes none of its limits */; const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries, ...((a as any).above === undefined ? {} : { above: (a as any).above }) /* which answer it went on from, 0 for a new question; and the other reading, pressed: how often the model read it the wrong way (EXEC UD1163) */, ...((a as any).way ? { way: (a as any).way } : {}), ...(a.by.first_ms === undefined ? {} : { first_ms: a.by.first_ms, gap_ms: a.by.gap_ms }), ...((a as any).refused_at?.length ? { refused_at: (a as any).refused_at } : {}) }); const { refused_at: _, ...out } = a as any; if (out.by?.first_ms !== undefined) { const { first_ms: _1, gap_ms: _2, ...by } = out.by; out.by = by } return out }
     // the calculator with one part of an answer changed: no model is asked (measure.ts)

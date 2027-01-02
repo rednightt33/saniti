@@ -89094,7 +89094,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89122,7 +89122,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89150,7 +89150,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89177,7 +89177,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89205,7 +89205,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89232,7 +89232,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89259,7 +89259,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89286,7 +89286,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89313,11 +89313,38 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "7a25eb007"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2077",
+   "finding_id": "M2077",
+   "title": "What brokers paid took up to 14 seconds on the beta and two years of it held everybody up",
+   "errors": [
+    "M2077"
+   ],
+   "finding": "\"Gap to loaders line\" for every stock takes 3.5 to 14 s on the beta the first time; over all days since January 2025 the service answers nobody for two minutes and starts again.",
+   "fix_note": "ERRORS M2077, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and nine questions against the old code with every piece of the disk made to take 1.5 ms.",
+   "recheck_action": "On the beta, without a model (verification/screener/new_screener/payers_live.py): 5, 20, 40 days and all days since January 2025, the first time and again; ask /health while the longest runs; read the memory of the service before, during and after.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2077",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "e3455aa24"
    ],
    "from": "fix"
   },
@@ -89338,7 +89365,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89365,7 +89392,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89373,6 +89400,31 @@
     "4759c7a6f",
     "343d9874b",
     "7a25eb007"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1175-plus",
+   "finding_id": "UD1175",
+   "title": "The \"+\" at the end of the chips, \"Use as\", and the menu of what brokers paid with two days and chosen brokers",
+   "errors": [],
+   "finding": "Check in the AI Screener (wide, phone) and in the chat beside a chart at 260, 315 and 520 px: the \"+\" finds every indicator by any of its words, and stocks, sectors and indices by name; in a list what is added picks the stocks, \"Only show\" makes it a column and back, with the same stocks as the same question in words; in every kind of table it is a column. The Loaders menu: below or up to so much above, types of brokers, brokers by their codes each with whose clients, none chosen, two days in either order, a day outside the data. Changed by you, Reset, loading again, Rewind and Branch hold each of them; no model is asked. What a table does not take is refused in plain words.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (every indicator on every kind of table), the page's suites, the browser tests on two widths and three widths of the panel, pictures against the two of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a81b9f6a4"
    ],
    "from": "feature"
   },

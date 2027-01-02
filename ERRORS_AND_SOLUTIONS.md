@@ -29681,6 +29681,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2077 — What brokers paid took 3.5 to 14 seconds on the beta, and a stretch of two years held everybody up until the service started again; here it had been 0.2 to 1.2 seconds (found 2027-01-02 by the agent in the check right after the deploy of `28814c66d`; on the beta since 07:17 UTC that day, fixed on the branch, not deployed)
+
+- **Symptom:** "Gap to loaders line (Institutions, Top 5)" for every stock, asked of `screener-table-beta` without a model: 5 days 7.3 s, 20 days 13.7 s, 40 days 13.6 s, 2 to 27 November 3.5 s; the same again 0.05 s. All days since January 2025: no answer within 80 s; in that time `/health` and the publication state went unanswered (`terminal_retry`, `state_unavailable`), and at 07:34:51 UTC the service started again.
+- **Root cause (verified: Railway's metrics and the code):** the service waited for its disk. In the minute of those four questions it used 0.05 of a CPU. Its disk is a volume over a network, where each piece that is read costs 1 to 1.5 ms however small it is; a question read a day in eight pieces (where the rows begin, six columns) for each 96 stocks, one after the other, and the close prices in a piece for each stock, all of it three times: for the gap, for the line and for the names. That is 5,000 pieces for 5 days, 12,500 for 40, over 100,000 for two years. And they were read with calls that let nobody else in while they wait. On the agent's machine, with a disk of its own, a piece costs next to nothing, so the measurement before the deploy did not show it.
+- **Not verified:** why the service started again. It wrote no error, and the same question with the old code and the same memory settings ends here after 9 to 12 s with 240 MB, so it was not memory. Suspected: Railway ended a container that answered nothing for two minutes.
+- **General class (KS-39, KS-13):** a figure that reads the disk in many small pieces, measured on another disk than the one it runs on. Any reader of `/data` of screener-table and of the other services with a volume can have it.
+- **Solution (permanent):** the days' file has a new form (`src/deals.ts`, `FORM` 2): the rows of 96 stocks on a day stand together, so they are one piece; 32 pieces are asked for at once and nobody waits for them (`UV_THREADPOOL_SIZE=16` in the Dockerfile); the closes of 64 stocks likewise (`Bars.newest`); the gap, the line and the names are told of one reading (`lines` in `src/paid.ts`). The first round after the deploy writes the file again (15 s).
+- **Measured here, each piece made to take 1.5 ms, 472 days, the service's memory settings:** 5 days 0.3 s, 40 days 0.4 s, all days 1.2 s (institutions) and 2.2 s (every broker); at the most 85 MB more; nobody else waited longer than 0.04 s. The stocks that match are the same as with the old code in all nine questions, and 65,993 rows are those of the published files.
+- **Covers:** every indicator of what brokers paid, any setting, in the AI Screener, its chat and the Screener page's card to come. **Not:** the other readers of a piece for each stock, `Bars.bars` (an indicator of prices with a setting of one's own) and `Bars.closes` (a change between two days); they give others their turn, and are measured on the beta with this fix. The running sums (`flows.ts`) read a whole day of all stocks in one piece and are not concerned.
+- **Tests:** `apps/screener-table/tests/paid.test.ts` counts the pieces of a question. By its author only. To do after the deploy: the same questions on the beta (`verification/screener/new_screener/payers_live.py`).
+- **Lesson:** count how often a service's disk is asked, not only the seconds here; and measure on the beta before the word "measured" is used to the user.
+
 ### M2076 — The tests of the AIs followed trades on a month of 5-minute candles, EDGE's count on a year (found 2027-01-02 in the handovers of claude-2 and claude-8 after the repair of M2068; fixed in `e526d7743`, on dev since 2027-01-02 07:32 UTC)
 
 - **Symptom:** the 5-minute file of a test began on 6 December where no day was named; claude-2 asked from 2019 on and was refused (737,042 candles, 105,408 at most). claude-8 asked for the 5 minutes of LIT, GRAM and DATA up to 15 June 2026, of which there are none, and was told of a failure, four times each. claude-2 saw the same rule pass in one list and fail in `count_entry`.
@@ -30076,7 +30088,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Risk:** the days are fewer than before the first 20 candles of the data, for what came before them is not known. The engine and the page go together: an older page would read two events as of one day, so the page goes first.
 - **Test:** `tests/one-after.test.ts`: the user's two questions, each way the model may leave the order out, held against both conditions read by themselves and joined by hand; twelve questions in a row; the calculator, the test of the past, a coin; 200 random pairs candle by candle. It found one defect of its own making: "di atas SMA 9" and "di atas SMA 12" were taken for one condition.
 
-### M2036 — "ada patter apa saja" after a list of two stocks became a filter, and one of them was gone (found 2027-01-01 by the user, with three pictures; fixed on the branch, EXEC UD1173)
+### M2036 — "ada patter apa saja" after a list of two stocks became a filter, and one of them was gone (found 2027-01-01 by the user, with three pictures; fixed, on the beta since `28814c66d` (2027-01-02 07:17 UTC), EXEC UD1173)
 
 - **Symptom:** PWON and MDIY stand in a list; "ada patter apa saja" is answered with the filter "Any bullish pattern": MDIY is dropped, and bearish patterns are not looked for. 11.6 s and 3,382 tokens for it.
 - **Root cause (verified in the code):** a column of a list, a figure beside another and a column of the one table took numbers alone (`Screener.ask` `cols` and `like.of`, `figures.ts` "is a line and has no number of its own", `readFigures`), and the instructions said so. 80 of the 219 indicators have none: 34 chart patterns, 35 candlestick patterns and other signals, 11 lines. The one place left for them was a condition, which takes stocks away. That the model thought so long for want of a place is suspected, not verified: to be seen by asking again on the beta.
@@ -30087,7 +30099,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/word-cells.test.ts` (every such filter as a column, held against the same asked as a condition, stock by stock), `tests/figures.test.ts`, `tests/columns.test.ts`, `apps/edge-bff/ai_screener/tests/cols.test.ts`. By its author only.
 - **Lesson:** when an answer is known and refused, or turns into another question, look for the place that will not hold it before the model is blamed.
 
-### M2038 — The Screener page never showed a column of an indicator: what a person chose under Columns was left out on the way to the engine (found 2027-01-01 by the agent, looking at columns of words in a browser; on the beta since the columns of 2026-12-29, fixed on the branch in `eb80a458f`, `111884b50`)
+### M2038 — The Screener page never showed a column of an indicator: what a person chose under Columns was left out on the way to the engine (found 2027-01-01 by the agent, looking at columns of words in a browser; on the beta since the columns of 2026-12-29, fixed in `eb80a458f`, `111884b50`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** an indicator chosen under "Columns" on the page Market Screener (RSI, a chart pattern) counts in the button's number and stands nowhere in the table. Nothing is said. The columns a row has of its own (5 days, 30 days, Volume, Market cap) are not touched, and the AI Screener's own table has all of its columns.
 - **Root cause (verified):** `wire` in `apps/edge-bff/screener2/src/live.ts` named the parts of a screen that go to the engine (`shape`, `logic`, `need`, `uni`, `conds`). `cols` came on 29 December and was not added there; the file's last change is of 28 December. The request without `cols` was read in the browser; the engine, edge-bff and its check of the account's rights took them all along. The mockup's data and the unit tests call the page without `wire`, so neither saw it.
@@ -30099,7 +30111,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/screener2/tests/live.test.ts` "leaves the page's own marks out": every key of a screen is in the request. In a browser on the figures of 23 December: six columns, sorted both ways, at 1760 and 390 px. By its author only.
 - **Lesson:** a feature is looked at once through the real sender; a stand-in that is called in its place hides what the sender leaves out.
 
-### M2043 — "Dihitung sampai 27 Nov, hari terakhir data broker", with broker data to 23 December (found 2027-01-02 by the agent while asking the user's own loaders question; on the beta since ERRORS M1678, fixed on the branch in `7a25eb007`)
+### M2043 — "Dihitung sampai 27 Nov, hari terakhir data broker", with broker data to 23 December (found 2027-01-02 by the agent while asking the user's own loaders question; on the beta since ERRORS M1678, fixed in `7a25eb007`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** a question "dari 2 sampai 28 November" says that the broker data ends on 27 November. 28 November 2026 is a Saturday; the data goes on for a month.
 - **Root cause (verified):** the sentence was written wherever the last day worked out is before the one asked for, and it knew one reason for that: the end of the data. The other, a day on which the exchange was closed, was not looked at (`trimmed` in `apps/screener-table/src/chat.ts`).
@@ -30109,7 +30121,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/by-broker.test.ts`. By its author only.
 - **Lesson:** before a reason is told, ask which others lead to the same sight.
 
-### M2042 — The condition said "Top 3", and the line and the names of the brokers beside it were still those of the top 6 (found 2027-01-02 by the agent on the page while building EXEC UD1174; never deployed, fixed on the branch in `7a25eb007`)
+### M2042 — The condition said "Top 3", and the line and the names of the brokers beside it were still those of the top 6 (found 2027-01-02 by the agent on the page while building EXEC UD1174; fixed in `7a25eb007` before it was deployed)
 
 - **Symptom:** "Gap to loaders line (..., Top 6, ...)" changed to 3 by its menu: the stocks are right, the columns "Loaders line" and "Loaders" beside them are of six brokers. The same two stood as chips of their own, each with all the settings again, over three lines.
 - **Root cause (verified):** the program puts these two columns beside the condition with its settings (`besideLine`), as columns like any other; a change by hand was made in the one part that was pressed.
@@ -30118,7 +30130,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/parts.test.ts`, `apps/edge-bff/ai_screener/tests/view.test.ts`. By its author only.
 - **Lesson:** a menu is tried on an answer with everything the program adds to it, not on the condition alone.
 
-### M2041 — A table whose stocks were taken off counted stocks that no longer trade (found 2027-01-02 by the agent while building EXEC UD1174; fixed on the branch in `49aaada39`)
+### M2041 — A table whose stocks were taken off counted stocks that no longer trade (found 2027-01-02 by the agent while building EXEC UD1174; fixed in `49aaada39`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** "sektor yg paling banyak dibeli asing" over three named stocks; with the chip of the stocks taken off the table was of the whole market with the stocks that had stopped trading in it, and no "Left out: ..." under it. Asked in words without stocks, the same table leaves them out and names them.
 - **Root cause (verified):** whether such stocks are left out is a mark on the request (`aside`), set while the words are read and only where the question names no stock: a stock asked for by name is answered whatever it is. Taking the names off by hand changed the names and not the mark.
@@ -30128,7 +30140,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/parts.test.ts`. By its author only.
 - **Lesson:** what is derived from a part of a request is derived again when that part changes, never carried along.
 
-### M2040 — What a person changed by hand in an answer was gone after the page was loaded again, and in Rewind and Branch (found 2027-01-02 by the agent while building EXEC UD1174, gap 6 of its plan; on the beta since the conditions could be taken off, fixed on the branch in `b7f4eebbc`)
+### M2040 — What a person changed by hand in an answer was gone after the page was loaded again, and in Rewind and Branch (found 2027-01-02 by the agent while building EXEC UD1174, gap 6 of its plan; on the beta since the conditions could be taken off, fixed in `b7f4eebbc`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** a condition taken off an answer, the conversation opened again from the history: the condition is back, and a question that goes on from it goes on from the old list.
 - **Root cause (verified):** the history is written when a question is answered (`ai_screener_history.py`); a change by hand asked the engine and redrew the page, and told the history nothing. The next question took the changed version along from the page, so as long as the page stood nobody saw it.
@@ -30138,7 +30150,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/tests/test_ai_screener.py` (on a real Postgres), and the browser test of the chips. By its author only.
 - **Lesson:** for each thing a person can change, ask where it is read from after a reload, before it is called done.
 
-### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; on the live site and the beta since the new Screener began, fixed on the branch in `4759c7a6f`)
+### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; on the live site and the beta since the new Screener began, fixed in `4759c7a6f`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** PRDA, 1 for 5 on 18 December 2026, close 540: "Gap to buy price, recent days" −64%, "Gap to buy price since a day" −66%, "Gap to cost of shares held" −78%. With its lots in the shares of now the loaders' line is 594, and the price 9% under it. The row says "Broker lots before … are on another basis", and the figure stands beside it all the same.
 - **Root cause (verified):** the nightly calculation (`apps/screener-table/src/calc-thread.ts`) gives the broker rows to the formulas as they were loaded. A lot of before a split is not a lot of after it, and the published prices are all on the new one. The publisher measures where a stock's lots change (`broker_basis`), and the Terminal (M1402), the Backtest (M450), a stock's own file (M1814) and the three indicators of UD1105 (M1964) read it; this thread did not. Looked at in the table of 23 December and in the day files of 10 to 23 December.
@@ -30148,7 +30160,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/paid.test.ts` "lots of before a split stand in the shares of now": by hand from the rows, decided and undecided, in the table and worked out when asked. By its author only.
 - **Lesson:** a correction of the data is put where the rows are handed out, once. Four readers had it each for itself, and the fifth was forgotten.
 
-### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1174)
+### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed, on the beta since `28814c66d` (2027-01-02 07:17 UTC), EXEC UD1174)
 
 - **Symptom:** the table by sector has one row, Financials with 6 stocks, under the chip "Only YULE, RELI, AMOR, TRIM, PANS, PADI"; the link beside the chips gives the same answer.
 - **Root cause (verified):** the engine's log has `above` 0 for that answer, so the model said that the question stands alone. Under `above` 0 the program puts no stock of an answer above into a form (run with a form that names none, and one that names the six: only the second has them), so the model itself copied the six, against its own `above` and against its rule ("no condition, stock or length of an answer above"). Two parts of one form that deny each other were let through. Beside it `ofThose` made the five it is told of into all six, also under `above` 0. The link: `otherOf` looked at conditions and topics alone, so an answer that only narrows the stocks was no answer to take along or to leave out.

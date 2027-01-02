@@ -2,6 +2,7 @@
 import '../../shared/focus-modality.ts';
 import '../../shared/table-rove.ts';
 import './styles/ai_screener.css';
+import '../../shared/broker-picker.css';   // the shared broker picker's look (add.ts)
 import { Said, api } from './api.ts';
 import { start } from './page.ts';
 import { loadBeside, loadPhone } from './cards-load.ts';

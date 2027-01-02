@@ -7,6 +7,7 @@
    Made again whole when the price file is another one (a new day, a split): two seconds. A file of its own beside the table, as the broker sums are: when it cannot be made the Screener answers as before. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { periodsIn, type Range } from './flows.ts';
 import { RESTART_GAP, RESTART_HORIZON } from '../../edge-bff/screener/src/core/restart.ts';
@@ -16,7 +17,7 @@ interface Kept { form: number; sha256: string; file: string; days: string[]; sto
 /** the price file of a publication: a column each, the stocks one after the other */
 export interface PriceDoc { t: string[]; d: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[]; tickers: { t: string; rows: number }[] }
 const readKept = (dir: string): Kept | null => { try { const x = JSON.parse(fs.readFileSync(path.join(dir, 'bars.json'), 'utf8')) as Kept; return x.form === FORM && fs.statSync(path.join(dir, x.file)).size === x.stocks.length * FIELDS.length * x.days.length * 8 ? x : null } catch { return null } };
-const bytes = (a: Float64Array) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+const readAt = promisify(fs.read) as (fd: number, into: Uint8Array, at: number, size: number, from: number) => Promise<{ bytesRead: number }>, bytes = (a: Float64Array) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
 
 /** Brings the kept bars to the price file that is published; null when they are of it already */
 export async function updateBars(dir: string, sha256: string, read: () => Promise<PriceDoc>): Promise<{ days: number; stocks: number; from: string; to: string; mb: number } | null> {
@@ -50,6 +51,8 @@ export class Bars {
   /** one stock's column over all days */
   column(t: string, f: Field): Float64Array { const D = this.k.days.length, out = new Float64Array(D), s = this.place.get(t); if (s === undefined) return out.fill(NaN); this.read(bytes(out), (s * FIELDS.length + HEAD[f]) * D * 8); return out }
   private read(b: Uint8Array, at: number): void { let n = 0; while (n < b.length) { const k = fs.readSync(this.fd, b, n, b.length - n, at + n); if (!k) throw new Error('the kept prices end early'); n += k } }
+  /** the same without anybody waiting for it: every piece costs a millisecond or more on the service's disk, however small it is (ERRORS M2077), so one of each stock is asked for together */
+  private async later(b: Uint8Array, at: number): Promise<void> { let n = 0; while (n < b.length) { const { bytesRead } = await readAt(this.fd, b, n, b.length - n, at + n); if (!bytesRead) throw new Error('the kept prices end early'); n += bytesRead } }
   /** a stock's bars up to a day of the market (all without one). `fresh`: as the figures of the table read them, from its first day after a long suspension while that is not a year ago (restart.ts; ERRORS M1625: the weekly, monthly
       and past figures counted over it) */
   bars(t: string, to = this.k.days.length - 1, fresh = false): TickerBars {
@@ -58,9 +61,9 @@ export class Bars {
     return { ticker: t, dates: T, bars: { T, O: col('o'), H: col('h'), L: col('l'), C: col('c'), V: col('v') } } as unknown as TickerBars;
   }
   /** the newest candles of a stock up to a market day, their days and closes alone: at least `least` of them where it has as many, or all since market day `from`; those its figures count (`bars` with `fresh`). A figure of some days for every stock reads 1 MB so, and 70 MB by `bars` */
-  newest(t: string, to: number, least: number, from = Math.max(0, to + 1 - Math.ceil(least * 1.3) - 5)): { T: string[]; C: number[] } {
+  async newest(t: string, to: number, least: number, from = Math.max(0, to + 1 - Math.ceil(least * 1.3) - 5)): Promise<{ T: string[]; C: number[] }> {
     const D = this.k.days, s = this.place.get(t); if (s === undefined || to < 0) return { T: [], C: [] };
-    for (;; from = Math.max(0, to + 1 - 3 * (to + 1 - from))) { const c = new Float64Array(to + 1 - from); this.read(bytes(c), ((s * FIELDS.length + HEAD.c) * D.length + from) * 8); const at: number[] = []; for (let k = 0; k < c.length; k++) if (Number.isFinite(c[k])) at.push(k); const n = at.length; since(at); if (from && n < least && at.length === n) continue; return { T: at.map(k => D[from + k]), C: at.map(k => c[k]) } }
+    for (;; from = Math.max(0, to + 1 - 3 * (to + 1 - from))) { const c = new Float64Array(to + 1 - from); await this.later(bytes(c), ((s * FIELDS.length + HEAD.c) * D.length + from) * 8); const at: number[] = []; for (let k = 0; k < c.length; k++) if (Number.isFinite(c[k])) at.push(k); const n = at.length; since(at); if (from && n < least && at.length === n) continue; return { T: at.map(k => D[from + k]), C: at.map(k => c[k]) } }
   }
   /** how many bars a stock has before the first one its figures count (`fresh`): its age is all of them, for one back from a suspension is no new listing (ERRORS M1625) */
   older(t: string): number { const c = this.column(t, 'c'); let after = 0, last = -1; for (let k = c.length - 1; k >= 0; k--) { if (!Number.isFinite(c[k])) continue; if (last >= 0 && last - k - 1 > RESTART_GAP && after < RESTART_HORIZON) { let n = 0; for (let j = 0; j <= k; j++) n += +Number.isFinite(c[j]); return n } after++; last = k } return 0 }
