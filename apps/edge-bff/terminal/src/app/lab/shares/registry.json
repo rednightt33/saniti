@@ -1315,5 +1315,37 @@
     "hint": "The days before each day it is measured over"
    }
   ]
+ },
+ {
+  "family": "Other",
+  "place": "pane",
+  "unit": "%",
+  "needs_frequency": false,
+  "id": "FL906",
+  "of": "FL34",
+  "name": "Money Flow State",
+  "tip": "Di mana money flow sebuah saham sekarang: net beli broker institusi dikurangi broker ritel dalam persen nilai transaksi, dibandingkan dengan batas normal saham itu sendiri (rata-rata 120 hari sebelumnya, satu simpangan baku ke atas dan ke bawah). Strong: di luar batas. Fades atau eases: sudah kembali ke dalam batas. Normal: belum pernah di luar batas sejak berganti arah. Di Terminal angkanya ada di Institutional vs Retail Net.",
+  "params": [
+   {
+    "key": "window",
+    "label": "Rolling window (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 20,
+    "min": 1,
+    "max": 60,
+    "hint": "The days added up"
+   },
+   {
+    "key": "usual_len",
+    "label": "Normal range over (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 120,
+    "min": 10,
+    "max": 250,
+    "hint": "The days before each day it is measured over"
+   }
+  ]
  }
 ]

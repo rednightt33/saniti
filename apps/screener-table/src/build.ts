@@ -10,7 +10,7 @@ import { evaluationBar } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { REGISTRY_VERSION } from '../../edge-bff/backtest/src/core/registry.ts';
 import { SCREENER_REGISTRY_VERSION } from '../../edge-bff/screener/src/core/registry.ts';
 import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
-import { log } from '../../screener-worker/src/log.ts';
+import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { buildSnapshot, flowContextOf, materialize, tradeDaysOf, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
 import { bare, codeOf, loadedBy, meaning } from './engine.ts';
 import { REPO_ROOT } from '../../screener-worker/src/version.ts';
@@ -24,6 +24,8 @@ import { lotSteps, openActions, settled } from './page-pnl.ts';
 import { DAY_ONLY, PAGES, pageBeside, pageInds, pageSeries } from './pages.ts';
 import { pastSeries } from './past.ts';
 import { withPast } from './with-past.ts';
+import { brokerDaysOf } from './flows.ts';
+import { olderDays } from './older.ts';
 import type { Docs, RadarDocs } from './publication.ts';
 import { LINE_DAYS, lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { FORMAT, GROUPS, TableWriter, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
@@ -77,7 +79,9 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
     const w = new Worker(url, { workerData: { desc, stocks, next, dir: o.dir, ...more }, ...(o.thread ? { execArgv: o.thread.execArgv } : {}) }); let ended = false;
     w.on('message', (m: any) => { if (m.type === 'end') { ended = true; rss = Math.max(rss, m.rss) } else for (const d of m.done as StockDone[]) done.set(`${d.group} ${d.ticker}`, d) }); w.on('error', e => { Atomics.store(next, 0, stocks.length); no(e) }); w.on('exit', c => ended ? ok() : no(new Error(`a calculation thread ended early (code ${c})`)));
   })));
-  const steps = lotSteps(docs.pages as never), waits = undecided(desc.flowBasis, settled(docs.pages as never), openActions(docs.pages as never)); await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames, steps }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine(), steps }); groups.push('own');
+  // the days before the broker rows, for what reads groups of brokers further back (older.ts)
+  const first = desc.data.broker_window?.first, earlier = first ? brokerDaysOf(state as never).filter(d => d.date < first) : [], older = earlier.length ? await olderDays(path.join(o.dir, 'flows'), earlier, ref.brokerClasses ?? {}, tickers).catch(e => { log('error', 'OLDER_DAYS_FAILED', errorFields(e, true)); return null }) ?? undefined : null; if (older === undefined) log('warn', 'older_days_not_here', { days: earlier.length }); lap('older');
+  const steps = lotSteps(docs.pages as never), waits = undecided(desc.flowBasis, settled(docs.pages as never), openActions(docs.pages as never)); await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames, steps }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine(), steps, older }); groups.push('own');
   const all = [...done.values()], sum = (f: (d: StockDone) => number) => all.reduce((a, d) => a + f(d), 0), per = Object.fromEntries(groups.map(g => { const x = all.filter(d => d.group === g), n = x.filter(d => !d.reused); return [g, { computed: n.length, kept: x.length - n.length, ms_a_stock: n.length ? Math.round(n.reduce((a, d) => a + d.ms, 0) / n.length) : 0 }] })); lap('calculate');
 
   // a file that could not be had is not held: the next round asks for it again

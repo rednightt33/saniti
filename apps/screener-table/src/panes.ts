@@ -11,7 +11,7 @@ import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { num } from '../../edge-bff/shared/fmt.ts';
 import { rupiah, spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
 import { oneBroker, onFrame, reader, type Bound, type SeriesDef } from './calc.ts';
-import { bindAll, ownNeed, ownRef } from '../../edge-bff/shared/own-bar.ts';
+import { bindAll, ownReach, ownRef } from '../../edge-bff/shared/own-bar.ts';
 import { listed } from './own.ts';
 import { CANDLES, chartOf, levelsOf, oneOf, type Level } from './facts.ts';
 import { exactly } from './exact.ts';
@@ -64,7 +64,7 @@ export function boundOn(S: Screener, def: SeriesDef, tf: string, x: Traded | nul
   return bindAll(on, { capBudgetMs: 1e9, withinMax: 130, index: tf in LONG ? longer(idx, LONG[tf].every) : idx, brokerClasses: S.classes(), ...(d ? { flow: { sessions: d.length, first: d[0], last: d.at(-1), complete: true, classification: true, tradeFlow: !!trade, ...(trade ? { trade: { sessions: trade.dates.length, first: trade.dates[0], last: trade.dates.at(-1) } } : {}) } } : {}) } as any).bound[0] ?? null;
 }
 /** the days a broker figure looks back over: before so many of them there is no whole figure */
-export const depth = (def: SeriesDef): number => { const own = ownRef(def); if (own) return ownNeed(own); let n = 0; walk(def.kind === 'line' ? [def.lhs, def.rhs] : { kind: '', ...def.ref }, x => Object.values(x.params ?? {}).forEach(v => { if (typeof v === 'number' && Number.isInteger(v) && v > n && v <= 250) n = v })); return n };
+export const depth = (def: SeriesDef): number => { const own = ownRef(def); if (own) return ownReach(own); let n = 0; walk(def.kind === 'line' ? [def.lhs, def.rhs] : { kind: '', ...def.ref }, x => Object.values(x.params ?? {}).forEach(v => { if (typeof v === 'number' && Number.isInteger(v) && v > n && v <= 250) n = v })); return n };
 
 /** what it takes to draw them: the stock's candles of their timeframe, and its broker files where one of them is read from those */
 export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: string, back = DAYS_BACK): Promise<{ bars: TickerBars; traded: Traded | null }> {

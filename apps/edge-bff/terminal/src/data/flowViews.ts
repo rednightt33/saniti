@@ -10,11 +10,11 @@ export type FlowView = 'imb' | 'share' | 'value' | 'net';
 export const viewOf = (show: unknown): FlowView => { const s = String(show ?? '').toLowerCase(); return s.startsWith('imb') ? 'imb' : s.startsWith('net') ? 'net' : s.startsWith('value') ? 'value' : 'share' };
 
 /** the candles the money is told against, and how many of them there must be at least */
-export const MONEY = { money_pct:80, money_len:100 }, FEWEST = 10;
+export const MONEY = { money_pct:80, money_len:100 }, FEWEST_MONEY = 10;
 /** how large the money of each candle is among the last `len` ones, itself counted in: 2 large (above `pct` % of them), 1 about usual (above half of them), 0 small. Null without a figure or with too few of them */
 export function moneySize(total: Col, pct: number, len: number): Col {
-  const n = Math.max(FEWEST, Math.floor(len) || MONEY.money_len), q = Math.min(100, Math.max(50, +pct || MONEY.money_pct)), win: number[] = [];
-  return total.map(x => { if (x === null) return null; win.push(x); if (win.length > n) win.shift(); if (win.length < FEWEST) return null;
+  const n = Math.max(FEWEST_MONEY, Math.floor(len) || MONEY.money_len), q = Math.min(100, Math.max(50, +pct || MONEY.money_pct)), win: number[] = [];
+  return total.map(x => { if (x === null) return null; win.push(x); if (win.length > n) win.shift(); if (win.length < FEWEST_MONEY) return null;
     let under = 0; for (const y of win) under += y < x ? 1 : y === x ? .5 : 0; const at = 100 * under / win.length; return at >= q ? 2 : at >= 50 ? 1 : 0 });      // as many as it counts half: money that never changes is usual, not large
 }
 /** a bar of Imbalance by its palette: 0 to 2 buyers ahead with small, usual, large money; 3 to 5 sellers. Money that cannot be told yet reads as usual */

@@ -18,13 +18,15 @@ import { KeptFile } from './kept-file.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+import { brokerDayDate, type BrokerDay } from '../../screener-worker/src/broker.ts';
 import { ALL, BOARDS_KEPT, MARKETS, SIDES, buyOf, rowOf, sideOf, type Board, type Market } from './sums.ts';
 import { Wait, canWait, together } from './wait.ts';
 
 /** 3: each market apart, and what foreigners and the others bought in it (UD1052 step 3); 2: a class of brokers by whose clients (UD988). A file of another form is made again, whole */
 const FORM = 3;
 export interface DayRef { date: string; sha256: string }
+/** every published broker day with its fingerprint, the earliest first */
+export const brokerDaysOf = (st: { xsection?: Record<string, { sha256: string }> | null }): DayRef[] => Object.entries(st.xsection ?? {}).flatMap(([n, x]) => { const d = brokerDayDate(n); return d ? [{ date: d, sha256: x.sha256 }] : [] }).sort((a, b) => a.date < b.date ? -1 : 1);
 interface Kept { form: number; file: string; room: { rows: number; stocks: number }; classes: string; rows: string[]; stocks: string[]; days: (DayRef & { slot: number })[] }
 export interface Updated { days: number; from: string | null; to: string | null; /** the first day that was written, and how many */ since: string | null; written: number; whole: boolean; mb: number }
 
@@ -32,6 +34,8 @@ const readKept = (dir: string): Kept | null => { try { const x = JSON.parse(fs.r
 const roomFor = (n: number): number => Math.ceil(n * 1.15 / 32) * 32, print = (classes: Record<string, string>): string => crypto.createHash('sha256').update(JSON.stringify(Object.entries(classes).sort())).digest('hex').slice(0, 16);
 /** the memory of an array handed on in another size; to nothing gives it back now, not whenever the next cleaning comes: some 30 MB a figure stood there else (2026-12-30) */
 const moved = (x: ArrayBufferView, bytes: number): ArrayBuffer => (x.buffer as ArrayBuffer & { transfer(n: number): ArrayBuffer }).transfer(bytes);
+/** whether the kept sums hold exactly these days at their beginning, as they are published now and by these classes of brokers */
+export function holdsDays(dir: string, days: readonly DayRef[], classes: Record<string, string>): boolean { const k = readKept(dir); return !!k && k.classes === print(classes) && days.every((d, j) => k.days[j]?.date === d.date && k.days[j].sha256 === d.sha256) }
 const asBytes = (x: Float64Array) => new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
 function readAll(fd: number, into: Float64Array, at: number): void { const b = asBytes(into); let n = 0; while (n < b.length) { const k = fs.readSync(fd, b, n, b.length - n, at + n); if (!k) throw new Error('the broker sums end early'); n += k } }
 
@@ -167,6 +171,10 @@ export class Flows {
     const D = this.k.days, S = this.k.stocks.length, v = new Float64Array(D.length * S).fill(NaN);
     for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0);
     for (const [s, on] of own ?? []) { const run: number[] = [0]; for (let d = 0; d < D.length; d++) { v[d * S + s] = NaN; if (!on[d]) continue; run.push(run.at(-1)! + cum[d * S + s] - (d ? cum[(d - 1) * S + s] : 0)); if (run.length > n) v[d * S + s] = run.at(-1)! - run[run.length - 1 - n] } } const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
+  }
+  /** what each list of rows holds on each of the first `n` days by itself, for every stock: `use` is given a day, the list's place and the rupiah by stock. In order, for a round of its own process (older.ts) */
+  async byDay(lists: readonly (readonly string[])[], n: number, use: (day: number, list: number, v: Float64Array) => void): Promise<void> {
+    const S = this.k.stocks.length, of = lists.map(rows => this.of(rows)); let was = lists.map(() => new Float64Array(S)); for (let d = 0; d < n; d++) { const now = lists.map(() => new Float64Array(S)); await this.rowsOf(of.flat(), [d], (_, row) => of.forEach((ks, q) => { for (const k of ks) { const x = row(k); for (let s = 0; s < S; s++) now[q][s] += x[s] } })); now.forEach((x, q) => use(d, q, x.map((y, s) => y - was[q][s]))); was = now }
   }
   /** how many broker days there are, whether there is such a row, and the brokers by name with rows of their own */
   get sessions(): number { return this.k.days.length }

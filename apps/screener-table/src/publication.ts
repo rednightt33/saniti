@@ -10,7 +10,7 @@ import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { indicatorTimeframes } from '../../edge-bff/backtest/src/core/registry.ts';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi as PageApi } from '../../broker-pnl-worker/src/api.ts';
-import { brokerDayDate, decodeBrokerDay, type BrokerDay } from '../../screener-worker/src/broker.ts';
+import { decodeBrokerDay, type BrokerDay } from '../../screener-worker/src/broker.ts';
 import { buildFrame, type FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { TerminalApi } from '../../screener-worker/src/refresh.ts';
@@ -21,7 +21,7 @@ import { PAST_DAYS } from './past.ts';
 import type { SeriesDef } from './calc.ts';
 import type { Config } from './config.ts';
 import type { PriceDoc } from './prices.ts';
-import type { DayRef } from './flows.ts';
+import { brokerDaysOf, type DayRef } from './flows.ts';
 import type { Page } from './page.ts';
 import { PAGES, pageInds, type PageDocs } from './pages.ts';
 
@@ -47,7 +47,7 @@ export class Publication {
       this service's (2026-12-27, ERRORS M1716). So they are asked for again (server.ts AGAIN), and the round says "the same" while nothing changed */
   readonly refused: string[] = [];
   /** every broker day the publication names, the oldest first: far more than a table reads (flows.ts) */
-  brokerDays(st: PublicationState): DayRef[] { return Object.entries(st.xsection ?? {}).flatMap(([n, x]) => { const d = brokerDayDate(n); return d ? [{ date: d, sha256: x.sha256 }] : [] }).sort((a, b) => a.date < b.date ? -1 : 1) }
+  brokerDays(st: PublicationState): DayRef[] { return brokerDaysOf(st) }
   /** a broker's class by its code, as `read` found it */
   classes: Record<string, string> = {};
   /** some of those days, one after the other: a few links at a time, for they live for minutes */
