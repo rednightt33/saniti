@@ -2962,7 +2962,30 @@ def test_the_page_is_told_what_the_very_way_a_trade_went_in_made_before(stand):
     # one from before entries were counted says that nothing is known of it
     stand.sql('UPDATE ai_trader.decision SET point_id = NULL WHERE trader = %s', stand.trader)
     with stand.page() as page:
-        assert page(f'/v1/entry?trader={stand.trader}&trade={k}')[1] == {'how': None}
+        assert page(f'/v1/entry?trader={stand.trader}&trade={k}')[1] == {'how': None, 'lessons': []}
+
+
+def test_the_page_is_told_what_an_ai_learned_of_a_trade_that_ended(stand):
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.taken()
+    k = stand.trade['trade_id']
+    with stand.page() as page:
+        now, read = (lambda: page('/v1/state')[1]['traders'][0]), (lambda: page(f'/v1/entry?trader={stand.trader}&trade={k}')[1]['lessons'])
+        assert 'learned' not in now()['open'][0] and read() == []
+    stand.step()
+    stand.step(99, 99, 94, 94)
+    with stand.page() as page:
+        assert [(x['trade_id'], x['learned']) for x in now()['closed']] == [(k, None)], 'it ended, and nothing is written of it yet'
+        write = lambda who, cause, text: stand.sql("INSERT INTO ai_trader.note (trader, kind, text, trade_id, cause) VALUES (%s, 'lesson', %s, %s, %s)", who, text, k, cause)  # noqa: E731
+        write(stand.trader, 'direction', 'Arahnya salah, kata yang pertama.')
+        # another AI may write of it as well: it is not what its own AI learned
+        write('claude-99', 'luck', 'Kata AI yang lain.')
+        first = now()['closed'][0]['learned']
+        write(stand.trader, 'market', 'Dilihat lagi: seluruh pasar yang bergerak.')
+        x = now()['closed'][0]['learned']
+        assert first['cause'] == 'direction' and x['cause'] == 'market' and x['at'] >= first['at'] > 0
+        assert [(q['cause'], q['text']) for q in read()] == [('direction', 'Arahnya salah, kata yang pertama.'), ('market', 'Dilihat lagi: seluruh pasar yang bergerak.')] and read()[1]['at'] == x['at']
+        assert 'text' not in x, 'the list does not carry the words'
 
 
 def test_a_trade_edge_opened_shows_the_count_of_its_rule(stand):
