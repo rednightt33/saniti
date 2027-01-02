@@ -89185,6 +89185,33 @@
     "111884b50"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M2039",
+   "finding_id": "M2039",
+   "title": "A split stock stood 64% under what its brokers paid in the Screener",
+   "errors": [
+    "M2039"
+   ],
+   "finding": "PRDA (1 for 5 on 18 December 2026) reads −64% against its buyers' average price in the new Screener and the AI Screener: lots of before and after the split are added together.",
+   "fix_note": "ERRORS M2039, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and PRDA on the figures of 23 December.",
+   "recheck_action": "For three stocks with a split, a bonus share or a rights issue within 120 days: hold \"Gap to buy price\", \"Cost of shares still held\" and \"Average trade size\" of the Screener against the Terminal's chart and the raw rows. One whose action is not decided yet must have no price paid, and be named under the list.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2039",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "4759c7a6f"
+   ],
+   "from": "fix"
   }
  ]
 }

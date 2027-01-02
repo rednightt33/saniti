@@ -1800,6 +1800,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
 | M2036 | "Which patterns are there" of two stocks answered as a filter: a column took numbers alone, and one stock was gone | KS-44 |
 | M2037 | A new question answered over the stocks of the list above it: two parts of one form denied each other, and nobody held them together | KS-44 |
+| M2039 | A split stock 64% under what its brokers paid: lots of before and after the split added together, in the one reader that did not ask for their basis | KS-19, KS-24 |
 | M2038 | The columns a person chose on the Screener page never came: the sender named the parts it passes on, and a part added later was not among them | KS-44 |
 | M2051 | The page said "Signal already given" before any signal | KS-21 |
 | M2052 | The marks of "in the last 7 candles" stood on a candle on which the condition did not hold | KS-16 |
