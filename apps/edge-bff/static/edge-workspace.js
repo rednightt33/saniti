@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=0f07acc6ebddfb0e51a14dd3cadbcb8d72f896698865d76698351d8a04929263 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/visitor.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=8f7ac3c1d2fb52dd4e0c6d4344a56f8241ce6e503bfcf0fcf0f5132ab6bed3d5 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -181,11 +181,16 @@ var EdgeWorkspace = (() => {
     return Array.from({ length: n }, (_, i) => Object.fromEntries(cols.map((c) => [c, doc[c][i]])));
   }
 
+  // shared/visitor.ts
+  var visitor = () => globalThis.EdgeVisitor;
+
   // shared/issuer-logos.ts
   var LOGO_KEY = "edge.watchlist.logos";
   var LOGO_HOURS = 12;
   var enc = encodeURIComponent;
   async function readIssuerLogos(reference) {
+    const seen2 = visitor();
+    if (seen2) return seen2.logos;
     try {
       const c = JSON.parse(localStorage.getItem(LOGO_KEY) || "null");
       if (c && typeof c.at === "number" && Date.now() - c.at < LOGO_HOURS * 36e5 && c.map && typeof c.map === "object") return c.map;
@@ -202,7 +207,7 @@ var EdgeWorkspace = (() => {
     }
     return map;
   }
-  var issuerLogoSrc = (ticker, version) => `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
+  var issuerLogoSrc = (ticker, version) => visitor()?.logo(ticker) ?? `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
   function cachedIssuerLogos() {
     try {
       const c = JSON.parse(localStorage.getItem(LOGO_KEY) || "null");

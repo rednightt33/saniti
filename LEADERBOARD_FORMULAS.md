@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=110e5e2ce1e05b49bf53cfeff04a5d39, src/leaderboard.ts=f17b91fca29a995c4e9d0f8eea09aea7, page/model.ts=ae3c3fef4f75f87444be3ea937bd6152, page/ctx.ts=dd657984c15130cc487022556ef09c07, page/panels.ts=913d23b5683d645fb841ae9399e87f85, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
+<!-- explained-for: leaderboard.py=110e5e2ce1e05b49bf53cfeff04a5d39, src/leaderboard.ts=f17b91fca29a995c4e9d0f8eea09aea7, page/model.ts=ae3c3fef4f75f87444be3ea937bd6152, page/ctx.ts=dd657984c15130cc487022556ef09c07, page/panels.ts=913d23b5683d645fb841ae9399e87f85, page/cards.ts=40a9880e2891ddaaa3fb1af63e66babc -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -431,6 +431,8 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
 | jawaban grup worker (dengan seri harian) | 0,6-2,6 MB | 0,7 MB untuk 3 broker | diukur di beta 7 Des 2026 (log worker); worker mengompresnya sekali (gzip tingkat 4) dan edge-bff meneruskan bytenya apa adanya |
 | jawaban Custom worker | 0,13-0,14 MB | | diukur di beta 7 Des 2026 (1 sampai 20 tanggal) |
 
+**Tidak login dan Free (EXEC-VISITOR-LIVE, 2027-01-02):** semua angka di halaman ini dihitung dengan cara yang sama. Bedanya hanya penanda: di panel yang nama sahamnya tertutup, titik saham yang dipilih tidak ditandai (`page/cards.ts` menanyakannya ke `shared/visitor.ts`).
+
 ## 7. Yang tidak ada di data EDGE
 
 - Crossing satu per satu (pembeli dan penjual tiap transaksi): hanya per saham-hari-papan (bagian 3).
@@ -498,6 +500,6 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `page/model.ts` | `ae3c3fef4f75f87444be3ea937bd6152` |
 | `page/ctx.ts` | `dd657984c15130cc487022556ef09c07` |
 | `page/panels.ts` | `913d23b5683d645fb841ae9399e87f85` |
-| `page/cards.ts` | `ba2dbc8976ed12a1484b731e2014de74` |
+| `page/cards.ts` | `40a9880e2891ddaaa3fb1af63e66babc` |
 
 <!-- leaderboard-live:end -->
